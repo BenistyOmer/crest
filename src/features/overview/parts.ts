@@ -38,11 +38,11 @@ export function setOverviewPart(parts: OverviewParts, id: OverviewPart, on: bool
  * the next. The header row is 54 px with the standard clock (34 px, mt-1 and a 16 px footnote line; another clock look is 58 px, 4 px
  * over as before) and 42 px with the weather alone (its 22 px row, mt-1 and the footnote). Brightness and the quick controls are added
  * by OverviewView while they show, as the output list is. A Mac never shows the tiles, so their row is left out there. The Recycle
- * Bin's row, off by default, shows whenever it is on (before its count is read too), so it is counted here, on Windows only.
+ * Bin's row, off by default, shows whenever it is on (before its count is read too), so it is counted here, on Windows only (`recycle`: Linux shows the tiles but no bin).
  */
-export function overviewHeight(parts: OverviewParts, mac: boolean): number {
+export function overviewHeight(parts: OverviewParts, mac: boolean, recycle: boolean = !mac): number {
   let h = 252;
-  if (parts.recycle && !mac) h += RECYCLE_ROW;
+  if (parts.recycle && recycle) h += RECYCLE_ROW;
   if (!parts.clock && !parts.weather) h -= 64;
   else if (!parts.clock) h -= 12;
   if (!parts.activity) h -= 54;

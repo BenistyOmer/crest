@@ -81,3 +81,9 @@ test("a Mac never shows the tiles, so their row is never counted there", () => {
   assert.equal(overviewHeight(OVERVIEW_PARTS_DEFAULT, true), 202);
   assert.equal(overviewHeight(only("clock", "focus", "awake", "volume"), true), 148);
 });
+
+test("Linux counts the tiles but never the Recycle Bin's row", () => {
+  const on = { ...OVERVIEW_PARTS_DEFAULT, recycle: true };
+  assert.equal(overviewHeight(on, false, false), overviewHeight({ ...on, recycle: false }, false));
+  assert.equal(overviewHeight(on, false), overviewHeight({ ...on, recycle: false }, false) + 54, "Windows keeps counting it");
+});

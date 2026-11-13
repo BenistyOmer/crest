@@ -9,7 +9,7 @@ import { SEARCH_ENGINES, type SearchSetting } from "../overview/search";
 import { OVERVIEW_PARTS, WINDOWS_ONLY, setOverviewPart, type OverviewPart } from "../overview/parts";
 import { stopAwake } from "../overview/store";
 import { hueVar, useIconColors, type Hue } from "../themes/hues";
-import { noWinApis } from "../../platform/native";
+import { isMac, noWinApis } from "../../platform/native";
 import { Clock, CloudSun, Coffee, Moon, Play, SlidersHorizontal, SpeakerHigh, Sun, Trash, type Icon } from "../../ui/iconset";
 
 /** Each Overview part's name (a key for t()), icon and hue, in Overview's order. */
@@ -32,10 +32,11 @@ const partInfo: Record<OverviewPart, { label: string; icon: Icon; hue: Hue }> = 
 function OverviewParts() {
   const parts = settings.use().productivity.overview;
   const iconColors = useIconColors();
-  const shown = OVERVIEW_PARTS.filter((id) => !(noWinApis && WINDOWS_ONLY.includes(id)));
+  // A Mac shows no tiles; a Mac and Linux show no Recycle Bin (taskbar/recycle.rs is Windows' only).
+  const shown = OVERVIEW_PARTS.filter((id) => !(isMac && WINDOWS_ONLY.includes(id)) && !(noWinApis && id === "recycle"));
   const set = (id: OverviewPart, on: boolean) => {
     // Read now, as the Dock's trash does: the switch that cannot go off writes nothing.
-    const cur = settings.get().productivity.overview, next = setOverviewPart(cur, id, on, noWinApis);
+    const cur = settings.get().productivity.overview, next = setOverviewPart(cur, id, on, isMac);
     if (next === cur) return;
     updateSettings((s) => ({ productivity: { ...s.productivity, overview: next } }));
     // Its tile is keep awake's switch in the notch (the bar's Keep awake widget is the other), and the closed row's cup opens

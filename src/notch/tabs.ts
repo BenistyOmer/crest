@@ -87,7 +87,7 @@ import { TranslateView } from "../features/translate/TranslateView";
 import { Files } from "../ui/iconset";
 import { FilesView } from "../features/files/FilesView";
 import { pluginTab } from "../features/plugins/tabs";
-import { isLinux, noWinApis } from "../platform/native";
+import { isMac, isLinux, noWinApis } from "../platform/native";
 
 /** Tools built on Windows APIs with no Mac version yet (src-tauri/src/macos/); a Mac doesn't list them. */
 /** Tools whose backend has no Linux version yet (wallpapers and screen time answer "unsupported" there). */
@@ -123,7 +123,7 @@ export const tabs: NotchTab[] = ([
     // follows the settings.
     get size() {
       const { quotes, search, overview } = settings.get().productivity;
-      return { w: 520, h: overviewHeight(overview, noWinApis) + (quotes ? QUOTE_LINE_H : 0) + (search !== "off" ? SEARCH_LINE_H : 0) };
+      return { w: 520, h: overviewHeight(overview, isMac, !noWinApis) + (quotes ? QUOTE_LINE_H : 0) + (search !== "off" ? SEARCH_LINE_H : 0) };
     },
     View: OverviewView,
   },
