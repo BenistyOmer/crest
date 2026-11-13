@@ -782,7 +782,7 @@ function PageContent({ page }: { page: PageId }) {
       {page === "tools" && (
         <>
           <Tools />
-          {!noWinApis && <SystemSettings />}
+          {!isMac && <SystemSettings />}
           {findTab("vault") && <VaultSettings />}
           <ProductivitySettings />
           <ScreenTimeSettings />
@@ -1520,6 +1520,8 @@ function PetSettingsRows() {
 
 /** Closed-row parts fed by Windows-only code (hardware readings, the Discord tool, the download watcher, the Bluetooth batteries). */
 const NO_MAC_PARTS = new Set<PartId>(["readings", "discord", "downloads", "bluetooth"]);
+/** On Linux the hardware readings and the Bluetooth batteries have a backend; the Discord tool and the download watcher do not. */
+const NO_LINUX_PARTS = new Set<PartId>(["discord", "downloads"]);
 
 /** Parts of the closed row (notch and capsule share them): drag to reorder, switch on/off. Same pattern as `Tools()`. */
 function ClosedParts() {
@@ -1529,7 +1531,7 @@ function ClosedParts() {
   // Only these always show; battery, power and temperature can be missing, so they cannot keep the part alone. The network
   // counts too, so the part can show only the download and upload speed (issue #11).
   const mainReadings = ["cpu", "ram", "gpu", "net"] as const;
-  const shown = c.order.filter((id) => !BAR_ONLY.includes(id) && !(noWinApis && NO_MAC_PARTS.has(id)));
+  const shown = c.order.filter((id) => !BAR_ONLY.includes(id) && !(isMac && NO_MAC_PARTS.has(id)) && !(isLinux && NO_LINUX_PARTS.has(id)));
   const readingsOn = mainReadings.filter((k) => c.readings[k]).length;
   const iconColors = useIconColors();
   // What a part shows nothing without; the part itself says so while it is on.
