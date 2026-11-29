@@ -18,6 +18,9 @@
 //! whose appbar calls Explorer's taskbar did not answer (none yet, or another program's `Shell_TrayWnd` first) writes "0", and
 //! the taskbar thread tries auto-hide again once it answers (`retry_autohide`).
 //!
+//! `notch-appbars` lists the notch's strips (notch_strip.rs) in the same way; a restore leaves them, and `give_back_notch` removes
+//! them at Crest's exit and start, from the uninstaller and from the guard.
+//!
 //! Beside them, `taskbar-keys` is the record of the bar's Windows keys (keys.rs). The guard stays while it exists and, after the
 //! taskbar, gives the keys back with an Explorer restart (`keys::after_crest`).
 
@@ -169,6 +172,15 @@ pub(crate) fn appbars_path() -> Option<PathBuf> {
     record_path().map(|p| appbars_beside(&p))
 }
 
+/// The record of the notch's strips (notch_strip.rs), in the same folder.
+fn notch_appbars_beside(record: &Path) -> PathBuf {
+    record.with_file_name("notch-appbars")
+}
+
+pub(crate) fn notch_appbars_path() -> Option<PathBuf> {
+    record_path().map(|p| notch_appbars_beside(&p))
+}
+
 /// The record of the bar's Windows keys (keys.rs), in the same folder.
 fn keys_beside(record: &Path) -> PathBuf {
     record.with_file_name("taskbar-keys")
@@ -281,15 +293,9 @@ pub(crate) fn restore_locked(hid_here: bool) {
     let taskbars = taskbars(shell);
     let appbar = appbar_taskbar(shell);
     let steps = restore_steps(record, hid_here, !taskbars.is_empty(), appbar.is_some());
-    // The docked bars' strips first; an unreadable record counts as not listed and stays.
+    // The docked bars' strips first.
     if let Some(appbars) = appbars_path() {
-        let listed = fs::read_to_string(&appbars).ok();
-        if unregisters(listed.is_some(), appbar.is_some()) {
-            for hwnd in super::reserve::parse_hwnds(listed.as_deref().unwrap_or_default()) {
-                appbar_call(HWND(hwnd as _), ABM_REMOVE, 0);
-            }
-            let _ = fs::remove_file(&appbars);
-        }
+        remove_listed(&appbars, appbar.is_some());
     }
     if let (true, Some(hwnd)) = (steps.autohide_off, appbar) {
         appbar_call(hwnd, ABM_SETSTATE, 0);
@@ -300,6 +306,32 @@ pub(crate) fn restore_locked(hid_here: bool) {
     if steps.show {
         post(&taskbars, SW_SHOWNA);
         HID_HERE.store(false, Ordering::SeqCst);
+    }
+}
+
+/// Removes the appbars the record at `path` lists, then the record, while the calls reach Explorer (`unregisters`); an unreadable
+/// record counts as not listed and stays.
+fn remove_listed(path: &Path, appbar_ok: bool) {
+    let listed = fs::read_to_string(path).ok();
+    if unregisters(listed.is_some(), appbar_ok) {
+        for hwnd in super::reserve::parse_hwnds(listed.as_deref().unwrap_or_default()) {
+            appbar_call(HWND(hwnd as _), ABM_REMOVE, 0);
+        }
+        let _ = fs::remove_file(path);
+    }
+}
+
+/// Removes the notch's strips (notch_strip.rs) as their record lists them: at Crest's exit, from the uninstaller and the guard, and
+/// at the start for what a run that ended without it left. Never the bar's Off: the notch keeps its strips without the bar.
+pub(crate) fn give_back_notch() {
+    let _scan = lock();
+    give_back_notch_locked();
+}
+
+/// `give_back_notch` for code that already holds `SCAN`.
+pub(crate) fn give_back_notch_locked() {
+    if let Some(path) = notch_appbars_path() {
+        remove_listed(&path, appbar_reachable());
     }
 }
 
@@ -502,6 +534,8 @@ pub(crate) fn guard(pid: &str) -> i32 {
     }
     let scan = lock();
     restore_locked(true);
+    // The notch's strips too, at once rather than at Crest's next start.
+    give_back_notch_locked();
     drop(scan);
     // After the taskbar is back, so Explorer's restart never lands between the record's removal and the auto-hide reset.
     super::keys::after_crest();
@@ -666,6 +700,7 @@ mod tests {
     #[test]
     fn the_appbars_record_lives_beside_the_taskbar_record() {
         assert_eq!(appbars_beside(Path::new(r"C:\Crest\data\taskbar-hidden")), PathBuf::from(r"C:\Crest\data\taskbar-appbars"));
+        assert_eq!(notch_appbars_beside(Path::new(r"C:\Crest\data\taskbar-hidden")), PathBuf::from(r"C:\Crest\data\notch-appbars"));
         assert_eq!(keys_beside(Path::new(r"C:\Crest\data\taskbar-hidden")), PathBuf::from(r"C:\Crest\data\taskbar-keys"));
     }
 

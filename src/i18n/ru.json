@@ -2403,5 +2403,7 @@
  "Gib ihm nur Leserechte: Zone Read und Analytics Read, für Workers auch Account Analytics Read": "Дайте ему только права на чтение: Zone Read и Analytics Read, а для Workers ещё Account Analytics Read",
  "Füge ihn in Crest unter Einstellungen → Verbindungen → Cloudflare ein und wähle die Website": "Вставьте его в Crest: «Настройки → Подключения → Cloudflare» и выберите сайт",
  "Animationen immer zeigen": "Всегда показывать анимацию",
- "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "Эквалайзер и бегущие названия двигаются, даже когда система отключает анимацию"
+ "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "Эквалайзер и бегущие названия двигаются, даже когда система отключает анимацию",
+ "Platz für die Notch freihalten": "Оставлять место для выреза",
+ "Maximierte Fenster enden an der geschlossenen Notch, am oberen oder unteren Rand. Der Streifen geht über die ganze Breite des Bildschirms; Spiele im Vollbild decken ihn weiter ab": "Развёрнутые окна заканчиваются у закрытого выреза, у верхнего или нижнего края. Полоса занимает всю ширину экрана; игры в полноэкранном режиме по-прежнему её закрывают"
 }

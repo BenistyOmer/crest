@@ -57,6 +57,8 @@ mod mirror;
 #[cfg(windows)]
 mod mixer;
 #[cfg(windows)]
+mod notch_strip;
+#[cfg(windows)]
 mod notice_sound;
 #[cfg(windows)]
 mod notices;
@@ -342,6 +344,7 @@ pub fn taskbar_guard(pid: &str) -> i32 {
 #[cfg(windows)]
 pub fn restore_taskbar() {
     taskbar::explorer::restore();
+    taskbar::explorer::give_back_notch();
     // No Explorer restart: Crest still runs and holds the keys; Windows has them again from the next sign-in.
     taskbar::keys::restore_value();
 }
@@ -1025,6 +1028,9 @@ pub fn run() {
             // bar's first hide, which runs it first when it comes earlier.
             #[cfg(windows)]
             std::thread::spawn(taskbar::explorer::restore_at_start);
+            // Keep room for the notch (#63); its first round also removes the strips a run that ended without it left.
+            #[cfg(windows)]
+            notch_strip::start();
             // The bar's own pins, for a launch or the settings window's icons while the bar is off.
             #[cfg(windows)]
             taskbar::ownpins::load(app.handle());
@@ -1057,6 +1063,7 @@ pub fn run() {
 fn on_exit(app: &AppHandle) {
     // First, before a recording's finish can wait 5 s.
     taskbar::shutdown();
+    notch_strip::shutdown();
     taskbar::keys::on_exit(app);
     // A recording still running when Crest quits is finished, so the file is complete.
     capture::finish_on_exit(app);

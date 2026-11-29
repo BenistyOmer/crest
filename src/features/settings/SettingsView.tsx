@@ -1290,6 +1290,12 @@ function Display() {
           </Button>
         </Row>
       )}
+      {/* A Windows appbar (src-tauri/src/notch_strip.rs); a Mac and Linux have none. */}
+      {!noWinApis && (
+        <Row icon="fit_screen" label={t("Platz für die Notch freihalten")} hint={t("Maximierte Fenster enden an der geschlossenen Notch, am oberen oder unteren Rand. Der Streifen geht über die ganze Breite des Bildschirms; Spiele im Vollbild decken ihn weiter ab")}>
+          <Switch label={t("Platz für die Notch freihalten")} checked={s.behavior.keepRoom} onChange={(keepRoom) => updateSettings((cur) => ({ behavior: { ...cur.behavior, keepRoom } }))} />
+        </Row>
+      )}
       <ClosedStyle />
       <SizeSettings />
       <ClosedParts />

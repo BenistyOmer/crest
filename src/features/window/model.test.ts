@@ -19,6 +19,13 @@ test("Crest stays on top unless Behind other windows is switched on", () => {
   assert.equal(normalizeWindow({ behind: "yes" }).behind, false);
 });
 
+test("Keep room for the notch is off unless switched on", () => {
+  assert.equal(WINDOW_DEFAULTS.keepRoom, false);
+  assert.equal(normalizeWindow(undefined).keepRoom, false);
+  assert.equal(normalizeWindow({ keepRoom: true }).keepRoom, true);
+  assert.equal(normalizeWindow({ keepRoom: 1 }).keepRoom, false);
+});
+
 test("broken values fall back, valid ones stay", () => {
   const w = normalizeWindow({ rules: { maximized: "bogus", exclusive: "hide", background: "yes" }, scale: 150, closeDelay: "slow", wheelTools: false });
   assert.deepEqual(w.rules, { maximized: "normal", borderless: "normal", exclusive: "hide", background: true });

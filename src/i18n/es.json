@@ -2403,5 +2403,7 @@
  "Gib ihm nur Leserechte: Zone Read und Analytics Read, für Workers auch Account Analytics Read": "Dale solo permisos de lectura: Zone Read y Analytics Read, y para Workers también Account Analytics Read",
  "Füge ihn in Crest unter Einstellungen → Verbindungen → Cloudflare ein und wähle die Website": "Pégalo en Crest en Ajustes → Conexiones → Cloudflare y elige el sitio",
  "Animationen immer zeigen": "Mostrar siempre las animaciones",
- "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "El ecualizador y los títulos que se desplazan se mueven aunque el sistema desactive las animaciones"
+ "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "El ecualizador y los títulos que se desplazan se mueven aunque el sistema desactive las animaciones",
+ "Platz für die Notch freihalten": "Reservar espacio para el notch",
+ "Maximierte Fenster enden an der geschlossenen Notch, am oberen oder unteren Rand. Der Streifen geht über die ganze Breite des Bildschirms; Spiele im Vollbild decken ihn weiter ab": "Las ventanas maximizadas terminan en el notch cerrado, en el borde superior o inferior. La franja ocupa todo el ancho de la pantalla; los juegos a pantalla completa la siguen cubriendo"
 }

@@ -153,6 +153,21 @@ pub struct Config {
     /// "Behind other windows" (the Window page): the notch rests under every window, on the desktop (`rests_below`).
     #[serde(default)]
     behind: bool,
+    /// Keep room for the notch (#63, Windows): the monitors that keep a strip on the notch's edge and how far the closed notch
+    /// reaches in there (src/notch/room.ts); empty with the option off.
+    #[serde(default)]
+    #[cfg_attr(not(windows), allow(dead_code))]
+    strips: Vec<Room>,
+}
+
+/// One monitor's strip in Config: how far the closed notch reaches in from its edge, CSS px, and whether that edge is the top one.
+/// The chosen closed look's edge, which `edge` (the look shown now) may not be.
+#[derive(Clone, Deserialize)]
+#[cfg_attr(not(windows), allow(dead_code))]
+pub struct Room {
+    monitor: String,
+    reach: f64,
+    top: bool,
 }
 
 /// `line` and `y` of Config for one monitor.
@@ -182,6 +197,7 @@ impl Default for Config {
             line: 0.0,
             along: 0.0,
             behind: false,
+            strips: Vec::new(),
         }
     }
 }
@@ -257,8 +273,15 @@ pub fn display_monitors(window: WebviewWindow, state: State<'_, DisplayState>) -
         .map(|(name, m)| {
             let scale = m.scale_factor() * zoom;
             let wa = m.work_area();
+            let (wx, wy, ww, wh) = (wa.position.x, wa.position.y, wa.size.width as i32, wa.size.height as i32);
+            // Without the notch's own strips, so it keeps hanging from the edge it had (notch_strip.rs).
+            #[cfg(windows)]
+            let (wx, wy, ww, wh) = {
+                let r = crate::notch_strip::with_own(RECT { left: wx, top: wy, right: wx + ww, bottom: wy + wh });
+                (r.left, r.top, r.right - r.left, r.bottom - r.top)
+            };
             let primary = primary == Some(*m.position());
-            let (work_top, work_height) = ((wa.position.y - m.position().y) as f64 / scale, wa.size.height as f64 / scale);
+            let (work_top, work_height) = ((wy - m.position().y) as f64 / scale, wh as f64 / scale);
             #[cfg(windows)]
             let (work_top, work_height) = crate::taskbar::bar::band_off(top, (work_top, work_height), band);
             MonitorInfo {
@@ -267,8 +290,8 @@ pub fn display_monitors(window: WebviewWindow, state: State<'_, DisplayState>) -
                 height: m.size().height as f64 / scale,
                 work_top,
                 work_height,
-                work_left: (wa.position.x - m.position().x) as f64 / scale,
-                work_width: wa.size.width as f64 / scale,
+                work_left: (wx - m.position().x) as f64 / scale,
+                work_width: ww as f64 / scale,
                 name,
             }
         })
@@ -289,6 +312,8 @@ pub fn display_apply(mut config: Config, window: WebviewWindow, state: State<'_,
     };
     let zoom = config.zoom;
     hit.set_edge(&config.edge);
+    #[cfg(windows)]
+    crate::notch_strip::wish(config.strips.iter().map(|r| (r.monitor.clone(), r.reach)).collect(), zoom, config.strips.first().is_none_or(|r| r.top));
     *state.config.lock().unwrap() = config;
     // The window's size follows the edge and the zoom in `place`.
     if zoomed {
@@ -322,6 +347,7 @@ pub fn display_rescale(window: WebviewWindow, state: State<'_, DisplayState>) {
     {
         crate::taskbar::bar::place(window.app_handle());
         crate::taskbar::reserve::refresh();
+        crate::notch_strip::refresh();
     }
     let _ = window.emit("notch://monitors", ());
 }

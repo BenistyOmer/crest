@@ -2403,5 +2403,7 @@
  "Gib ihm nur Leserechte: Zone Read und Analytics Read, für Workers auch Account Analytics Read": "Give it read access only: Zone Read and Analytics Read, plus Account Analytics Read for Workers",
  "Füge ihn in Crest unter Einstellungen → Verbindungen → Cloudflare ein und wähle die Website": "Paste it in Crest under Settings → Connections → Cloudflare and pick the website",
  "Animationen immer zeigen": "Always show animations",
- "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "The equalizer and scrolling titles move even when the system turns animations off"
+ "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "The equalizer and scrolling titles move even when the system turns animations off",
+ "Platz für die Notch freihalten": "Keep room for the notch",
+ "Maximierte Fenster enden an der geschlossenen Notch, am oberen oder unteren Rand. Der Streifen geht über die ganze Breite des Bildschirms; Spiele im Vollbild decken ihn weiter ab": "Maximized windows stop at the closed notch, on the top or bottom edge. The strip spans the whole width of the screen; full-screen games still cover it"
 }

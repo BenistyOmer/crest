@@ -268,14 +268,15 @@ fn own_hwnd(window: &WebviewWindow) -> isize {
 
 // ---------- Sources ----------
 
-struct Monitor {
-    handle: HMONITOR,
-    name: String,
-    rect: Rect,
+pub(crate) struct Monitor {
+    pub(crate) handle: HMONITOR,
+    pub(crate) name: String,
+    pub(crate) rect: Rect,
     primary: bool,
 }
 
-fn monitors() -> Vec<Monitor> {
+/// Every monitor, also for the notch's strips (notch_strip.rs).
+pub(crate) fn monitors() -> Vec<Monitor> {
     unsafe extern "system" fn each(handle: HMONITOR, _: HDC, _: *mut RECT, data: LPARAM) -> BOOL {
         let list = unsafe { &mut *(data.0 as *mut Vec<Monitor>) };
         let mut info = MONITORINFOEXW::default();
