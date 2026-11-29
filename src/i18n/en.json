@@ -2403,5 +2403,9 @@
  "Gib ihm nur Leserechte: Zone Read und Analytics Read, für Workers auch Account Analytics Read": "Give it read access only: Zone Read and Analytics Read, plus Account Analytics Read for Workers",
  "Füge ihn in Crest unter Einstellungen → Verbindungen → Cloudflare ein und wähle die Website": "Paste it in Crest under Settings → Connections → Cloudflare and pick the website",
  "Animationen immer zeigen": "Always show animations",
- "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "The equalizer and scrolling titles move even when the system turns animations off"
+ "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "The equalizer and scrolling titles move even when the system turns animations off",
+ "Gleiche Helligkeit auf allen Bildschirmen": "Same brightness on every screen",
+ "Der Helligkeitsregler stellt jeden Bildschirm ein: externe Monitore über DDC/CI, den Laptop-Bildschirm über Windows": "The brightness slider sets every screen: external monitors over DDC/CI, the laptop screen through Windows",
+ "Mausrad am Helligkeitsregler": "Mouse wheel on the brightness slider",
+ "So weit bewegt eine Raste die Helligkeit": "How far one notch of the wheel moves the brightness"
 }

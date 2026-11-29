@@ -8,6 +8,7 @@ import { Channel } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { noWinApis, isNative } from "./native";
+import { settings } from "../settings/store";
 import type { BluetoothEvent, DisplayEvent, FocusEvent, LevelEvent, LockEvent, MicEvent, ModeEvent, OutputEvent, PowerState } from "../notch/row/status";
 import type { LaunchPlan, ShellInfo } from "../features/terminal/shell";
 import type { TokenReport } from "../features/usage/tokens";
@@ -1085,11 +1086,11 @@ export const systemControls = {
     Object.assign(mockVolume, patch, patch.level !== undefined && patch.level > 0 && patch.muted === undefined ? { muted: false } : {});
     return Promise.resolve({ ...mockVolume });
   },
-  /** The calling window's monitor, 0..100; null when Crest can't set it (src-tauri brightness.rs, macos/brightness.rs). */
+  /** The calling window's monitor, 0..100; null when Crest can't set it (src-tauri brightness.rs, macos/brightness.rs). Setting it sets every screen while display.brightnessAll is on. */
   brightness: (): Promise<number | null> =>
     isNative ? invoke<number | null>("brightness_get").catch(() => null) : Promise.resolve(mockBrightness.percent),
   setBrightness: (percent: number): Promise<void> => {
-    if (isNative) return invoke<void>("brightness_set", { percent: Math.round(percent) });
+    if (isNative) return invoke<void>("brightness_set", { percent: Math.round(percent), all: settings.get().display.brightnessAll });
     mockBrightness.percent = Math.round(percent);
     return Promise.resolve();
   },

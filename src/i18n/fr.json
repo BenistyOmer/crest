@@ -2403,5 +2403,9 @@
  "Gib ihm nur Leserechte: Zone Read und Analytics Read, für Workers auch Account Analytics Read": "Donne-lui uniquement des droits de lecture : Zone Read et Analytics Read, plus Account Analytics Read pour les Workers",
  "Füge ihn in Crest unter Einstellungen → Verbindungen → Cloudflare ein und wähle die Website": "Colle-le dans Crest sous Réglages → Connexions → Cloudflare et choisis le site",
  "Animationen immer zeigen": "Toujours afficher les animations",
- "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "L'égaliseur et les titres défilants bougent même quand le système désactive les animations"
+ "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "L'égaliseur et les titres défilants bougent même quand le système désactive les animations",
+ "Gleiche Helligkeit auf allen Bildschirmen": "Même luminosité sur tous les écrans",
+ "Der Helligkeitsregler stellt jeden Bildschirm ein: externe Monitore über DDC/CI, den Laptop-Bildschirm über Windows": "Le curseur de luminosité règle chaque écran : les moniteurs externes via DDC/CI, l'écran du portable via Windows",
+ "Mausrad am Helligkeitsregler": "Molette sur le curseur de luminosité",
+ "So weit bewegt eine Raste die Helligkeit": "De combien chaque cran de la molette change la luminosité"
 }

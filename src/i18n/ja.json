@@ -2403,5 +2403,9 @@
  "Gib ihm nur Leserechte: Zone Read und Analytics Read, für Workers auch Account Analytics Read": "読み取り権限だけを付けます: Zone Read と Analytics Read、Workers には Account Analytics Read も",
  "Füge ihn in Crest unter Einstellungen → Verbindungen → Cloudflare ein und wähle die Website": "Crest の「設定 → 接続 → Cloudflare」に貼り付け、サイトを選びます",
  "Animationen immer zeigen": "常にアニメーションを表示",
- "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "システムでアニメーションがオフでも、イコライザーとスクロールするタイトルを動かします"
+ "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "システムでアニメーションがオフでも、イコライザーとスクロールするタイトルを動かします",
+ "Gleiche Helligkeit auf allen Bildschirmen": "すべての画面で同じ明るさ",
+ "Der Helligkeitsregler stellt jeden Bildschirm ein: externe Monitore über DDC/CI, den Laptop-Bildschirm über Windows": "明るさのスライダーですべての画面を調整します。外部モニターは DDC/CI で、ノートPCの画面は Windows で設定",
+ "Mausrad am Helligkeitsregler": "明るさスライダーでのマウスホイール",
+ "So weit bewegt eine Raste die Helligkeit": "ホイール1目盛りで変わる明るさ"
 }

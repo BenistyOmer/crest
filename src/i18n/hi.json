@@ -2403,5 +2403,9 @@
  "Gib ihm nur Leserechte: Zone Read und Analytics Read, für Workers auch Account Analytics Read": "इसे केवल पढ़ने की अनुमति दें: Zone Read और Analytics Read, Workers के लिए Account Analytics Read भी",
  "Füge ihn in Crest unter Einstellungen → Verbindungen → Cloudflare ein und wähle die Website": "इसे Crest में सेटिंग्स → कनेक्शन → Cloudflare में चिपकाएँ और वेबसाइट चुनें",
  "Animationen immer zeigen": "एनिमेशन हमेशा दिखाएँ",
- "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "सिस्टम एनिमेशन बंद करे तब भी इक्वलाइज़र और चलते शीर्षक हिलते हैं"
+ "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "सिस्टम एनिमेशन बंद करे तब भी इक्वलाइज़र और चलते शीर्षक हिलते हैं",
+ "Gleiche Helligkeit auf allen Bildschirmen": "हर स्क्रीन पर एक जैसी चमक",
+ "Der Helligkeitsregler stellt jeden Bildschirm ein: externe Monitore über DDC/CI, den Laptop-Bildschirm über Windows": "चमक का स्लाइडर हर स्क्रीन को सेट करता है: बाहरी मॉनिटर DDC/CI से, लैपटॉप की स्क्रीन Windows से",
+ "Mausrad am Helligkeitsregler": "चमक स्लाइडर पर माउस व्हील",
+ "So weit bewegt eine Raste die Helligkeit": "व्हील का एक खांचा चमक को कितना बदलता है"
 }

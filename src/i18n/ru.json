@@ -2403,5 +2403,9 @@
  "Gib ihm nur Leserechte: Zone Read und Analytics Read, für Workers auch Account Analytics Read": "Дайте ему только права на чтение: Zone Read и Analytics Read, а для Workers ещё Account Analytics Read",
  "Füge ihn in Crest unter Einstellungen → Verbindungen → Cloudflare ein und wähle die Website": "Вставьте его в Crest: «Настройки → Подключения → Cloudflare» и выберите сайт",
  "Animationen immer zeigen": "Всегда показывать анимацию",
- "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "Эквалайзер и бегущие названия двигаются, даже когда система отключает анимацию"
+ "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "Эквалайзер и бегущие названия двигаются, даже когда система отключает анимацию",
+ "Gleiche Helligkeit auf allen Bildschirmen": "Одинаковая яркость на всех экранах",
+ "Der Helligkeitsregler stellt jeden Bildschirm ein: externe Monitore über DDC/CI, den Laptop-Bildschirm über Windows": "Ползунок яркости настраивает каждый экран: внешние мониторы через DDC/CI, экран ноутбука через Windows",
+ "Mausrad am Helligkeitsregler": "Колесо мыши на ползунке яркости",
+ "So weit bewegt eine Raste die Helligkeit": "На сколько меняется яркость за один щелчок колеса"
 }
