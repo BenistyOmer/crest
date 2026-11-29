@@ -12,6 +12,7 @@ import { Button, Slider } from "../../ui/controls";
 import { useHue } from "../themes/hues";
 import { peekForecast } from "../weather/store";
 import { moonPhase, sunDay, type MoonPhaseName } from "./astro";
+import { zonePlace } from "./places";
 import { clockActions, clocks } from "./store";
 import { MAX_ZONES, allZones, cityName, dayDelta, formatClock, formatDiff, formatUtc, isDay, localZone, regionName, searchHits, wallTime, zoneOffset } from "./zones";
 
@@ -42,6 +43,9 @@ export function ClocksView() {
 
   const [adding, setAdding] = useState(false);
   const full = zones.length >= MAX_ZONES;
+  // The city the side panel shows; null for your own, which a click on it or on the picked one again brings back (#103).
+  const [picked, setPicked] = useState<string | null>(null);
+  const city = picked && zones.includes(picked) ? picked : null;
 
   return (
     <div className="relative flex h-full gap-2 px-4 pt-1 pb-3">
@@ -58,12 +62,12 @@ export function ClocksView() {
           <>
             <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1" role="list">
               <div role="listitem">
-                <ClockRow zone={home} here at={at} now={now} home={home} h12={h12} shifted={!!shift} />
+                <ClockRow zone={home} here at={at} now={now} home={home} h12={h12} shifted={!!shift} picked={zones.length > 0 && city === null} onPick={() => setPicked(null)} />
               </div>
               <AnimatePresence initial={false}>
                 {zones.map((zone, i) => (
                   <motion.div key={zone} role="listitem" layout="position" transition={springs.morph} initial={{ opacity: 0 }} animate={{ opacity: 1, transition: content.enter }} exit={{ opacity: 0, transition: content.exit }}>
-                    <ClockRow zone={zone} at={at} now={now} home={home} h12={h12} shifted={!!shift} first={i === 0} last={i === zones.length - 1} />
+                    <ClockRow zone={zone} at={at} now={now} home={home} h12={h12} shifted={!!shift} first={i === 0} last={i === zones.length - 1} picked={city === zone} onPick={() => setPicked(city === zone ? null : zone)} />
                   </motion.div>
                 ))}
               </AnimatePresence>
@@ -85,7 +89,7 @@ export function ClocksView() {
         )}
       </div>
 
-      <Sky now={now} place={cfg.weather} />
+      <Sky now={now} city={city} place={cfg.weather} />
     </div>
   );
 }
@@ -124,7 +128,7 @@ function DayDot({ day }: { day: boolean }) {
   );
 }
 
-function ClockRow(props: { zone: string; at: number; now: number; home: string; h12: boolean; shifted: boolean; here?: boolean; first?: boolean; last?: boolean }) {
+function ClockRow(props: { zone: string; at: number; now: number; home: string; h12: boolean; shifted: boolean; picked: boolean; onPick: () => void; here?: boolean; first?: boolean; last?: boolean }) {
   const { zone, at, now, home, here } = props;
   const loc = locale();
   const days = dayDelta(at, zone, now, home);
@@ -132,17 +136,20 @@ function ClockRow(props: { zone: string; at: number; now: number; home: string; 
   // "tomorrow", "yesterday", "in 2 days": the language's own words.
   const dayText = days === 0 ? "" : new Intl.RelativeTimeFormat(loc, { numeric: "auto" }).format(days, "day");
   return (
-    <div className="group flex h-10 items-center gap-2 rounded-[10px] px-2.5 hover:bg-fill-1 focus-within:bg-fill-1">
-      <DayDot day={isDay(at, zone)} />
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-body leading-[18px] font-medium text-label">{here ? t("Hier") : cityName(zone)}</div>
-        <div className="truncate text-caption text-label-3">{here ? cityName(zone) : regionName(zone)}</div>
-      </div>
-      <span className="w-[62px] shrink-0 truncate text-end text-caption text-label-3" title={dayText}>
-        {dayText}
-      </span>
-      <span className="tabular w-[46px] shrink-0 text-end text-caption text-label-2">{here ? "" : formatDiff(diff)}</span>
-      <span className={`tabular w-[74px] shrink-0 text-end text-title font-semibold ${props.shifted ? "text-link" : "text-label"}`}>{formatClock(wallTime(at, zone), loc, props.h12)}</span>
+    <div className={`group flex h-10 items-center gap-2 rounded-[10px] pe-2.5 focus-within:bg-fill-1 ${props.picked ? "bg-fill-2" : "hover:bg-fill-1"}`}>
+      {/* A click shows the city in the side panel. */}
+      <button aria-pressed={props.picked} onClick={props.onPick} className="flex h-full min-w-0 flex-1 items-center gap-2 rounded-[10px] ps-2.5 text-start">
+        <DayDot day={isDay(at, zone)} />
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-body leading-[18px] font-medium text-label">{here ? t("Hier") : cityName(zone)}</div>
+          <div className="truncate text-caption text-label-3">{here ? cityName(zone) : regionName(zone)}</div>
+        </div>
+        <span className="w-[62px] shrink-0 truncate text-end text-caption text-label-3" title={dayText}>
+          {dayText}
+        </span>
+        <span className="tabular w-[46px] shrink-0 text-end text-caption text-label-2">{here ? "" : formatDiff(diff)}</span>
+        <span className={`tabular w-[74px] shrink-0 text-end text-title font-semibold ${props.shifted ? "text-link" : "text-label"}`}>{formatClock(wallTime(at, zone), loc, props.h12)}</span>
+      </button>
       <div className="flex w-[60px] shrink-0 items-center justify-end opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
         {!here && (
           <>
@@ -240,14 +247,19 @@ function moonPath(fraction: number, waxing: boolean, r: number): string {
   return `M0 ${-r} A${r} ${r} 0 0 ${waxing ? 1 : 0} 0 ${r} A${rx} ${r} 0 0 ${crescent === waxing ? 0 : 1} 0 ${-r}Z`;
 }
 
-/** Sunrise, sunset and golden hour at the weather location (no new request: the place is the one Weather already has) and the moon, which looks the same from anywhere. */
-function Sky({ now, place }: { now: number; place: { name: string; lat: number; lon: number } | null }) {
+/**
+ * Sunrise, sunset and golden hour at the weather location (no new request: the place is the one Weather already has), or at the
+ * `city` picked in the list (places.ts), and the moon, which looks the same from anywhere. A city without a place shows the moon alone.
+ */
+function Sky({ now, city, place }: { now: number; city: string | null; place: { name: string; lat: number; lon: number } | null }) {
   const moon = moonPhase(now);
-  const located = place && Number.isFinite(place.lat) && Number.isFinite(place.lon) ? place : null;
-  // The times are the place's own, as the Weather tool shows them: its UTC offset from the last forecast read for it. Without
-  // one yet they are this PC's, which is the same unless the place is in another time zone.
-  const forecast = located ? peekForecast(located.lat, located.lon) : null;
-  const shift = forecast?.offset !== undefined ? forecast.offset * 1000 + new Date(now).getTimezoneOffset() * 60_000 : 0;
+  const spot = city ? zonePlace(city) : null;
+  const located = city ? spot && { name: cityName(city), ...spot } : place && Number.isFinite(place.lat) && Number.isFinite(place.lon) ? place : null;
+  // The times are the place's own: a city's by its zone; the weather location's, as the Weather tool shows them, by its UTC offset from
+  // the last forecast read for it. Without one yet they are this PC's, which is the same unless the place is in another time zone.
+  const forecast = !city && located ? peekForecast(located.lat, located.lon) : null;
+  const ahead = city ? zoneOffset(now, city) * 60 : forecast?.offset;
+  const shift = ahead !== undefined ? ahead * 1000 + new Date(now).getTimezoneOffset() * 60_000 : 0;
   const d = new Date(now + shift);
   const from = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - shift;
   const to = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() - shift;
@@ -257,12 +269,14 @@ function Sky({ now, place }: { now: number; place: { name: string; lat: number; 
   const golden = sun ? [sun.goldenMorning, sun.goldenEvening].filter((r) => r !== null) : [];
   return (
     <div className="flex w-[196px] shrink-0 flex-col gap-2.5 overflow-y-auto rounded-[14px] bg-fill-1 p-3">
+      {(city || (located && sun)) && (
+        <div className="flex min-w-0 items-center gap-1 text-footnote font-semibold text-label">
+          <MapPin size={11} weight="fill" className="shrink-0 text-label-3" />
+          <span className="truncate">{located?.name ?? cityName(city!)}</span>
+        </div>
+      )}
       {located && sun && (
         <>
-          <div className="flex min-w-0 items-center gap-1 text-footnote font-semibold text-label">
-            <MapPin size={11} weight="fill" className="shrink-0 text-label-3" />
-            <span className="truncate">{located.name}</span>
-          </div>
           {sun.polar ? (
             <p className="text-footnote text-label-2">{sun.polar === "day" ? t("Heute geht die Sonne nicht unter") : t("Heute geht die Sonne nicht auf")}</p>
           ) : (
@@ -293,7 +307,7 @@ function Sky({ now, place }: { now: number; place: { name: string; lat: number; 
           <div className="tabular text-caption text-label-3">{t("{n} % beleuchtet", { n: Math.round(moon.fraction * 100) })}</div>
         </div>
       </div>
-      {!located && (
+      {!located && !city && (
         <>
           <p className="text-caption text-label-3">{t("Lege deinen Ort in den Einstellungen unter Wetter fest, dann kommen Sonnenaufgang, Sonnenuntergang und die Goldene Stunde dazu.")}</p>
           <div>
