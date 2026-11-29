@@ -72,6 +72,8 @@ export interface Settings {
     idleStyle: "notch" | "capsule" | "line";
     /** The line's colour wherever it shows (closed, in focus mode, under a window rule): the closed notch's, white or the accent (#87). */
     lineColor: LineColor;
+    /** The equalizer and the scrolling texts move even with the system's animations off (design/still.ts, #118). */
+    keepMotion: boolean;
     /** Distance of the capsule from the top edge of the monitor in CSS px at 100 % (set by dragging or in the settings, 0 to 8000). */
     y: number;
   };
@@ -208,7 +210,7 @@ const defaults: Settings = {
     },
   },
   weather: null,
-  display: { visibility: "always", monitor: null, monitorMode: "chosen", offset: 0, focusStyle: "dim", focusClicks: false, idleStyle: "notch", lineColor: "notch", y: 5 },
+  display: { visibility: "always", monitor: null, monitorMode: "chosen", offset: 0, focusStyle: "dim", focusClicks: false, idleStyle: "notch", lineColor: "notch", keepMotion: false, y: 5 },
   closed: CLOSED_DEFAULTS,
   closedSize: CLOSED_SIZE_DEFAULTS,
   gaming: { mode: "off" },
@@ -345,6 +347,7 @@ function migrate({ language: _old, ...s }: Settings & { language?: unknown }): S
       // Linux has no click-through to go with it (the pointer is not polled there, see linux/input.rs).
       focusClicks: !isLinux && s.display?.focusClicks === true,
       lineColor: normalizeLineColor(s.display?.lineColor),
+      keepMotion: s.display?.keepMotion === true,
       y: fitCapsuleTop(s.display?.y), monitorMode: noWinApis ? "chosen" : normalizeMonitorMode(s.display?.monitorMode) },
     gaming: { ...defaults.gaming, ...s.gaming },
     discord: { ...defaults.discord, ...s.discord },

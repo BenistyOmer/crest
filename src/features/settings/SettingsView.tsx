@@ -1314,6 +1314,9 @@ function Display() {
           ))}
         </>
       )}
+      <Row icon="graphic_eq" label={t("Animationen immer zeigen")} hint={t("Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet")}>
+        <Switch label={t("Animationen immer zeigen")} checked={d.keepMotion} onChange={(keepMotion) => updateSettings((cur) => ({ display: { ...cur.display, keepMotion } }))} />
+      </Row>
       {/* Click-through needs the pointer polled, which Linux does not (linux/input.rs). */}
       {!isLinux && (
         <>
