@@ -2411,5 +2411,10 @@
  "Mäßiger Regen": "Pioggia moderata",
  "Starker Regen": "Pioggia forte",
  "Sehr starker Regen": "Pioggia molto forte",
-  "Umkreis der Karte": "Raggio della mappa"
+  "Umkreis der Karte": "Raggio della mappa",
+  "Symbole unter dem Zeiger vergrößern": "Ingrandisci le icone sotto il puntatore",
+  "Ausgeschaltet heben sich die Symbole nur ein wenig an, wie wenn das System Animationen ausschaltet": "Se disattivato, le icone si sollevano solo un poco, come quando il sistema disattiva le animazioni",
+  "Ausblenden und Einblenden": "Nascondi e mostra",
+  "Gleiten": "Scorri",
+  "Gleiten und verblassen": "Scorri e dissolvi"
 }

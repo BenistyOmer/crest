@@ -2411,5 +2411,10 @@
  "Mäßiger Regen": "مطر معتدل",
  "Starker Regen": "مطر غزير",
  "Sehr starker Regen": "مطر غزير جدًا",
-  "Umkreis der Karte": "نطاق الخريطة"
+  "Umkreis der Karte": "نطاق الخريطة",
+  "Symbole unter dem Zeiger vergrößern": "تكبير الأيقونات تحت المؤشر",
+  "Ausgeschaltet heben sich die Symbole nur ein wenig an, wie wenn das System Animationen ausschaltet": "عند الإيقاف ترتفع الأيقونات قليلًا فقط، كما يحدث عندما يوقف النظام الرسوم المتحركة",
+  "Ausblenden und Einblenden": "الإخفاء والإظهار",
+  "Gleiten": "انزلاق",
+  "Gleiten und verblassen": "انزلاق وتلاشٍ"
 }

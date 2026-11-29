@@ -3,7 +3,7 @@
 // Nothing runs at rest: the canvas draws for a frame from Rust, new props, a change of the glass's look or of the theme, never in a loop.
 
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { cancelFrame, frame, useReducedMotion } from "motion/react";
+import { cancelFrame, frame, motion, useReducedMotion, type MotionStyle } from "motion/react";
 import { design } from "../../../design/design";
 import { createStore } from "../../../lib/store";
 import { freeCopy, storeCopy, type Copy } from "../../../notch/glass/copy";
@@ -100,8 +100,11 @@ export function useBarSurface(
   };
 }
 
-/** The canvas behind the bar, as wide as the window and down to its bottom from GLASS.zoneMargin over the shapes. */
-export function BarGlass(props: Props) {
+/**
+ * The canvas behind the bar, as wide as the window and down to its bottom from GLASS.zoneMargin over the shapes. `style`: the shape's
+ * slide and fade under Slide and fade (#110), so the glass moves and fades with it.
+ */
+export function BarGlass({ style, ...props }: Props & { style?: MotionStyle }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const reduced = useReducedMotion() === true;
   const edge = useBarEdge();
@@ -123,7 +126,7 @@ export function BarGlass(props: Props) {
   const { shape, boxes, radius, veil, dark, look } = props;
   // A new look's first paint finds no copy and clears, so the old look's last frame goes at once.
   useLayoutEffect(() => redraw.current(), [shape, boxes, radius, veil, dark, reduced, dpr, look, edge]);
-  return <canvas ref={canvas} aria-hidden width={1} height={1} className="pointer-events-none absolute left-0" />;
+  return <motion.canvas ref={canvas} aria-hidden width={1} height={1} className="pointer-events-none absolute left-0" style={style} />;
 }
 
 type Tint = NonNullable<ReturnType<typeof parseTint>>;

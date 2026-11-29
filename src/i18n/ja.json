@@ -2411,5 +2411,10 @@
  "Mäßiger Regen": "やや強い雨",
  "Starker Regen": "強い雨",
  "Sehr starker Regen": "非常に強い雨",
-  "Umkreis der Karte": "地図の範囲"
+  "Umkreis der Karte": "地図の範囲",
+  "Symbole unter dem Zeiger vergrößern": "ポインターの下のアイコンを拡大",
+  "Ausgeschaltet heben sich die Symbole nur ein wenig an, wie wenn das System Animationen ausschaltet": "オフにすると、システムがアニメーションをオフにしたときと同じように、アイコンは少し持ち上がるだけになります",
+  "Ausblenden und Einblenden": "非表示と表示",
+  "Gleiten": "スライド",
+  "Gleiten und verblassen": "スライドとフェード"
 }

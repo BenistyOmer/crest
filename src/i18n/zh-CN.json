@@ -2411,5 +2411,10 @@
  "Mäßiger Regen": "中雨",
  "Starker Regen": "大雨",
  "Sehr starker Regen": "暴雨",
-  "Umkreis der Karte": "地图范围"
+  "Umkreis der Karte": "地图范围",
+  "Symbole unter dem Zeiger vergrößern": "放大指针下的图标",
+  "Ausgeschaltet heben sich die Symbole nur ein wenig an, wie wenn das System Animationen ausschaltet": "关闭后，图标只会稍微上移，就像系统关闭动画时一样",
+  "Ausblenden und Einblenden": "隐藏与显示",
+  "Gleiten": "滑动",
+  "Gleiten und verblassen": "滑动并淡出"
 }

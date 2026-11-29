@@ -2411,5 +2411,10 @@
  "Mäßiger Regen": "Pluie modérée",
  "Starker Regen": "Forte pluie",
  "Sehr starker Regen": "Très forte pluie",
-  "Umkreis der Karte": "Rayon de la carte"
+  "Umkreis der Karte": "Rayon de la carte",
+  "Symbole unter dem Zeiger vergrößern": "Agrandir les icônes sous le pointeur",
+  "Ausgeschaltet heben sich die Symbole nur ein wenig an, wie wenn das System Animationen ausschaltet": "Désactivé, les icônes se soulèvent juste un peu, comme quand le système désactive les animations",
+  "Ausblenden und Einblenden": "Masquer et afficher",
+  "Gleiten": "Glisser",
+  "Gleiten und verblassen": "Glisser et estomper"
 }

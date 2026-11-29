@@ -2411,5 +2411,10 @@
  "Mäßiger Regen": "Lluvia moderada",
  "Starker Regen": "Lluvia fuerte",
  "Sehr starker Regen": "Lluvia muy fuerte",
-  "Umkreis der Karte": "Radio del mapa"
+  "Umkreis der Karte": "Radio del mapa",
+  "Symbole unter dem Zeiger vergrößern": "Ampliar los iconos bajo el puntero",
+  "Ausgeschaltet heben sich die Symbole nur ein wenig an, wie wenn das System Animationen ausschaltet": "Desactivado, los iconos solo se elevan un poco, como cuando el sistema desactiva las animaciones",
+  "Ausblenden und Einblenden": "Ocultar y mostrar",
+  "Gleiten": "Deslizar",
+  "Gleiten und verblassen": "Deslizar y desvanecer"
 }

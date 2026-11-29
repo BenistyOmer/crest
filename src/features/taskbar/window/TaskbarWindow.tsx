@@ -300,7 +300,8 @@ export function TaskbarWindow() {
     if (folderGone) closePanel();
   }, [folderGone]);
   // Start, the apps, "…", Crest and Windows' buttons grow as a dock's icons, by the pitch of the apps in use; widgets and tray icons only lift.
-  const mag = reduced ? undefined : { pointer, unit: (narrow ? compactIcon(size) + COMPACT_PAD : size + 16) + between, rise: labelRise(size, height) };
+  // Switched off in the settings, they lift as they do with reduced motion (#110).
+  const mag = reduced || !s.taskbar.magnify ? undefined : { pointer, unit: (narrow ? compactIcon(size) + COMPACT_PAD : size + 16) + between, rise: labelRise(size, height) };
   // The tiles' boxes move without the bar resizing when a button comes or goes, or the icons change size (a tile is size + 16 wide).
   // An open menu or panel holds the bar up, and so does an app asking for attention.
   const layout = `${laid.map((b) => b.key)}|${JSON.stringify(zones)}|${size}|${trayVisible.map((i) => i.key)}|${fit.mode}:${fit.visible}:${fit.trayBack}:${fit.hide}|${glyphs}`;
@@ -320,11 +321,23 @@ export function TaskbarWindow() {
     },
     [placePreview],
   );
+  // With Slide and fade the shape also fades out as it goes and in as it comes back, on the slide's own spring so both end together;
+  // its glass follows the same values, so the two read as one (#110).
+  const fadeHide = s.taskbar.hideMotion === "fade";
+  const slideY = useMotionValue(0), slideOpacity = useMotionValue(1);
+  // Whether the shape has finished fading out: until then, under Slide and fade, the glass stays to fade with it.
+  const [faded, setFaded] = useState(false);
   // Slid off the screen, the bar runs no glass, as when it hides.
-  const look = useBarSurface(boxes, down);
+  const look = useBarSurface(boxes, down && (!fadeHide || faded));
   const appDesign = design.use();
   // The shape slides out of its still box by its height and the gap at the edge, off the screen (useAutoHide).
-  const slide = { initial: false, animate: { y: down ? slideBy(edge, height + gap) : 0 }, transition: springs.snappy } as const;
+  const slide = {
+    initial: false,
+    animate: { y: down ? slideBy(edge, height + gap) : 0, opacity: down && fadeHide ? 0 : 1 },
+    transition: springs.snappy,
+    style: { y: slideY, opacity: slideOpacity },
+    onAnimationComplete: () => setFaded(slideOpacity.get() === 0),
+  } as const;
   // In the order the tiles are drawn and measured: past LOOK.maxTiles the glass does not draw them, and they keep the veil. The tray
   // and Stato draw their tiles in their own render, and again alone, so they get places reserved here (tilePlaces).
   const take = tilePlaces();
@@ -1005,7 +1018,7 @@ export function TaskbarWindow() {
     >
       {/* On the closed notch's black, and always under Liquid Glass +, the bar and its menus keep the closed notch's ink whatever the theme (useBarSurface), and its zones keep their sides in any language. */}
       <div data-theme-ink dir="ltr" className="contents" style={look.ink}>
-        {look.glass && <BarGlass {...look.glass} />}
+        {look.glass && <BarGlass {...look.glass} style={fadeHide ? slide.style : undefined} />}
         {/* The shape's place stays still, so its box is the band at rest while the shape slides out of it (useHitZone measures this box). */}
         <div
           ref={bar}
@@ -1063,7 +1076,7 @@ export function TaskbarWindow() {
               // Each side at least as wide as what it holds: a full side moves the centre aside rather than covering it, and the apps
               // go behind "…" only when the bar is full (fit.ts counts each side once).
               className="relative grid grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] px-1 text-label"
-              style={{ height, borderRadius: look.radius, background: tiles ? undefined : look.background }}
+              style={{ ...slide.style, height, borderRadius: look.radius, background: tiles ? undefined : look.background }}
             >
               {ZONES.map(([zone, justify]) => (
                 // A side zone holding the apps grows to them and moves the centre aside; the fit leaves the other side its room.

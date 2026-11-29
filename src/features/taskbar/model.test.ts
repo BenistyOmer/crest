@@ -88,6 +88,13 @@ test("any saved value becomes valid bar settings", () => {
   assert.equal(normalizeTaskbar({}).keepClear, false);
   assert.equal(normalizeTaskbar({ keepClear: true }).keepClear, true);
   assert.equal(normalizeTaskbar({ keepClear: "yes" }).keepClear, false);
+  // The icons grow under the pointer unless switched off, and the hidden bar only slides unless it is told to fade too (#110).
+  assert.equal(normalizeTaskbar({}).magnify, true);
+  assert.equal(normalizeTaskbar({ magnify: false }).magnify, false);
+  assert.equal(normalizeTaskbar({ magnify: "no" }).magnify, true);
+  assert.equal(normalizeTaskbar({}).hideMotion, "slide");
+  assert.equal(normalizeTaskbar({ hideMotion: "fade" }).hideMotion, "fade");
+  assert.equal(normalizeTaskbar({ hideMotion: "spin" }).hideMotion, "slide");
   assert.equal(normalizeTaskbar({ endTask: true }).endTask, true);
   assert.equal(normalizeTaskbar({ endTask: "yes" }).endTask, false);
   assert.equal(normalizeTaskbar({ height: 100 }).height, 64);

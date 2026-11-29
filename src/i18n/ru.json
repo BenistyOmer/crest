@@ -2411,5 +2411,10 @@
  "Mäßiger Regen": "Умеренный дождь",
  "Starker Regen": "Сильный дождь",
  "Sehr starker Regen": "Очень сильный дождь",
-  "Umkreis der Karte": "Радиус карты"
+  "Umkreis der Karte": "Радиус карты",
+  "Symbole unter dem Zeiger vergrößern": "Увеличивать значки под указателем",
+  "Ausgeschaltet heben sich die Symbole nur ein wenig an, wie wenn das System Animationen ausschaltet": "Если выключено, значки лишь немного приподнимаются, как когда система отключает анимации",
+  "Ausblenden und Einblenden": "Скрытие и появление",
+  "Gleiten": "Сдвиг",
+  "Gleiten und verblassen": "Сдвиг и затухание"
 }

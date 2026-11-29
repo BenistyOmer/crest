@@ -61,6 +61,10 @@ export interface TaskbarSettings {
   autoHide: boolean;
   /** With autoHide, only the bar of the screen where the app in front is slides away; the others stay (Rust front.rs `may_slide`, #97). */
   activeScreenOnly: boolean;
+  /** How the auto-hidden bar goes and comes back: it slides, or it slides and fades (#110). */
+  hideMotion: "slide" | "fade";
+  /** Start, the apps and Windows' buttons grow as a dock's icons under the pointer; off, they only lift, as with reduced motion (#110). */
+  magnify: boolean;
   zones: Record<Zone, BarItem[]>;
   height: number;
   iconSize: number;
@@ -159,6 +163,8 @@ export const TASKBAR_DEFAULTS: TaskbarSettings = {
   enabled: false,
   autoHide: false,
   activeScreenOnly: false,
+  hideMotion: "slide",
+  magnify: true,
   zones: { left: [], center: ["start", "apps"], right: ["weather", "tray", "status", "clock", "crest"] },
   height: 44,
   iconSize: 24,
@@ -318,6 +324,8 @@ export function normalizeTaskbar(v: unknown): TaskbarSettings {
     enabled: s.enabled === true,
     autoHide: s.autoHide === true,
     activeScreenOnly: s.activeScreenOnly === true,
+    hideMotion: s.hideMotion === "fade" ? "fade" : "slide",
+    magnify: s.magnify !== false,
     zones,
     height: within(s.height, HEIGHT, d.height),
     iconSize: within(s.iconSize, ICON, d.iconSize),
