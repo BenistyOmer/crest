@@ -20,8 +20,10 @@ use tauri::{AppHandle, Emitter, State};
 
 use crate::secrets;
 
-const SYSTEM_PROMPT: &str = "Du bist Ask, ein schneller Assistent in einer kleinen Notch am oberen Bildschirmrand. \
-Antworte knapp und direkt in der Sprache der Frage. Kein Markdown-Overhead: kurze Absätze, Listen nur wenn nötig.";
+// In English: the model falls back to the prompt's language when a question is too short to tell (#121).
+const SYSTEM_PROMPT: &str = "You are Ask, a quick assistant in a small notch at the top of the screen. \
+Answer briefly and directly in the language of the question; when it is unclear, in English. \
+No Markdown overhead: short paragraphs, lists only when needed.";
 
 /// Claude models where the server falls back to a suitable model on refusal
 /// (`fallbacks: "default"`).
@@ -340,7 +342,7 @@ mod tests {
 
     #[test]
     fn a_system_prompt_of_its_own_takes_asks_place() {
-        for (system, expect) in [(None, "du bist ask"), (Some("answer with one json object"), "answer with one json object")] {
+        for (system, expect) in [(None, "you are ask"), (None, "when it is unclear, in english"),(Some("answer with one json object"), "answer with one json object")] {
             let (port, server) = serve_once();
             let config = ChatConfig { provider: "custom".into(), base_url: Some(format!("http://127.0.0.1:{port}/v1")), model: "local".into(), effort: None, system: system.map(String::from) };
             let hi = [Msg { role: "user".into(), content: "hi".into() }];
