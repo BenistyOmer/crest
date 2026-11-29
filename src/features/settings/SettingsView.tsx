@@ -110,6 +110,7 @@ import { privacy, togglePresentation, usePresenting } from "../privacy/store";
 import { english, language, LANGUAGE_NAMES, LANGUAGES, t, tBackend, type LanguageSetting } from "../../i18n";
 import { ChangelogList } from "../whatsnew/ChangelogList";
 import { isMac, noWinApis, isLinux } from "../../platform/native";
+import { BRIGHTNESS_STEPS, normalizeBrightnessStep } from "../overview/brightness";
 import { ThemeSettings } from "../themes/ThemeSettings";
 import { HideFromSharingRow } from "../meeting/HideFromSharingRow";
 import { hueVar, useIconColors, type Hue } from "../themes/hues";
@@ -1277,6 +1278,24 @@ function Display() {
               ...(noWinApis ? [] : [{ value: "follow", label: t("Dem Mauszeiger folgen") }, { value: "all", label: t("Alle Monitore") }]),
               ...monitors.map((m, i) => ({ value: m.name, label: label(m, i) })),
             ]}
+          />
+        </Row>
+      )}
+      {/* Linux has no brightness backend (brightness.rs, macos/brightness.rs). With one screen the switch shows only while on, so it can go off. */}
+      {!isLinux && (monitors.length > 1 || d.brightnessAll) && (
+        <Row icon="brightness_5" label={t("Gleiche Helligkeit auf allen Bildschirmen")} hint={noWinApis ? undefined : t("Der Helligkeitsregler stellt jeden Bildschirm ein: externe Monitore über DDC/CI, den Laptop-Bildschirm über Windows")}>
+          <Switch label={t("Gleiche Helligkeit auf allen Bildschirmen")} checked={d.brightnessAll} onChange={(brightnessAll) => updateSettings((cur) => ({ display: { ...cur.display, brightnessAll } }))} />
+        </Row>
+      )}
+      {!isLinux && (
+        <Row icon="mouse" label={t("Mausrad am Helligkeitsregler")} hint={t("So weit bewegt eine Raste die Helligkeit")}>
+          <Segmented
+            label={t("Mausrad am Helligkeitsregler")}
+            id="brightness-step"
+            size="sm"
+            value={String(d.brightnessStep)}
+            onChange={(v) => updateSettings((cur) => ({ display: { ...cur.display, brightnessStep: normalizeBrightnessStep(Number(v)) } }))}
+            options={BRIGHTNESS_STEPS.map((n) => ({ value: String(n), label: `${n} %` }))}
           />
         </Row>
       )}

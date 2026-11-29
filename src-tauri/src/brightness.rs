@@ -7,7 +7,8 @@
 //!
 //! - The Overview's slider sets the calling window's monitor: DDC/CI for an external one, WMI's WmiSetBrightness for a laptop
 //!   panel. For a moment after that, changes are taken as the new baseline, so the closed notch doesn't announce what the slider
-//!   just did.
+//!   just did. With "same brightness on every screen" on (`all`) it sets every monitor the same way, its own first; another monitor
+//!   that takes neither is left out for a minute, so a drag does not wait on it at every write (#102).
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -48,6 +49,8 @@ static DDC: AtomicBool = AtomicBool::new(false);
 static QUIET_UNTIL: Mutex<Option<Instant>> = Mutex::new(None);
 /// How long after the slider a change stays its own: the panel's WMI event and the next DDC poll come within it.
 const QUIET: Duration = Duration::from_millis(2500);
+/// Other monitors that took neither DDC/CI nor WMI in `all` mode, and until when they are left out (RETRY after the miss).
+static REFUSED: Mutex<Vec<(isize, Instant)>> = Mutex::new(Vec::new());
 
 fn quiet() -> bool {
     QUIET_UNTIL.lock().unwrap().is_some_and(|until| Instant::now() < until)
@@ -181,11 +184,9 @@ unsafe fn prop_u8(object: &IWbemClassObject, name: PCWSTR) -> Option<u8> {
 
 /// The brightness of every external monitor that answers over DDC/CI, keyed by its display handle and index on it.
 unsafe fn external_levels(fails: &mut HashMap<(isize, usize), u8>) -> HashMap<(isize, usize), u8> {
-    let mut monitors: Vec<HMONITOR> = Vec::new();
     let mut out = HashMap::new();
     unsafe {
-        let _ = EnumDisplayMonitors(None, None, Some(each), LPARAM(&mut monitors as *mut _ as isize));
-        for monitor in monitors {
+        for monitor in monitors() {
             // Never the laptop's own panel: it is read through WMI above.
             if is_panel(monitor) {
                 continue;
@@ -217,6 +218,15 @@ unsafe fn external_levels(fails: &mut HashMap<(isize, usize), u8>) -> HashMap<(i
         }
     }
     out
+}
+
+/// Every monitor Windows shows a desktop on.
+fn monitors() -> Vec<HMONITOR> {
+    let mut list: Vec<HMONITOR> = Vec::new();
+    unsafe {
+        let _ = EnumDisplayMonitors(None, None, Some(each), LPARAM(&mut list as *mut _ as isize));
+    }
+    list
 }
 
 unsafe extern "system" fn each(monitor: HMONITOR, _: HDC, _: *mut RECT, list: LPARAM) -> BOOL {
@@ -256,18 +266,28 @@ pub async fn brightness_get(window: tauri::WebviewWindow) -> Option<u8> {
     .flatten()
 }
 
-/// Sets the calling window's monitor to `percent`.
+/// Sets the calling window's monitor to `percent`; with `all` every monitor (settings display.brightnessAll), done when any took it.
 #[tauri::command]
-pub async fn brightness_set(window: tauri::WebviewWindow, percent: u8) -> Result<(), String> {
-    let monitor = notch_monitor(&window).ok_or("no-monitor")?;
+pub async fn brightness_set(window: tauri::WebviewWindow, percent: u8, all: bool) -> Result<(), String> {
+    let own = notch_monitor(&window).ok_or("no-monitor")?;
     let percent = percent.min(100);
     *QUIET_UNTIL.lock().unwrap() = Some(Instant::now() + QUIET);
-    let done = on_com_thread(move || unsafe {
-        let monitor = HMONITOR(monitor as _);
-        match if is_panel(monitor) { None } else { ddc_set(monitor, percent) } {
-            Some(done) => done,
-            None => panel(monitor).is_some_and(|(services, name)| panel_set(&services, &name, percent).is_ok()),
+    let done = on_com_thread(move || {
+        let now = Instant::now();
+        let others: Vec<isize> = if all { monitors().iter().map(|m| m.0 as isize).collect() } else { Vec::new() };
+        let mut refused = REFUSED.lock().unwrap().clone();
+        refused.retain(|&(_, until)| now < until);
+        let mut done = false;
+        // One after another, each in its own call: a monitor that refuses only costs its own attempt.
+        for monitor in targets(own, &others, |m| refused.iter().any(|&(r, _)| r == m)) {
+            let ok = unsafe { set_monitor(HMONITOR(monitor as _), percent) };
+            if !ok && monitor != own {
+                refused.push((monitor, now + RETRY));
+            }
+            done |= ok;
         }
+        *REFUSED.lock().unwrap() = refused;
+        done
     })
     .await?;
     // Counted again from the end: a slow DDC/CI write must not let its own change through.
@@ -277,6 +297,27 @@ pub async fn brightness_set(window: tauri::WebviewWindow, percent: u8) -> Result
     } else {
         Err("unsupported".into())
     }
+}
+
+/// One monitor to `percent`: DDC/CI for an external one, else its laptop panel through WMI.
+unsafe fn set_monitor(monitor: HMONITOR, percent: u8) -> bool {
+    unsafe {
+        match if is_panel(monitor) { None } else { ddc_set(monitor, percent) } {
+            Some(done) => done,
+            None => panel(monitor).is_some_and(|(services, name)| panel_set(&services, &name, percent).is_ok()),
+        }
+    }
+}
+
+/// The monitors a slider write goes to: the calling window's first, then each other one once, but those `skip` leaves out.
+fn targets(own: isize, others: &[isize], skip: impl Fn(isize) -> bool) -> Vec<isize> {
+    let mut out = vec![own];
+    for &m in others {
+        if !out.contains(&m) && !skip(m) {
+            out.push(m);
+        }
+    }
+    out
 }
 
 /// One DDC/CI reading, asked again after the 50 ms a monitor may need between two commands (the slider writes back to back).
@@ -495,14 +536,24 @@ mod tests {
         assert!(shows_panel(&[]));
     }
 
+    /// One screen or every screen: the calling window's monitor always first and only once, a refused other one left out.
+    #[test]
+    fn a_write_goes_to_its_own_monitor_first_then_the_others() {
+        let none = |_| false;
+        assert_eq!(targets(7, &[], none), vec![7]);
+        assert_eq!(targets(7, &[3, 7, 9], none), vec![7, 3, 9]);
+        assert_eq!(targets(7, &[3, 3, 9], none), vec![7, 3, 9]);
+        assert_eq!(targets(7, &[3, 7, 9], |m| m == 3), vec![7, 9]);
+        // The own monitor is set even when it refused before, as with the option off.
+        assert_eq!(targets(7, &[3, 7], |m| m == 7), vec![7, 3]);
+    }
+
     /// Live: prints each monitor and whether it counts as a panel (a laptop's own screen must).
     #[test]
     #[ignore]
     fn panels_live() {
-        let mut monitors: Vec<HMONITOR> = Vec::new();
         unsafe {
-            let _ = EnumDisplayMonitors(None, None, Some(each), LPARAM(&mut monitors as *mut _ as isize));
-            for m in monitors {
+            for m in monitors() {
                 println!("{:?} code {:?} panel {}", m.0, hardware_code(m), is_panel(m));
             }
         }

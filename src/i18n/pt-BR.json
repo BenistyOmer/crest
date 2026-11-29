@@ -2417,5 +2417,9 @@
   "Ausblenden und Einblenden": "Ocultar e mostrar",
   "Gleiten": "Deslizar",
   "Gleiten und verblassen": "Deslizar e esmaecer",
-  "Aktualisierungsintervall": "Intervalo de atualização"
+  "Aktualisierungsintervall": "Intervalo de atualização",
+  "Gleiche Helligkeit auf allen Bildschirmen": "Mesmo brilho em todas as telas",
+  "Der Helligkeitsregler stellt jeden Bildschirm ein: externe Monitore über DDC/CI, den Laptop-Bildschirm über Windows": "O controle de brilho ajusta todas as telas: monitores externos via DDC/CI, a tela do notebook pelo Windows",
+  "Mausrad am Helligkeitsregler": "Roda do mouse no controle de brilho",
+  "So weit bewegt eine Raste die Helligkeit": "Quanto cada passo da roda muda o brilho"
 }

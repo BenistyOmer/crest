@@ -6,6 +6,7 @@ import { CLOSED_DEFAULTS, normalizeClosed, type ClosedSettings } from "../notch/
 import { normalizeClockLook, normalizeLook, normalizeLookColor, type ClockLook, type LookColor, type TimerLook } from "../features/timer/looks";
 import { normalizeFocusSound, type FocusSound } from "../features/timer/focusSound";
 import { WATER_DEFAULTS, normalizeWater, type WaterConfig } from "../features/water/water";
+import { BRIGHTNESS_STEP_DEFAULT, normalizeBrightnessStep, type BrightnessStep } from "../features/overview/brightness";
 import { OVERVIEW_PARTS_DEFAULT, normalizeOverviewParts, type OverviewParts } from "../features/overview/parts";
 import { normalizeCards, USAGE_CARDS_DEFAULTS, type UsageCards } from "../features/usage/cards";
 import { THEME_DEFAULTS, legacyIconColors, normalizeThemeSettings, type ThemeSettings } from "../features/themes/themes";
@@ -78,6 +79,10 @@ export interface Settings {
     lineColor: LineColor;
     /** The equalizer and the scrolling texts move even with the system's animations off (design/still.ts, #118). */
     keepMotion: boolean;
+    /** The brightness slider sets every screen to its level, not only the one it is used on; off by default (brightness.rs, #102). */
+    brightnessAll: boolean;
+    /** How far one wheel notch over the brightness slider moves it, in percent (overview/brightness.ts, #102). */
+    brightnessStep: BrightnessStep;
     /** Distance of the capsule from the top edge of the monitor in CSS px at 100 % (set by dragging or in the settings, 0 to 8000). */
     y: number;
   };
@@ -218,7 +223,7 @@ const defaults: Settings = {
   },
   weather: null,
   rainRadius: 15,
-  display: { visibility: "always", monitor: null, monitorMode: "chosen", offset: 0, focusStyle: "dim", focusClicks: false, idleStyle: "notch", lineColor: "notch", keepMotion: false, y: 5 },
+  display: { visibility: "always", monitor: null, monitorMode: "chosen", offset: 0, focusStyle: "dim", focusClicks: false, idleStyle: "notch", lineColor: "notch", keepMotion: false, brightnessAll: false, brightnessStep: BRIGHTNESS_STEP_DEFAULT, y: 5 },
   closed: CLOSED_DEFAULTS,
   closedSize: CLOSED_SIZE_DEFAULTS,
   gaming: { mode: "off" },
@@ -356,6 +361,8 @@ function migrate({ language: _old, ...s }: Settings & { language?: unknown }): S
       focusClicks: !isLinux && s.display?.focusClicks === true,
       lineColor: normalizeLineColor(s.display?.lineColor),
       keepMotion: s.display?.keepMotion === true,
+      brightnessAll: s.display?.brightnessAll === true,
+      brightnessStep: normalizeBrightnessStep(s.display?.brightnessStep),
       y: fitCapsuleTop(s.display?.y), monitorMode: noWinApis ? "chosen" : normalizeMonitorMode(s.display?.monitorMode) },
     gaming: { ...defaults.gaming, ...s.gaming },
     discord: { ...defaults.discord, ...s.discord },

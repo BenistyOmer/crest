@@ -27,6 +27,7 @@ struct CGPoint {
 extern "C" {
     fn CGGetDisplaysWithPoint(point: CGPoint, max: u32, displays: *mut u32, count: *mut u32) -> i32;
     fn CGMainDisplayID() -> u32;
+    fn CGGetActiveDisplayList(max: u32, displays: *mut u32, count: *mut u32) -> i32;
 }
 
 /// DisplayServicesGetBrightness and DisplayServicesSetBrightness, found once; None when the framework or either is missing.
@@ -66,11 +67,25 @@ pub fn brightness_get(window: WebviewWindow) -> Option<u8> {
     (unsafe { get(display(&window), &mut level) } == 0).then(|| (level.clamp(0.0, 1.0) * 100.0).round() as u8)
 }
 
-/// Sets the notch's display to `percent`.
+/// Sets the notch's display to `percent`; with `all` (settings display.brightnessAll) every active display, the notch's first, done when
+/// any took it. A display DisplayServices can't drive (most third-party monitors) only answers with an error and the next one follows.
 #[tauri::command]
-pub fn brightness_set(window: WebviewWindow, percent: u8) -> Result<(), String> {
+pub fn brightness_set(window: WebviewWindow, percent: u8, all: bool) -> Result<(), String> {
     let (_, set) = api().ok_or("unsupported")?;
-    if unsafe { set(display(&window), f32::from(percent.min(100)) / 100.0) } == 0 {
+    let level = f32::from(percent.min(100)) / 100.0;
+    let own = display(&window);
+    let mut displays = vec![own];
+    if all {
+        let (mut list, mut count) = ([0u32; 16], 0u32);
+        if unsafe { CGGetActiveDisplayList(list.len() as u32, list.as_mut_ptr(), &mut count) } == 0 {
+            displays.extend(list[..(count as usize).min(list.len())].iter().filter(|&&d| d != own));
+        }
+    }
+    let mut done = false;
+    for d in displays {
+        done |= unsafe { set(d, level) } == 0;
+    }
+    if done {
         Ok(())
     } else {
         Err("unsupported".into())

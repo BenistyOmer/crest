@@ -2417,5 +2417,9 @@
   "Ausblenden und Einblenden": "Masquer et afficher",
   "Gleiten": "Glisser",
   "Gleiten und verblassen": "Glisser et estomper",
-  "Aktualisierungsintervall": "Intervalle d'actualisation"
+  "Aktualisierungsintervall": "Intervalle d'actualisation",
+  "Gleiche Helligkeit auf allen Bildschirmen": "Même luminosité sur tous les écrans",
+  "Der Helligkeitsregler stellt jeden Bildschirm ein: externe Monitore über DDC/CI, den Laptop-Bildschirm über Windows": "Le curseur de luminosité règle chaque écran : les moniteurs externes via DDC/CI, l'écran du portable via Windows",
+  "Mausrad am Helligkeitsregler": "Molette sur le curseur de luminosité",
+  "So weit bewegt eine Raste die Helligkeit": "De combien chaque cran de la molette change la luminosité"
 }

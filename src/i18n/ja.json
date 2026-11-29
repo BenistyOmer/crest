@@ -2417,5 +2417,9 @@
   "Ausblenden und Einblenden": "非表示と表示",
   "Gleiten": "スライド",
   "Gleiten und verblassen": "スライドとフェード",
-  "Aktualisierungsintervall": "更新間隔"
+  "Aktualisierungsintervall": "更新間隔",
+  "Gleiche Helligkeit auf allen Bildschirmen": "すべての画面で同じ明るさ",
+  "Der Helligkeitsregler stellt jeden Bildschirm ein: externe Monitore über DDC/CI, den Laptop-Bildschirm über Windows": "明るさのスライダーですべての画面を調整します。外部モニターは DDC/CI で、ノートPCの画面は Windows で設定",
+  "Mausrad am Helligkeitsregler": "明るさスライダーでのマウスホイール",
+  "So weit bewegt eine Raste die Helligkeit": "ホイール1目盛りで変わる明るさ"
 }
