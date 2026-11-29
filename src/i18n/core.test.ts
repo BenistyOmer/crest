@@ -11,7 +11,11 @@ test("the system language picks a supported language, English otherwise", () => 
   assert.equal(resolveLanguage("system", "ar-EG"), "ar");
   assert.equal(resolveLanguage("system", "zh"), "zh-CN");
   assert.equal(resolveLanguage("system", "zh-SG"), "zh-CN");
-  assert.equal(resolveLanguage("system", "zh-TW"), "en", "no Traditional Chinese");
+  assert.equal(resolveLanguage("system", "zh-TW"), "zh-TW");
+  assert.equal(resolveLanguage("system", "zh-HK"), "zh-TW");
+  assert.equal(resolveLanguage("system", "zh-MO"), "zh-TW");
+  assert.equal(resolveLanguage("system", "zh-Hant"), "zh-TW");
+  assert.equal(resolveLanguage("system", "zh-Hans"), "zh-CN");
   assert.equal(resolveLanguage("system", "pt-PT"), "pt-BR");
   assert.equal(resolveLanguage("system", "nl-NL"), "en");
   assert.equal(resolveLanguage("system", ""), "en");
@@ -42,6 +46,10 @@ test("the locale keeps the system's region for the same language", () => {
   assert.equal(localeFor("en", "en-US"), "en-US");
   assert.equal(localeFor("en", "de-DE"), "en-GB");
   assert.equal(localeFor("zh-CN", "zh-TW"), "zh-CN");
+  assert.equal(localeFor("zh-TW", "zh-TW"), "zh-TW");
+  assert.equal(localeFor("zh-TW", "zh-HK"), "zh-HK");
+  assert.equal(localeFor("zh-TW", "zh-MO"), "zh-MO");
+  assert.equal(localeFor("zh-TW", "zh-CN"), "zh-TW");
   assert.equal(localeFor("ar", undefined), "ar-u-nu-latn");
   assert.equal(new Intl.NumberFormat(localeFor("ar", "ar-EG")).format(1234.5), "1,234.5");
   assert.equal(localeFor("ar", "ar-SA-u-nu-arab"), "ar-SA-u-nu-latn");

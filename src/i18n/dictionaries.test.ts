@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const LANGS = ["ar", "en", "es", "fr", "hi", "it", "ja", "pt-BR", "ru", "zh-CN"];
+const LANGS = ["ar", "en", "es", "fr", "hi", "it", "ja", "pt-BR", "ru", "zh-CN", "zh-TW"];
 const read = (l: string) => JSON.parse(readFileSync(new URL(`./${l}.json`, import.meta.url), "utf8")) as Record<string, string>;
 
 const NOTE = "In Material gibt jedes Theme seinen Akzent und die helle oder dunkle Seite vor; die Farbe änderst du unter Farben";
