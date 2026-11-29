@@ -2404,4 +2404,12 @@
  "Füge ihn in Crest unter Einstellungen → Verbindungen → Cloudflare ein und wähle die Website": "在 Crest 的“设置 → 连接 → Cloudflare”中粘贴并选择网站",
  "Animationen immer zeigen": "始终显示动画",
  "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "即使系统关闭了动画，均衡器和滚动的标题也会动"
+,
+ "Regenkarte": "降雨地图",
+ "Stunde": "小时",
+ "Leichter Regen": "小雨",
+ "Mäßiger Regen": "中雨",
+ "Starker Regen": "大雨",
+ "Sehr starker Regen": "暴雨",
+  "Umkreis der Karte": "地图范围"
 }

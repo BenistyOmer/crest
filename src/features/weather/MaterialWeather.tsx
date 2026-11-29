@@ -10,6 +10,7 @@ import { hourStart } from "./hours";
 import { windArrow } from "./wind";
 import { keepFit, weatherFit } from "./fit";
 import { LRM, WeatherIcon, mm, weekday } from "./WeatherView";
+import { MapToggle, RainMapView } from "./RainMap";
 
 // The place as the settings keep it, with the automatic flag that the search results do not carry.
 type Place = NonNullable<Settings["weather"]>;
@@ -26,6 +27,9 @@ export function MaterialWeather({ data, place, onChangePlace }: { data: Forecast
   const body = useRef<HTMLDivElement>(null);
   // The Standard size, for the first render only: the layout effect measures before anything is painted.
   const [fit, setFit] = useState(() => weatherFit(608, 232));
+  // The rain map beside the weather now, in place of the details, hours and days; only the notch reads it from Open-Meteo.
+  const [rain, setRain] = useState(false);
+  const toggle = <MapToggle on={rain} onChange={setRain} className="size-6 bg-fill-1 aria-pressed:bg-secondary-container aria-pressed:text-on-secondary-container" />;
   useLayoutEffect(() => {
     const el = body.current;
     if (!el) return;
@@ -41,11 +45,25 @@ export function MaterialWeather({ data, place, onChangePlace }: { data: Forecast
   const hours = (data.hourly ?? []).filter((h) => hourStart(h.time, data.offset) > from).slice(0, 12);
   const strip = fit.hours > 0 && hours.length > 0;
 
+  // The same root in both, so the observer above keeps measuring it.
+  if (rain)
+    return (
+      <div ref={body} className="grid h-full grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-2">
+        <NowCard data={data} big={fit.big} />
+        <div className="flex min-h-0 min-w-0 flex-col gap-2">
+          <div className="flex h-5 shrink-0 items-center justify-between gap-2">
+            <PlaceButton place={place} onChangePlace={onChangePlace} />
+            {toggle}
+          </div>
+          <RainMapView />
+        </div>
+      </div>
+    );
   return (
     <div ref={body} className={`grid h-full gap-2 ${strip ? "grid-rows-[minmax(84px,1fr)_auto_minmax(56px,auto)]" : "grid-rows-[minmax(84px,1fr)_minmax(56px,auto)]"}`}>
       <div className="grid min-h-0 grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-2">
         <NowCard data={data} big={fit.big} />
-        <SideBlock data={data} place={place} details={fit.details} onChangePlace={onChangePlace} />
+        <SideBlock data={data} place={place} details={fit.details} onChangePlace={onChangePlace} toggle={toggle} />
       </div>
       {strip && <HourStrip hours={hours} count={fit.hours === 12 ? 12 : 8} />}
       <DayTiles data={data} big={fit.big} />
@@ -82,14 +100,23 @@ function NowCard({ data, big }: { data: Forecast; big: boolean }) {
 }
 
 /** The place and the sun on one line, and under them humidity, feels like and wind; below 500 px wide only place and sun. */
-function SideBlock({ data, place, details, onChangePlace }: { data: Forecast; place: Place; details: boolean; onChangePlace: () => void }) {
-  const c = data.current;
-  const today = data.daily[0];
-  const button = (
+function PlaceButton({ place, onChangePlace }: { place: Place; onChangePlace: () => void }) {
+  return (
     <button onClick={onChangePlace} className="pressable flex min-w-0 items-center gap-1 text-footnote font-semibold text-label" title={place.detail ? `${place.detail} · ${t("Ort ändern")}` : t("Ort ändern")}>
       {place.auto ? <NavigationArrow size={12} weight="fill" className="shrink-0" /> : <MapPin size={12} weight="fill" className="shrink-0" />}
       <span className="truncate">{place.name}</span>
     </button>
+  );
+}
+
+function SideBlock({ data, place, details, onChangePlace, toggle }: { data: Forecast; place: Place; details: boolean; onChangePlace: () => void; toggle: ReactNode }) {
+  const c = data.current;
+  const today = data.daily[0];
+  const button = (
+    <span className="flex min-w-0 items-center justify-between gap-2">
+      <PlaceButton place={place} onChangePlace={onChangePlace} />
+      {toggle}
+    </span>
   );
   // Polar night and midnight sun: Open-Meteo gives the same instant for both.
   const sun = today?.sunrise && today.sunset && today.sunrise !== today.sunset && (
@@ -126,8 +153,11 @@ function SideBlock({ data, place, details, onChangePlace }: { data: Forecast; pl
   return (
     <div className="flex min-h-0 min-w-0 flex-col justify-center gap-2">
       <div className="flex h-5 shrink-0 items-center justify-between gap-2">
-        {button}
-        {sun}
+        <PlaceButton place={place} onChangePlace={onChangePlace} />
+        <span className="flex shrink-0 items-center gap-2">
+          {sun}
+          {toggle}
+        </span>
       </div>
       <div className="grid min-h-0 grid-cols-[repeat(auto-fit,minmax(0,1fr))] gap-1.5">
         {tiles.map(({ icon: I, label, value, unit, beside }, i) => (

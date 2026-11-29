@@ -19,6 +19,7 @@ import { createStore } from "../../lib/store";
 import { FRESH_MS, savedForecast, shownForecast, type SavedForecast } from "./stale";
 import { demo } from "../../dev/showcase-data";
 import { barShows, onBarShows } from "../taskbar/barPanels";
+import { gridPoints, mapFresh, readRainMap, stepKm, type RainMap, type RainRadius } from "./rain";
 
 /*
  * Weather data via Open-Meteo (free, no key). Used by the weather tool and the
@@ -127,6 +128,65 @@ async function fetchForecast(lat: number, lon: number): Promise<Forecast> {
       sunset: r.daily.sunset[i],
     })),
   };
+}
+
+/** One map per place and radius, so switching the radius back and forth reads each only once in MAP_FRESH_MS. */
+const rainCache = new Map<string, { key: string; at: number; data: RainMap }>();
+let rainPending: { key: string; p: Promise<RainMap> } | null = null;
+
+/** The rain map around a place at a radius: from memory within MAP_FRESH_MS (rain.ts), else one request for the whole grid. */
+export function loadRainMap(lat: number, lon: number, radius: RainRadius): Promise<RainMap> {
+  const key = `${lat},${lon},${radius}`;
+  const hit = rainCache.get(key);
+  if (hit && mapFresh(hit, key, Date.now())) return Promise.resolve(hit.data);
+  // The map shown again while its read is under way waits for that read instead of spending another 99 calls.
+  if (rainPending?.key === key) return rainPending.p;
+  const p = fetchRainMap(lat, lon, radius)
+    .then((data) => (rainCache.set(key, { key, at: Date.now(), data }), data))
+    .finally(() => rainPending?.p === p && (rainPending = null));
+  rainPending = { key, p };
+  return p;
+}
+
+async function fetchRainMap(lat: number, lon: number, radius: RainRadius): Promise<RainMap> {
+  // Demo: showers made up around the place; nothing is asked from Open-Meteo.
+  if (demo) return import("../../dev/demo-data").then((m) => m.demoRainMap());
+  const grid = gridPoints(lat, lon, stepKm(radius));
+  const url =
+    `https://api.open-meteo.com/v1/forecast?latitude=${grid.map((g) => g.lat).join(",")}&longitude=${grid.map((g) => g.lon).join(",")}` +
+    "&hourly=precipitation&forecast_days=1&timezone=auto";
+  const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+  if (!res.ok) throw new Error(`open-meteo ${res.status}`);
+  return readRainMap(await res.json());
+}
+
+/**
+ * The rain map for the set place, read while a view showing it is mounted, in the notch or a bar: unlike the forecast, each window
+ * asks for it itself, since it is read only while someone looks at it. A failed
+ * read keeps the last map of this place and sets `failed`; it is tried again when the map is shown again or the PC comes back online.
+ */
+export function useRainMap(): { map: RainMap | null; failed: boolean } {
+  const { weather: place, rainRadius } = settings.use();
+  const key = place ? `${place.lat},${place.lon},${rainRadius}` : "";
+  const [got, setGot] = useState<{ key: string; map: RainMap | null; failed: boolean } | null>(() =>
+    rainCache.has(key) ? { key, map: rainCache.get(key)!.data, failed: false } : null,
+  );
+  useEffect(() => {
+    if (!place) return;
+    let alive = true;
+    const load = () =>
+      void loadRainMap(place.lat, place.lon, rainRadius).then(
+        (map) => alive && setGot({ key, map, failed: false }),
+        () => alive && setGot((cur) => ({ key, map: cur?.key === key ? cur.map : null, failed: true })),
+      );
+    load();
+    window.addEventListener("online", load);
+    return () => {
+      alive = false;
+      window.removeEventListener("online", load);
+    };
+  }, [key]);
+  return got && got.key === key ? got : { map: null, failed: false };
 }
 
 export interface Place {

@@ -2404,4 +2404,12 @@
  "Füge ihn in Crest unter Einstellungen → Verbindungen → Cloudflare ein und wähle die Website": "इसे Crest में सेटिंग्स → कनेक्शन → Cloudflare में चिपकाएँ और वेबसाइट चुनें",
  "Animationen immer zeigen": "एनिमेशन हमेशा दिखाएँ",
  "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "सिस्टम एनिमेशन बंद करे तब भी इक्वलाइज़र और चलते शीर्षक हिलते हैं"
+,
+ "Regenkarte": "बारिश का नक्शा",
+ "Stunde": "घंटा",
+ "Leichter Regen": "हल्की बारिश",
+ "Mäßiger Regen": "मध्यम बारिश",
+ "Starker Regen": "भारी बारिश",
+ "Sehr starker Regen": "बहुत भारी बारिश",
+  "Umkreis der Karte": "मानचित्र की त्रिज्या"
 }

@@ -36,6 +36,7 @@ mod file_search;
 #[cfg(windows)]
 mod fps;
 mod github;
+mod map_tiles;
 mod leetcode;
 mod stripe;
 mod cloudflare;
@@ -196,7 +197,7 @@ const SETTINGS_DENIED: &[&str] = &[
 /// (taskbar/taskband.rs), the quick panel's Wi-Fi page (taskbar/wifi.rs) and its
 /// Bluetooth page (taskbar/bluetooth.rs), the window previews over an app's button (taskbar/preview.rs), the jump list of an
 /// app's menu and its rows opened, and the Recently opened button's list (taskbar/jumplist.rs), the keyboard after one of its Windows keys (`taskbar_focus`), the Recycle Bin
-/// (taskbar/recycle.rs), the drives of its disk space widget, opening one, ejecting one and its Scan now (taskbar/disks.rs), the window and group menus and the previews' order (taskbar/tasks.rs),
+/// (taskbar/recycle.rs), the map tiles under its Weather's rain map (map_tiles.rs), the drives of its disk space widget, opening one, ejecting one and its Scan now (taskbar/disks.rs), the window and group menus and the previews' order (taskbar/tasks.rs),
 /// the desktop's icons and the mobile hotspot of its Windows buttons (taskbar/toggles.rs), the app icons of its Unread widget (`notices_icon`), and what the notch's
 /// tools in its panel read or do on a click, the Converter's public rates among them (`portfolio_prices`), and the pinned tools that run
 /// there whole: the Depot's accounts (never a key's value), Agents, Colour's picker, the Clipboard's history, Ask's chat, the Launcher's
@@ -210,7 +211,7 @@ const TASKBAR_ALLOWED: &[&str] = &[
     "taskbar_slid", "glass_live_supported", "glass_live_exclude", "glass_live_start", "glass_live_stop", "status_seed",
     "taskbar_panel", "taskbar_ask", "taskbar_hello", "taskbar_calendar", "translate_status", "taskbar_shell", "taskbar_settings",
     "calendar_open_link", "github_open_profile", "leetcode_open_profile", "discord_action", "usage_tokens",
-    "stripe_open_dashboard", "cloudflare_open_dashboard",
+    "stripe_open_dashboard", "cloudflare_open_dashboard", "map_tile",
     "notices_open_app", "notices_copy_code", "notices_icon",
     "power_plans", "power_plan_set", "system_icon", "system_ipconfig", "system_battery_report", "reveal_file", "ports_list", "ports_open", "ports_end",
     "convert_probe", "file_preview", "open_path", "copy_files", "shelf_drag_out", "clipboard_paste_files", "shelf_clipboard_text",
@@ -830,6 +831,7 @@ pub fn run() {
             taskbar::screens::taskbar_spread,
             github::github_contributions,
             github::github_overview,
+            map_tiles::map_tile,
             github::github_open_profile,
             stripe::stripe_sales,
             stripe::stripe_plans,
@@ -1487,6 +1489,8 @@ mod tests {
         assert!(!ok("taskbar", "usage_fetch") && !ok("taskbar", "github_contributions") && !ok("taskbar", "github_overview") && !ok("taskbar", "leetcode_stats"));
         // The Revenue and Cloudflare widgets: the bar opens their dashboards, the notch alone reads the accounts.
         assert!(ok("taskbar", "stripe_open_dashboard") && ok("taskbar", "cloudflare_open_dashboard"));
+        // The rain map in a bar's Weather reads its own tiles; the settings window shows no map.
+        assert!(ok("taskbar", "map_tile") && ok("taskbar-1", "map_tile") && ok("notch", "map_tile"));
         assert!(["stripe_sales", "stripe_plans", "cloudflare_zones", "cloudflare_zone_stats", "cloudflare_workers"].iter().all(|c| !ok("taskbar", c) && !ok("taskbar-1", c) && ok("notch", c)));
         assert!(!ok("taskbar", "calendar_fetch") && !ok("taskbar", "discord_state"));
         // Usage's renew runs in the notch's terminal: the bar never starts or types into a shell.

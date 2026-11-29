@@ -2404,4 +2404,12 @@
  "Füge ihn in Crest unter Einstellungen → Verbindungen → Cloudflare ein und wähle die Website": "Crest の「設定 → 接続 → Cloudflare」に貼り付け、サイトを選びます",
  "Animationen immer zeigen": "常にアニメーションを表示",
  "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "システムでアニメーションがオフでも、イコライザーとスクロールするタイトルを動かします"
+,
+ "Regenkarte": "雨雲マップ",
+ "Stunde": "時刻",
+ "Leichter Regen": "弱い雨",
+ "Mäßiger Regen": "やや強い雨",
+ "Starker Regen": "強い雨",
+ "Sehr starker Regen": "非常に強い雨",
+  "Umkreis der Karte": "地図の範囲"
 }

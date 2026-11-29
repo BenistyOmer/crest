@@ -2404,4 +2404,12 @@
  "Füge ihn in Crest unter Einstellungen → Verbindungen → Cloudflare ein und wähle die Website": "Colle-le dans Crest sous Réglages → Connexions → Cloudflare et choisis le site",
  "Animationen immer zeigen": "Toujours afficher les animations",
  "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "L'égaliseur et les titres défilants bougent même quand le système désactive les animations"
+,
+ "Regenkarte": "Carte de la pluie",
+ "Stunde": "Heure",
+ "Leichter Regen": "Pluie faible",
+ "Mäßiger Regen": "Pluie modérée",
+ "Starker Regen": "Forte pluie",
+ "Sehr starker Regen": "Très forte pluie",
+  "Umkreis der Karte": "Rayon de la carte"
 }

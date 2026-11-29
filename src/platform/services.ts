@@ -1902,6 +1902,16 @@ export function fetchCalendar(sources: CalendarSourceIn[], force: boolean): Prom
   return new Promise((r) => setTimeout(() => r({ calendars, events, sources: sources.map((s) => ({ id: s.id, error: null, fetchedAt: Date.now() })), fetchedAt: Date.now() }), 300));
 }
 
+/**
+ * One of OpenStreetMap's tiles under the rain map, as something an `<img>` shows: from Rust (map_tiles.rs), which names Crest to
+ * OpenStreetMap and keeps it for a day. The dev page asks OpenStreetMap itself; the site's built demo draws no tiles, so it never
+ * sends its visitors' traffic there. Null when the tile cannot be had: the map then draws land and sea from its own grid.
+ */
+export async function mapTile(z: number, x: number, y: number): Promise<string | null> {
+  if (isNative) return invoke<string>("map_tile", { z, x, y }).catch(() => null);
+  return import.meta.env.DEV ? `https://tile.openstreetmap.org/${z}/${x}/${y}.png` : null;
+}
+
 /** An event's meeting link in the default browser; Rust opens https links only. */
 export async function openMeetingLink(url: string): Promise<void> {
   if (isNative) await invoke("calendar_open_link", { url });

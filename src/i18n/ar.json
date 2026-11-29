@@ -2404,4 +2404,12 @@
  "Füge ihn in Crest unter Einstellungen → Verbindungen → Cloudflare ein und wähle die Website": "الصقه في Crest ضمن الإعدادات ← الاتصالات ← Cloudflare واختر الموقع",
  "Animationen immer zeigen": "إظهار الرسوم المتحركة دائمًا",
  "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "يتحرك المعادل والعناوين المتحركة حتى عندما يوقف النظام الرسوم المتحركة"
+,
+ "Regenkarte": "خريطة الأمطار",
+ "Stunde": "الساعة",
+ "Leichter Regen": "مطر خفيف",
+ "Mäßiger Regen": "مطر معتدل",
+ "Starker Regen": "مطر غزير",
+ "Sehr starker Regen": "مطر غزير جدًا",
+  "Umkreis der Karte": "نطاق الخريطة"
 }
