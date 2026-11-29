@@ -85,7 +85,8 @@ test("the hardware view picks the Material layout after its hooks, and Crest's l
   const decided = sv.indexOf('const material = design.use() === "material"');
   const empty = sv.indexOf("if (!s) return null");
   assert.ok(decided > 0 && decided < empty, "decided before the early return, so the hooks stay in order");
-  const choice = sv.indexOf("if (material) return <MaterialSystemLayout");
+  // Both layouts take the interval choice in the header first (#103).
+  const choice = sv.indexOf("if (material) return <><IntervalChoice /><MaterialSystemLayout");
   const crest = sv.indexOf("return (", choice);
   assert.ok(choice > empty && crest > choice, "the Material layout returns before Crest's");
   const crestBlock = sv.slice(crest);

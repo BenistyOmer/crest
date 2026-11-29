@@ -2416,5 +2416,6 @@
   "Ausgeschaltet heben sich die Symbole nur ein wenig an, wie wenn das System Animationen ausschaltet": "オフにすると、システムがアニメーションをオフにしたときと同じように、アイコンは少し持ち上がるだけになります",
   "Ausblenden und Einblenden": "非表示と表示",
   "Gleiten": "スライド",
-  "Gleiten und verblassen": "スライドとフェード"
+  "Gleiten und verblassen": "スライドとフェード",
+  "Aktualisierungsintervall": "更新間隔"
 }
