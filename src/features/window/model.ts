@@ -51,6 +51,9 @@ export interface WindowSettings {
   /** "Behind other windows": the notch rests on the desktop under every window, and comes on top only while opened with the shortcut, the
    *  tray or the Launcher and not kept open, or while an indicator shows (display.rs `rests_below`). */
   behind: boolean;
+  /** "Keep room for the notch" (Windows, #63): a strip on the notch's edge as deep as the closed notch, so maximized windows start beside
+   *  it (src/notch/room.ts, src-tauri/src/notch_strip.rs). */
+  keepRoom: boolean;
 }
 
 export const MAX_APP_RULES = 32;
@@ -76,6 +79,7 @@ export const WINDOW_DEFAULTS: WindowSettings = {
   toolNames: true,
   openOn: "live",
   behind: false,
+  keepRoom: false,
 };
 
 const BEHAVIORS: Behavior[] = ["normal", "line", "hide"];
@@ -175,6 +179,7 @@ export function normalizeWindow(saved: unknown, legacyVisibility?: string): Wind
     toolNames: bool(s.toolNames, d.toolNames),
     openOn: typeof s.openOn === "string" && /^[A-Za-z0-9:_-]{1,64}$/.test(s.openOn) ? s.openOn : d.openOn,
     behind: bool(s.behind, d.behind),
+    keepRoom: bool(s.keepRoom, d.keepRoom),
   };
 }
 

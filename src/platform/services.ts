@@ -552,6 +552,8 @@ export const display = {
     along?: number;
     /** "Behind other windows" (display.rs `rests_below`). */
     behind?: boolean;
+    /** Keep room for the notch (Windows, src/notch/room.ts): the monitors that keep a strip, how far the closed notch reaches in (CSS px), and on which edge. */
+    strips?: { monitor: string; reach: number; top: boolean }[];
   }) => {
     if (isNative) void invoke("display_apply", { config });
   },

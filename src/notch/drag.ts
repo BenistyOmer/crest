@@ -9,6 +9,8 @@ import { windowAlong } from "./collapsed";
 import { closedLive } from "./ClosedResize";
 import { focusMode } from "./focus";
 import { spotFor } from "./follow";
+import { roomMonitors, roomReach } from "./room";
+import { noWinApis } from "../platform/native";
 import { monitorMetrics, monitors, placedMonitor, reloadMonitor, sharedSpan } from "./monitor";
 import { viewZoom } from "./viewZoom";
 import { holdOpen, type NotchStatus } from "./useNotchState";
@@ -63,6 +65,24 @@ export const placementKey = () => {
 };
 
 /**
+ * Keep room for the notch (#63, Windows): the strip each monitor keeps (room.ts). From the saved settings and the chosen closed look only,
+ * so a drag, a resize, focus mode or a window rule turning the notch into the line never resizes the maximized windows: a change lands once,
+ * when it is saved.
+ */
+export function roomStrips(s = settings.get()): { monitor: string; reach: number; top: boolean }[] {
+  if (noWinApis || !s.behavior.keepRoom) return [];
+  const style = s.display.idleStyle, edge = edgeOf(style, s.dock), all = monitors.get();
+  const capsuleTop = pageCss(s.display.y), lineTop = pageCss(s.closedSize.lineTop);
+  return roomMonitors(s.display.monitorMode, placedMonitor(), all).flatMap((name) => {
+    const m = all.find((x) => x.name === name);
+    if (!m) return [];
+    const place = { line: spotFor(m, s.dock, style, capsuleTop, s.closedSize.capsuleHeight).line, height: m.height, workTop: m.workTop };
+    const reach = roomReach(style, edge, place, s.closedSize, capsuleTop, lineTop);
+    return reach > 0 ? [{ monitor: name, reach, top: edge === "top" }] : [];
+  });
+}
+
+/**
  * Sends display settings to Rust, optionally with an offset, a capsule top `y` and a dock that aren't saved yet (Rust gets the window's top from `windowY`).
  * `stale`: right after a scale change the monitor metrics are still in CSS px of the old scale; this is new scale / old scale, and the line and
  * the window top worked out from them are converted to the new one.
@@ -86,6 +106,7 @@ export function applyDisplay(offset = pageCss(settings.get().display.offset), y?
     line: here.line,
     along: windowLength(dock, stale),
     behind: b.behind,
+    strips: roomStrips(s),
   });
 }
 
