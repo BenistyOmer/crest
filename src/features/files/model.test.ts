@@ -60,6 +60,7 @@ test("a run follows the engine's lines file by file", () => {
   const sum = step(startRun(["a"]), { type: "done", index: 0, outputs: [], text: "sha256 abc" });
   assert.deepEqual([sum.files[0].text, outputsOf(sum)], ["sha256 abc", []]);
   assert.equal(engineLang("zh-CN"), "zh-Hans");
+  assert.equal(engineLang("zh-TW"), "zh-Hant");
   assert.equal(engineLang("pt-BR"), "pt-BR");
 });
 
