@@ -4,7 +4,7 @@ import { PART_IDS, type PartId } from "../../notch/row/parts.ts";
 import { DEFAULT_OFF, TOOL_IDS } from "../../settings/tools.ts";
 import { TASKBAR_DEFAULTS, TOOL_BUTTONS, type BarItem, type Zone } from "./model.ts";
 import { statusPill } from "./statusModel.ts";
-import { SLIDE_KEEP_MS, addWidget, addableSys, addableTools, applyChoice, chosenChoice, privacyOnBar, privacyParts, clockHasSeconds, barPartsFor, barSources, barWidgets, hasWidgetMenu, isSys, isTool, isWidget, pillWidget, previewInk, removeWidget, shownZones, sourcesAfter, sysPrimaryOnly, toolOf, toolShown, trashable, variantKey, weatherWanted, widgetChoices, widgetPanel, widgetScale, widgetTool, widgetWidth } from "./widgets.ts";
+import { SLIDE_KEEP_MS, addWidget, addableSys, addableTools, applyChoice, chosenChoice, privacyOnBar, privacyParts, clockHasSeconds, barPartsFor, barSources, barWidgets, hasWidgetMenu, isSys, isTool, isWidget, pillWidget, previewInk, removeWidget, shownZones, sourcesAfter, sysPrimaryOnly, todoOnBar, toolOf, toolShown, trashable, variantKey, weatherWanted, widgetChoices, widgetPanel, widgetScale, widgetTool, widgetWidth } from "./widgets.ts";
 
 test("a widget's preview wears the bar's ink: Dark's under Liquid Glass + whatever the surface, the closed notch's on Notch, the theme's otherwise", () => {
   const dark = { "--color-label": "white", "--theme-accent": "blue" }, closed = { "--color-label": "white", "--accent": "red" };
@@ -122,6 +122,9 @@ test("the privacy button polls only while on the bar, and shows the microphone, 
   assert.equal(privacyOnBar(on), false);
   assert.equal(privacyOnBar({ ...on, zones: { ...on.zones, left: ["sys:privacy"] } }), true);
   assert.equal(privacyOnBar({ ...on, enabled: false, zones: { ...on.zones, left: ["sys:privacy"] } }), false);
+  assert.equal(todoOnBar(on), false);
+  assert.equal(todoOnBar({ ...on, zones: { ...on.zones, right: ["todo"] } }), true);
+  assert.equal(todoOnBar({ ...on, enabled: false, zones: { ...on.zones, right: ["todo"] } }), false);
   assert.deepEqual(privacyParts({ mic: true, camera: true, screen: true, location: true }), ["mic", "camera", "location"]);
   assert.deepEqual(privacyParts({ mic: false, camera: false, screen: true, location: true }), ["location"]);
 });

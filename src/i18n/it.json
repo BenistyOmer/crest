@@ -2358,5 +2358,9 @@
  "WLAN, Lautstärke und Akku": "Wi-Fi, volume e batteria",
  "iPhone und Mac": "iPhone e Mac",
  "Windows 11": "Windows 11",
- "Crest-Symbole": "Icone di Crest"
+ "Crest-Symbole": "Icone di Crest",
+ "Nächstes To-do abhaken": "Completa il prossimo to-do",
+ "Hakt das nächste offene To-do im Widget „Nächstes To-do“ der Leiste als erledigt ab": "Segna come completato il prossimo to-do aperto nel widget Prossimo to-do della barra",
+ "Die Taskleiste ist aus; das Tastenkürzel wirkt, sobald du sie einschaltest": "La barra delle applicazioni è disattivata; la scorciatoia funzionerà appena la attivi",
+ "Das Widget „Nächstes To-do“ ist nicht auf der Leiste; das Tastenkürzel wirkt, sobald du es hinzufügst": "Il widget Prossimo to-do non è sulla barra; la scorciatoia funzionerà appena lo aggiungi"
 }

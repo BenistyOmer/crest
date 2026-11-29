@@ -81,6 +81,13 @@ export function nextTask(tasks: Task[], projectId: string): Task | null {
   return sortTasks(tasks.filter((t) => t.projectId === projectId && !t.done))[0] ?? null;
 }
 
+/** Marks `projectId`'s current next open task as done at `now`, or returns `tasks` unchanged when none is open. */
+export function completeNextTask(tasks: Task[], projectId: string, now: number): Task[] {
+  const next = nextTask(tasks, projectId);
+  if (!next) return tasks;
+  return tasks.map((t) => (t.id === next.id ? { ...t, done: true, doneAt: now, alertAt: null } : t));
+}
+
 /** What the bar's Next to-do shows: the project's next task (id and text empty once all are done) and how many of its tasks are done. */
 export type TodoLine = { id: string; text: string; done: number; total: number };
 
