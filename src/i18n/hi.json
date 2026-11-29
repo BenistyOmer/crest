@@ -2403,5 +2403,6 @@
  "Gib ihm nur Leserechte: Zone Read und Analytics Read, für Workers auch Account Analytics Read": "इसे केवल पढ़ने की अनुमति दें: Zone Read और Analytics Read, Workers के लिए Account Analytics Read भी",
  "Füge ihn in Crest unter Einstellungen → Verbindungen → Cloudflare ein und wähle die Website": "इसे Crest में सेटिंग्स → कनेक्शन → Cloudflare में चिपकाएँ और वेबसाइट चुनें",
  "Animationen immer zeigen": "एनिमेशन हमेशा दिखाएँ",
- "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "सिस्टम एनिमेशन बंद करे तब भी इक्वलाइज़र और चलते शीर्षक हिलते हैं"
+ "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "सिस्टम एनिमेशन बंद करे तब भी इक्वलाइज़र और चलते शीर्षक हिलते हैं",
+ "Eingabesprache: {lang}, {method}": "इनपुट भाषा: {lang}, {method}"
 }
