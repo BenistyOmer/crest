@@ -17,7 +17,8 @@ export const PET_SIZE = { min: 32, max: 96, default: 48 } as const;
 export const NEST_GAP = 20;
 /** A click makes the pet this much bigger, until the pointer leaves it. */
 export const NEST_ZOOM = 1.5;
-export interface ClosedSettings { order: PartId[]; parts: Record<PartId, boolean>; readings: Record<ReadingKey, boolean>; clockSeconds: boolean; clockDate: boolean; lineProgress: boolean; quotaAlerts: boolean; downloadAlerts: boolean; statusAlerts: StatusAlerts; pet: PetSettings }
+/** `eyes`: two glowing eyes in the closed row that blink and look towards the pointer (#91, src/notch/eyes). */
+export interface ClosedSettings { order: PartId[]; parts: Record<PartId, boolean>; readings: Record<ReadingKey, boolean>; clockSeconds: boolean; clockDate: boolean; lineProgress: boolean; quotaAlerts: boolean; downloadAlerts: boolean; statusAlerts: StatusAlerts; pet: PetSettings; eyes: boolean }
 /**
  * `hideOsd` is not an alert: it hides the Windows volume and brightness indicator while Crest shows its own (status.ts osdHidden).
  * `everywhere` neither: the indicators (volume, brightness, the lock keys, the microphone, a copy) show over fullscreen apps and while Crest is hidden too.
@@ -38,6 +39,7 @@ export const CLOSED_DEFAULTS: ClosedSettings = {
     lock: true, insert: false, mic: true, focus: true, clip: false, hideOsd: false, everywhere: false,
   },
   pet: { id: null, size: PET_SIZE.default, side: "right" },
+  eyes: false,
 };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -57,6 +59,7 @@ export function normalizeClosed(saved: unknown): ClosedSettings {
     downloadAlerts: bool(s.downloadAlerts, d.downloadAlerts),
     statusAlerts: Object.fromEntries(Object.entries(d.statusAlerts).map(([k, v]) => [k, bool(alerts[k], v)])) as unknown as StatusAlerts,
     pet: normalizePet(s.pet),
+    eyes: bool(s.eyes, d.eyes),
   };
 }
 

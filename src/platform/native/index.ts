@@ -61,6 +61,22 @@ export function onPetHover(handler: (inside: boolean) => void): () => void {
   return () => void off.then((f) => f());
 }
 
+/** The page's last pointer in the browser, where the demo's eyes follow it over the page alone. */
+let domPointer: { x: number; y: number } | null = null;
+
+/**
+ * The pointer anywhere on the desktop in the page's CSS px (as setHitRect's), for the eyes in the closed notch (#91); null where it
+ * cannot be read (Linux) or while the window is hidden. Ask it only while something shows it: each call reads the cursor once.
+ */
+export function notchPointer(): Promise<{ x: number; y: number } | null> {
+  if (isNative) return invoke<[number, number] | null>("notch_pointer").then((p) => (p ? { x: p[0], y: p[1] } : null), () => null);
+  if (!domPointer) {
+    domPointer = { x: innerWidth / 2, y: innerHeight };
+    addEventListener("pointermove", (e) => (domPointer = { x: e.clientX, y: e.clientY }), { passive: true });
+  }
+  return Promise.resolve(domPointer);
+}
+
 /** Keeps the window clickable even when the cursor is outside (e.g. while typing). */
 export function setPinned(pinned: boolean) {
   if (isNative) void invoke("set_pinned", { pinned });

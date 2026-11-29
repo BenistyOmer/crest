@@ -2403,5 +2403,9 @@
  "Gib ihm nur Leserechte: Zone Read und Analytics Read, für Workers auch Account Analytics Read": "Dagli solo permessi di lettura: Zone Read e Analytics Read, per i Workers anche Account Analytics Read",
  "Füge ihn in Crest unter Einstellungen → Verbindungen → Cloudflare ein und wähle die Website": "Incollalo in Crest in Impostazioni → Connessioni → Cloudflare e scegli il sito",
  "Animationen immer zeigen": "Mostra sempre le animazioni",
- "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "L'equalizzatore e i titoli che scorrono si muovono anche quando il sistema disattiva le animazioni"
+ "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "L'equalizzatore e i titoli che scorrono si muovono anche quando il sistema disattiva le animazioni",
+ "Augen in der Notch": "Occhi nella notch",
+ "Braucht Notch oder Kapsel oben oder unten: auf der Linie und an der Seite ist kein Platz für die Augen": "Richiede Notch o Capsula in alto o in basso: sulla Linea e ai lati non c'è spazio per gli occhi",
+ "Leuchten in der geschlossenen Notch und blinzeln ab und zu": "Brillano nella notch chiusa e ogni tanto sbattono le palpebre",
+ "Leuchten in der geschlossenen Notch, blinzeln ab und zu und schauen zum Mauszeiger": "Brillano nella notch chiusa, ogni tanto sbattono le palpebre e guardano verso il puntatore"
 }

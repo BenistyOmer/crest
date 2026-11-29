@@ -2403,5 +2403,9 @@
  "Gib ihm nur Leserechte: Zone Read und Analytics Read, für Workers auch Account Analytics Read": "Дайте ему только права на чтение: Zone Read и Analytics Read, а для Workers ещё Account Analytics Read",
  "Füge ihn in Crest unter Einstellungen → Verbindungen → Cloudflare ein und wähle die Website": "Вставьте его в Crest: «Настройки → Подключения → Cloudflare» и выберите сайт",
  "Animationen immer zeigen": "Всегда показывать анимацию",
- "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "Эквалайзер и бегущие названия двигаются, даже когда система отключает анимацию"
+ "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "Эквалайзер и бегущие названия двигаются, даже когда система отключает анимацию",
+ "Augen in der Notch": "Глаза в вырезе",
+ "Braucht Notch oder Kapsel oben oder unten: auf der Linie und an der Seite ist kein Platz für die Augen": "Нужен «Вырез» или «Капсула» сверху или снизу: на «Линии» и сбоку нет места для глаз",
+ "Leuchten in der geschlossenen Notch und blinzeln ab und zu": "Светятся в закрытом вырезе и время от времени моргают",
+ "Leuchten in der geschlossenen Notch, blinzeln ab und zu und schauen zum Mauszeiger": "Светятся в закрытом вырезе, время от времени моргают и смотрят на указатель"
 }

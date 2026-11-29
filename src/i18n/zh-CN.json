@@ -2403,5 +2403,9 @@
  "Gib ihm nur Leserechte: Zone Read und Analytics Read, für Workers auch Account Analytics Read": "只给读取权限：Zone Read 和 Analytics Read，Workers 还需 Account Analytics Read",
  "Füge ihn in Crest unter Einstellungen → Verbindungen → Cloudflare ein und wähle die Website": "在 Crest 的“设置 → 连接 → Cloudflare”中粘贴并选择网站",
  "Animationen immer zeigen": "始终显示动画",
- "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "即使系统关闭了动画，均衡器和滚动的标题也会动"
+ "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "即使系统关闭了动画，均衡器和滚动的标题也会动",
+ "Augen in der Notch": "刘海里的眼睛",
+ "Braucht Notch oder Kapsel oben oder unten: auf der Linie und an der Seite ist kein Platz für die Augen": "需要位于顶部或底部的刘海或胶囊：细线上和侧边没有放眼睛的地方",
+ "Leuchten in der geschlossenen Notch und blinzeln ab und zu": "在收起的刘海里发光，时不时眨眨眼",
+ "Leuchten in der geschlossenen Notch, blinzeln ab und zu und schauen zum Mauszeiger": "在收起的刘海里发光，时不时眨眨眼，并望向鼠标指针"
 }
