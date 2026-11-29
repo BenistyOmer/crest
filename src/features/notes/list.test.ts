@@ -56,7 +56,17 @@ test("every other key and line is left to the field", () => {
   assert.equal(press("- a|", "a"), null);
   // Without indent Shift+Tab leaves the note, as it does on any line.
   assert.equal(press("- a|", "Tab", true), null);
-  // A selection: Enter replaces it as always, and Tab over several lines is not a list edit.
+  // A selection: Enter replaces it as always.
   assert.equal(press("- |a|", "Enter"), null);
-  assert.equal(press("- |a\n- b|", "Tab"), null);
+  assert.equal(press("- |a\n- b|", "Enter"), null);
+});
+
+test("Tab over several lines moves the list lines among them and keeps them selected", () => {
+  assert.equal(press("- a|a\n- b|b\n- c", "Tab"), "|  - aa\n  - bb|\n- c");
+  assert.equal(press("x\n  - a|\ntext\n\t1. b|", "Tab", true), "x\n|- a\ntext\n1. b|");
+  // The line the selection only reaches the start of stays.
+  assert.equal(press("- |a\n- b\n|- c", "Tab"), "|  - a\n  - b|\n- c");
+  // No list line among them, or none with indent to take back: the key is the field's.
+  assert.equal(press("a|a\nb|b", "Tab"), null);
+  assert.equal(press("- a|\n- b|", "Tab", true), null);
 });

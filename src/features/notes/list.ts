@@ -8,14 +8,29 @@ const ITEM = /^([ \t]*)(?:-|(\d{1,9})\.) /;
 const STEP = "  ";
 
 /**
- * The edit a key makes on the list line the selection `start`..`end` is in, or null to leave the key to the field: any other line, a
- * selection over several lines, and Shift+Tab on a line without indent, so Tab still leaves the note from there.
+ * The edit a key makes on the list line the selection `start`..`end` is in, or null to leave the key to the field: any other line,
+ * Enter with a selection, and Shift+Tab on a line without indent, so Tab still leaves the note from there. Tab over several lines
+ * moves every list line among them.
  */
 export function listEdit(text: string, start: number, end: number, key: string, shift: boolean): ListEdit | null {
   const lineStart = start === 0 ? 0 : text.lastIndexOf("\n", start - 1) + 1;
   const next = text.indexOf("\n", start);
   const lineEnd = next < 0 ? text.length : next;
-  if (end > lineEnd) return null;
+  if (end > lineEnd) {
+    // Tab over several lines moves the list lines among them, and keeps them selected to move again.
+    if (key !== "Tab") return null;
+    // A selection that ends at the start of a line does not take that line.
+    const last = text[end - 1] === "\n" ? end - 1 : end;
+    const stop = text.indexOf("\n", last);
+    const to = stop < 0 ? text.length : stop;
+    const insert = text
+      .slice(lineStart, to)
+      .split("\n")
+      .map((l) => (!ITEM.test(l) ? l : shift ? l.replace(/^(?:  |[ \t])/, "") : STEP + l))
+      .join("\n");
+    if (insert === text.slice(lineStart, to)) return null;
+    return { from: lineStart, to, insert, start: lineStart, end: lineStart + insert.length };
+  }
   const line = text.slice(lineStart, lineEnd);
   const item = ITEM.exec(line);
   if (!item) return null;
