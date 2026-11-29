@@ -1,7 +1,7 @@
 import { createStore } from "../../lib/store";
 import { alarmRinging, playAlarm } from "../../lib/sound";
 import { settings } from "../../settings/store";
-import { DEFAULT_PROJECT, migrate, type Task, type TodoState } from "./model";
+import { DEFAULT_PROJECT, completeNextTask, migrate, type Task, type TodoState } from "./model";
 import { MAX_WAIT_MS, dueReminders, nextAlert, snoozeAt, wait } from "./schedule";
 
 const KEY = "notch:todo-projects";
@@ -42,6 +42,11 @@ export const todoActions = {
   toggleDone: (id: string) =>
     patchTask(id, (t) => (t.done ? { done: false, doneAt: null, alertAt: t.due !== null && t.due > Date.now() ? t.due : null } : { done: true, doneAt: Date.now(), alertAt: null })),
   done: (id: string) => patchTask(id, { done: true, doneAt: Date.now(), alertAt: null }),
+  doneNext: () =>
+    todos.set((s) => {
+      const tasks = completeNextTask(s.tasks, s.active, Date.now());
+      return tasks === s.tasks ? s : { ...s, tasks };
+    }),
   snooze: (id: string) => patchTask(id, { alertAt: snoozeAt(Date.now()) }),
   clearDone: (projectId: string) => todos.set((s) => ({ ...s, tasks: s.tasks.filter((t) => !(t.projectId === projectId && t.done)) })),
 

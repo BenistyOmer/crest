@@ -43,6 +43,8 @@ struct Bound {
     mic: Option<Shortcut>,
     /// The search of Crest's bar (taskbar/keys.rs `pressed`).
     search: Option<Shortcut>,
+    /// Completing the bar's Next to-do objective without opening the notch.
+    todo_done: Option<Shortcut>,
     /// The tools' own shortcuts and the tool id each opens.
     tools: Vec<(Shortcut, String)>,
     /// The launcher's Alt+N keys and the app id each opens.
@@ -69,6 +71,9 @@ pub struct HotkeyConfig {
     /// Optional like `mic`: the bar's search, sent only while the bar is on and no full-screen app is in front.
     #[serde(default)]
     search: String,
+    /// Optional like `mic`: complete the bar's Next to-do objective, sent only while the bar and widget are on.
+    #[serde(default)]
+    todo_done: String,
     /// Optional like `mic`: the tools whose shortcut the frontend found free, in dock order.
     #[serde(default)]
     tools: Vec<ToolKey>,
@@ -83,6 +88,7 @@ pub struct ToolKey {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct HotkeyStatus {
     open: &'static str,
     hide: &'static str,
@@ -90,6 +96,7 @@ pub struct HotkeyStatus {
     find: &'static str,
     mic: &'static str,
     search: &'static str,
+    todo_done: &'static str,
     /// By tool id, for the tools sent.
     tools: HashMap<String, &'static str>,
 }
@@ -139,15 +146,15 @@ fn bind_arrows(app: &AppHandle, text: &str, slots: &mut Vec<(Shortcut, &'static 
 pub async fn hotkeys_apply(config: HotkeyConfig, app: AppHandle, state: State<'_, Hotkeys>) -> Result<HotkeyStatus, String> {
     // Not locked while registering: that waits for the main thread, where the shortcut handler locks too.
     // Only Crest's own keys are taken out; the launcher's stay as they are (`bind_launch`).
-    let (open, hide, resize, find, mic, search, tools) = {
+    let (open, hide, resize, find, mic, search, todo_done, tools) = {
         let mut b = state.0.lock().unwrap();
-        (b.open.take(), b.hide.take(), std::mem::take(&mut b.resize), b.find.take(), b.mic.take(), b.search.take(), std::mem::take(&mut b.tools))
+        (b.open.take(), b.hide.take(), std::mem::take(&mut b.resize), b.find.take(), b.mic.take(), b.search.take(), b.todo_done.take(), std::mem::take(&mut b.tools))
     };
-    let old = open.into_iter().chain(hide).chain(find).chain(mic).chain(search).chain(resize.into_iter().map(|(s, _)| s)).chain(tools.into_iter().map(|(s, _)| s));
+    let old = open.into_iter().chain(hide).chain(find).chain(mic).chain(search).chain(todo_done).chain(resize.into_iter().map(|(s, _)| s)).chain(tools.into_iter().map(|(s, _)| s));
     for s in old {
         let _ = app.global_shortcut().unregister(s);
     }
-    let (mut open, mut hide, mut resize, mut find, mut mic, mut search) = (None, None, Vec::new(), None, None, None);
+    let (mut open, mut hide, mut resize, mut find, mut mic, mut search, mut todo_done) = (None, None, Vec::new(), None, None, None, None);
     let mut status = HotkeyStatus {
         open: bind(&app, &config.open, &mut open),
         hide: bind(&app, &config.hide, &mut hide),
@@ -155,6 +162,7 @@ pub async fn hotkeys_apply(config: HotkeyConfig, app: AppHandle, state: State<'_
         find: bind(&app, &config.find, &mut find),
         mic: bind(&app, &config.mic, &mut mic),
         search: bind(&app, &config.search, &mut search),
+        todo_done: bind(&app, &config.todo_done, &mut todo_done),
         tools: HashMap::new(),
     };
     // After Crest's own, which the frontend never lets a tool take.
@@ -171,7 +179,7 @@ pub async fn hotkeys_apply(config: HotkeyConfig, app: AppHandle, state: State<'_
     if let Some(item) = &b.tray_open {
         let _ = item.set_text(label_text(&b.open_text, &b.open_label));
     }
-    (b.open, b.hide, b.resize, b.find, b.mic, b.search, b.tools) = (open, hide, resize, find, mic, search, tools);
+    (b.open, b.hide, b.resize, b.find, b.mic, b.search, b.todo_done, b.tools) = (open, hide, resize, find, mic, search, todo_done, tools);
     Ok(status)
 }
 
@@ -190,6 +198,7 @@ pub fn bind_launch(app: &AppHandle, keys: Vec<(Shortcut, String)>) -> Vec<bool> 
         old.extend(b.find.take_if(taken));
         old.extend(b.mic.take_if(taken));
         old.extend(b.search.take_if(taken));
+        old.extend(b.todo_done.take_if(taken));
         let (lost, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut b.tools).into_iter().partition(|(s, _)| keys.iter().any(|(k, _)| k.id() == s.id()));
         b.tools = kept;
         old.extend(lost.into_iter().map(|(s, _)| s));
@@ -235,7 +244,7 @@ pub fn on_shortcut(app: &AppHandle, shortcut: &Shortcut, event: ShortcutEvent) {
         return;
     }
     let id = shortcut.id();
-    let (open, hide, resize, find, mic, search, tool, launch, bar_key) = {
+    let (open, hide, resize, find, mic, search, todo_done, tool, launch, bar_key) = {
         let b = app.state::<Hotkeys>();
         let b = b.0.lock().unwrap();
         (
@@ -245,6 +254,7 @@ pub fn on_shortcut(app: &AppHandle, shortcut: &Shortcut, event: ShortcutEvent) {
             b.find.is_some_and(|s| s.id() == id),
             b.mic.is_some_and(|s| s.id() == id),
             b.search.is_some_and(|s| s.id() == id),
+            b.todo_done.is_some_and(|s| s.id() == id),
             b.tools.iter().find(|(s, _)| s.id() == id).map(|(_, tool)| tool.clone()),
             b.launch.iter().find(|(s, _)| s.id() == id).map(|(_, app_id)| app_id.clone()),
             b.taskbar.iter().find(|(s, _)| s.id() == id).map(|(_, name)| name.clone()),
@@ -284,6 +294,9 @@ pub fn on_shortcut(app: &AppHandle, shortcut: &Shortcut, event: ShortcutEvent) {
         display::bring_back(app);
         #[cfg(windows)]
         crate::taskbar::keys::pressed(app, "search");
+    } else if todo_done {
+        // Completes the bar's current Next to-do objective in the notch window without unhiding or opening anything.
+        let _ = app.emit_to("notch", "notch://todo-done", ());
     } else if let Some(tool) = tool {
         display::unhide(app);
         let _ = app.emit("notch://tool", tool);

@@ -34,6 +34,8 @@ const PRIMARY_SYS: readonly SysId[] = ["widgets", "input", "privacy", "recycle",
 export const sysPrimaryOnly = (id: SysItem): boolean => PRIMARY_SYS.includes(sysOf(id));
 /** Whether the notch polls the privacy state for the bar: on, with its privacy button on it. */
 export const privacyOnBar = (t: TaskbarSettings): boolean => t.enabled && Object.values(t.zones).some((items) => items.includes("sys:privacy"));
+/** Whether the Next to-do shortcut applies: on, with the Next to-do widget on the bar. */
+export const todoOnBar = (t: TaskbarSettings): boolean => t.enabled && Object.values(t.zones).some((items) => items.includes("todo"));
 /** What the privacy button shows, in Windows' order. */
 export const privacyParts = (p: PrivacyState): ("mic" | "camera" | "location")[] => (["mic", "camera", "location"] as const).filter((k) => p[k]);
 /** What Add Windows button offers, in SYS_IDS' order: the buttons not on the bar. */

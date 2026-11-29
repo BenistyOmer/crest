@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_PROJECT, migrate, nextTask, sortTasks, todoLine, type Task } from "./model.ts";
+import { DEFAULT_PROJECT, completeNextTask, migrate, nextTask, sortTasks, todoLine, type Task } from "./model.ts";
 
 test("old flat list moves into the default project, order kept", () => {
   const legacy = [
@@ -61,4 +61,26 @@ test("the bar's next to-do: the project's first open task and its share done, nu
   assert.deepEqual(todoLine(list, "q"), { id: "elsewhere", text: "elsewhere", done: 0, total: 1 });
   assert.equal(todoLine(list, "none"), null);
   assert.deepEqual(todoLine([tk("a", { done: true }), tk("b", { done: true })], "p"), { id: "", text: "", done: 2, total: 2 });
+});
+
+test("completeNextTask marks the current next open task done and leaves empty or all-done lists unchanged", () => {
+  const list = [
+    tk("old", { createdAt: 1, alertAt: 500 }),
+    tk("star", { starred: true, alertAt: 900 }),
+    tk("other", { projectId: "q" }),
+  ];
+  const after1 = completeNextTask(list, "p", 1234);
+  assert.notEqual(after1, list);
+  assert.deepEqual(
+    after1.find((t) => t.id === "star"),
+    tk("star", { starred: true, done: true, doneAt: 1234, alertAt: null }),
+  );
+  assert.equal(nextTask(after1, "p")?.id, "old");
+
+  const after2 = completeNextTask(after1, "p", 2000);
+  assert.equal(nextTask(after2, "p"), null);
+  assert.deepEqual(todoLine(after2, "p"), { id: "", text: "", done: 2, total: 2 });
+
+  const after3 = completeNextTask(after2, "p", 3000);
+  assert.equal(after3, after2);
 });

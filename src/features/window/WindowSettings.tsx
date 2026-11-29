@@ -11,6 +11,7 @@ import { altGrRisk, conflicts, keycaps, record, toolConflicts, type Holder, type
 import { CONTEXTS, MAX_APP_RULES, addRule, newRule, ruleKey, type AppRule, type Behavior, type ScreenContext } from "./model";
 import { PANEL_SCALES, currentQuick, quickSize, stepScale, type QuickSize } from "./panelSize";
 import { activeToolHotkeys, hotkeyStatus, pauseHotkeys, takenByLauncher, toolHotkeyStatus, updateBehavior, usableHotkeys } from "./store";
+import { barWidgets } from "../taskbar/widgets";
 
 const contextLabel: Record<ScreenContext, string> = {
   maximized: "Maximiertes Fenster",
@@ -178,7 +179,15 @@ function AppRules() {
   );
 }
 
-const hotkeyLabel: Record<HotkeyKind, string> = { open: "Öffnen und schließen", hide: "Crest aus- und einblenden", resize: "Größe ändern", find: "Auf dem Bildschirm suchen", mic: "Mikrofon stummschalten", search: "Suche der Leiste öffnen" };
+const hotkeyLabel: Record<HotkeyKind, string> = {
+  open: "Öffnen und schließen",
+  hide: "Crest aus- und einblenden",
+  resize: "Größe ändern",
+  find: "Auf dem Bildschirm suchen",
+  mic: "Mikrofon stummschalten",
+  search: "Suche der Leiste öffnen",
+  todoDone: "Nächstes To-do abhaken",
+};
 const hotkeyHint: Record<HotkeyKind, string> = {
   open: "Öffnet und schließt die Notch von überall",
   hide: "Blendet Crest aus, bis du es wieder drückst",
@@ -188,6 +197,7 @@ const hotkeyHint: Record<HotkeyKind, string> = {
   find: "Liest den Text auf allen Bildschirmen und öffnet die Suche darin",
   mic: "Schaltet das Standard-Mikrofon stumm und wieder ein, von überall",
   search: "Öffnet die Suche von Crests Leiste aus jeder App; ruht, solange eine App im Vollbild läuft",
+  todoDone: "Hakt das nächste offene To-do im Widget „Nächstes To-do“ der Leiste als erledigt ab",
 };
 const recordErrors: Record<RecordError, string> = {
   "need-modifier": isMac ? "Buchstaben und Ziffern brauchen Ctrl, Option oder Cmd; F1 bis F24 gehen allein" : isLinux ? "Buchstaben und Ziffern brauchen Strg, Alt oder Super; F1 bis F24 gehen allein" : "Buchstaben und Ziffern brauchen Strg, Alt oder Win; F1 bis F24 gehen allein",
@@ -205,6 +215,7 @@ function Shortcuts() {
       {!noWinApis && <HotkeyRow kind="find" icon="screen_search_desktop" />}
       <HotkeyRow kind="mic" icon="mic_off" />
       {!noWinApis && <HotkeyRow kind="search" icon="search" />}
+      {!noWinApis && <HotkeyRow kind="todoDone" icon="check_circle" />}
       <ToolHotkeys />
     </Group>
   );
@@ -263,13 +274,15 @@ function useRecorder(kind: HotkeyKind, save: (text: string) => void, onStop?: ()
 }
 
 /** The hint under a shortcut: what went wrong first, else `fallback`. Orange when something is wrong. */
-function shortcutHint(r: { error: RecordError | null; clash: Holder | null; status?: HotkeyState | "duplicate"; altGr: boolean; off?: boolean }, fallback: string) {
+function shortcutHint(r: { error: RecordError | null; clash: Holder | null; status?: HotkeyState | "duplicate"; altGr: boolean; off?: boolean | string }, fallback: string) {
   const text = r.error
     ? t(recordErrors[r.error])
     : r.clash
       ? t("Schon belegt von „{name}“, bitte eine andere Kombination", { name: holderName(r.clash) })
       : r.off
-        ? t("Das Tool ist aus; das Tastenkürzel wirkt, sobald du es einschaltest")
+        ? typeof r.off === "string"
+          ? r.off
+          : t("Das Tool ist aus; das Tastenkürzel wirkt, sobald du es einschaltest")
         : r.status === "in-use"
           ? t("Ein anderes Programm nutzt diese Kombination, sie ist nicht aktiv")
           : r.status === "invalid"
@@ -329,8 +342,16 @@ function HotkeyRow({ kind, icon }: { kind: HotkeyKind; icon: RowSymbol }) {
   const clash = conflicts(usableHotkeys(s), takenByLauncher(s))[kind];
   // AltGr is a Windows and Linux key; a Mac types its characters with Option alone.
   const altGr = !isMac && altGrRisk(kind, value);
+  const off =
+    kind === "todoDone" && value
+      ? !s.taskbar.enabled
+        ? t("Die Taskleiste ist aus; das Tastenkürzel wirkt, sobald du sie einschaltest")
+        : !barWidgets(s.taskbar.zones).includes("todo")
+          ? t("Das Widget „Nächstes To-do“ ist nicht auf der Leiste; das Tastenkürzel wirkt, sobald du es hinzufügst")
+          : undefined
+      : undefined;
   return (
-    <Row icon={icon} label={t(hotkeyLabel[kind])} hint={shortcutHint({ error: rec.error, clash, status, altGr }, t(hotkeyHint[kind]))}>
+    <Row icon={icon} label={t(hotkeyLabel[kind])} hint={shortcutHint({ error: rec.error, clash, status, altGr, off }, t(hotkeyHint[kind]))}>
       <ShortcutBox rec={rec} value={value} name={t(hotkeyLabel[kind])} onClear={() => save("")} />
     </Row>
   );
