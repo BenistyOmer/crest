@@ -2421,5 +2421,6 @@
   "Gleiche Helligkeit auf allen Bildschirmen": "Stessa luminosità su tutti gli schermi",
   "Der Helligkeitsregler stellt jeden Bildschirm ein: externe Monitore über DDC/CI, den Laptop-Bildschirm über Windows": "Il cursore della luminosità regola ogni schermo: i monitor esterni via DDC/CI, lo schermo del portatile tramite Windows",
   "Mausrad am Helligkeitsregler": "Rotellina sul cursore della luminosità",
-  "So weit bewegt eine Raste die Helligkeit": "Di quanto cambia la luminosità a ogni scatto della rotellina"
+  "So weit bewegt eine Raste die Helligkeit": "Di quanto cambia la luminosità a ogni scatto della rotellina",
+  "Eingabesprache: {lang}, {method}": "Lingua di input: {lang}, {method}"
 }

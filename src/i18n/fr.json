@@ -2421,5 +2421,6 @@
   "Gleiche Helligkeit auf allen Bildschirmen": "Même luminosité sur tous les écrans",
   "Der Helligkeitsregler stellt jeden Bildschirm ein: externe Monitore über DDC/CI, den Laptop-Bildschirm über Windows": "Le curseur de luminosité règle chaque écran : les moniteurs externes via DDC/CI, l'écran du portable via Windows",
   "Mausrad am Helligkeitsregler": "Molette sur le curseur de luminosité",
-  "So weit bewegt eine Raste die Helligkeit": "De combien chaque cran de la molette change la luminosité"
+  "So weit bewegt eine Raste die Helligkeit": "De combien chaque cran de la molette change la luminosité",
+  "Eingabesprache: {lang}, {method}": "Langue de saisie : {lang}, {method}"
 }

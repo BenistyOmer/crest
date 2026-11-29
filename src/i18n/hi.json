@@ -2421,5 +2421,6 @@
   "Gleiche Helligkeit auf allen Bildschirmen": "हर स्क्रीन पर एक जैसी चमक",
   "Der Helligkeitsregler stellt jeden Bildschirm ein: externe Monitore über DDC/CI, den Laptop-Bildschirm über Windows": "चमक का स्लाइडर हर स्क्रीन को सेट करता है: बाहरी मॉनिटर DDC/CI से, लैपटॉप की स्क्रीन Windows से",
   "Mausrad am Helligkeitsregler": "चमक स्लाइडर पर माउस व्हील",
-  "So weit bewegt eine Raste die Helligkeit": "व्हील का एक खांचा चमक को कितना बदलता है"
+  "So weit bewegt eine Raste die Helligkeit": "व्हील का एक खांचा चमक को कितना बदलता है",
+  "Eingabesprache: {lang}, {method}": "इनपुट भाषा: {lang}, {method}"
 }

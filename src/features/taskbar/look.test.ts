@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import type { BarShape } from "./model.ts";
-import { LOOK, barGap, barLook, barNeed, barRadius, barVeil, glassArea, glassShapes, groupBoxes, hitBoxes, itemGap, labelRise, magnify, plusShapes, themeVeils, tilePlaces } from "./look.ts";
+import { LOOK, barGap, barLook, cornerButtons, barNeed, barRadius, barVeil, glassArea, glassShapes, groupBoxes, hitBoxes, itemGap, labelRise, magnify, plusShapes, themeVeils, tilePlaces } from "./look.ts";
 import { GLASS, liveZone } from "../../notch/glass/params.ts";
 
 test("the surface's veil", () => {
@@ -14,6 +14,15 @@ test("the surface's veil", () => {
   assert.equal(v({ glass: true, transparency: 100 }), 0.5);
   assert.equal(v({ glass: true, transparency: 100, reduced: true }), 1);
   assert.equal(v({ transparency: 100, reduced: true }), 1);
+});
+
+test("a docked bar's end buttons reach the screen's corners", () => {
+  // The first button on the left and the last on the right, as Windows' own Start and Show desktop take the corner's pixel.
+  assert.deepEqual(cornerButtons("docked", ["start", "apps"], ["clock", "desktop"]), { left: "start", right: "desktop" });
+  // A side with no buttons leaves its corner empty: a centred Start is far from it, as on Windows.
+  assert.deepEqual(cornerButtons("docked", [], ["desktop"]), { left: undefined, right: "desktop" });
+  // Off the edge the bar keeps its gap, and the corner is the desktop's.
+  for (const shape of ["floating", "capsule", "tiles"] as const) assert.deepEqual(cornerButtons(shape, ["start"], ["desktop"]), {});
 });
 
 test("a theme's veils from its tokens", () => {

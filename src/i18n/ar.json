@@ -2421,5 +2421,6 @@
   "Gleiche Helligkeit auf allen Bildschirmen": "السطوع نفسه على كل الشاشات",
   "Der Helligkeitsregler stellt jeden Bildschirm ein: externe Monitore über DDC/CI, den Laptop-Bildschirm über Windows": "يضبط شريط السطوع كل الشاشات: الشاشات الخارجية عبر DDC/CI، وشاشة الحاسوب المحمول عبر Windows",
   "Mausrad am Helligkeitsregler": "عجلة الماوس على شريط السطوع",
-  "So weit bewegt eine Raste die Helligkeit": "مقدار تغيّر السطوع مع كل نقرة من العجلة"
+  "So weit bewegt eine Raste die Helligkeit": "مقدار تغيّر السطوع مع كل نقرة من العجلة",
+  "Eingabesprache: {lang}, {method}": "لغة الإدخال: {lang}، {method}"
 }

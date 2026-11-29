@@ -25,6 +25,15 @@ export function barGap(shape: BarShape): number {
 }
 
 /**
+ * The buttons that take the screen's corners (#99): on a docked bar, which touches them, the first of the left zone and the last of
+ * the right one, out over the bar's padding to the screen's side, as Windows' Start does; none off the edge, where the gap stays.
+ * Left and right on the screen: the zones keep their sides in every language.
+ */
+export function cornerButtons<T>(shape: BarShape, left: readonly T[], right: readonly T[]): { left?: T; right?: T } {
+  return shape === "docked" ? { left: left[0], right: right.at(-1) } : {};
+}
+
+/**
  * Whose look the bar's surface, corners and ink wear: Crest's, Material's (`themes.design`, with its own corners) or Liquid
  * Glass + (`taskbar.glassLook`), which outranks Material on the bar's surface, its corners and its ink (the closed notch's ink,
  * `darkInk()`) only; marks, names, menus and panels keep `themes.design`'s style whatever it is.

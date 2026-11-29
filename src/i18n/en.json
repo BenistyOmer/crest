@@ -2421,5 +2421,6 @@
   "Gleiche Helligkeit auf allen Bildschirmen": "Same brightness on every screen",
   "Der Helligkeitsregler stellt jeden Bildschirm ein: externe Monitore über DDC/CI, den Laptop-Bildschirm über Windows": "The brightness slider sets every screen: external monitors over DDC/CI, the laptop screen through Windows",
   "Mausrad am Helligkeitsregler": "Mouse wheel on the brightness slider",
-  "So weit bewegt eine Raste die Helligkeit": "How far one notch of the wheel moves the brightness"
+  "So weit bewegt eine Raste die Helligkeit": "How far one notch of the wheel moves the brightness",
+  "Eingabesprache: {lang}, {method}": "Input language: {lang}, {method}"
 }

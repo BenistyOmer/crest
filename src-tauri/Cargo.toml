@@ -168,6 +168,8 @@ windows = { version = "0.62", features = [
   "Win32_UI_Input_KeyboardAndMouse",
   # The bar's input language: a keyboard layout's ISO names (taskbar/input.rs).
   "Win32_Globalization",
+  # ... and the input method in use, which shares its layout with the others of its language (taskbar/input.rs, #99).
+  "Win32_UI_TextServices",
   "Win32_UI_WindowsAndMessaging",
   # SetWinEventHook: Crest's bar hides Windows' taskbar again when Windows shows it (taskbar/mod.rs).
   "Win32_UI_Accessibility",

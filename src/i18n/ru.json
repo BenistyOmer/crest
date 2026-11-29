@@ -2421,5 +2421,6 @@
   "Gleiche Helligkeit auf allen Bildschirmen": "Одинаковая яркость на всех экранах",
   "Der Helligkeitsregler stellt jeden Bildschirm ein: externe Monitore über DDC/CI, den Laptop-Bildschirm über Windows": "Ползунок яркости настраивает каждый экран: внешние мониторы через DDC/CI, экран ноутбука через Windows",
   "Mausrad am Helligkeitsregler": "Колесо мыши на ползунке яркости",
-  "So weit bewegt eine Raste die Helligkeit": "На сколько меняется яркость за один щелчок колеса"
+  "So weit bewegt eine Raste die Helligkeit": "На сколько меняется яркость за один щелчок колеса",
+  "Eingabesprache: {lang}, {method}": "Язык ввода: {lang}, {method}"
 }

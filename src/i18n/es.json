@@ -2421,5 +2421,6 @@
   "Gleiche Helligkeit auf allen Bildschirmen": "Mismo brillo en todas las pantallas",
   "Der Helligkeitsregler stellt jeden Bildschirm ein: externe Monitore über DDC/CI, den Laptop-Bildschirm über Windows": "El control de brillo ajusta cada pantalla: los monitores externos por DDC/CI, la pantalla del portátil a través de Windows",
   "Mausrad am Helligkeitsregler": "Rueda del ratón en el control de brillo",
-  "So weit bewegt eine Raste die Helligkeit": "Cuánto cambia el brillo cada paso de la rueda"
+  "So weit bewegt eine Raste die Helligkeit": "Cuánto cambia el brillo cada paso de la rueda",
+  "Eingabesprache: {lang}, {method}": "Idioma de entrada: {lang}, {method}"
 }

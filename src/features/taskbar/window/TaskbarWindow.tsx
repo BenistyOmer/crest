@@ -23,7 +23,7 @@ import { stepWallpaper } from "../../wallpapers/store";
 import { stopwatchActions, timerTab } from "../../timer/store";
 import { PREVIEW_CLOSE, PREVIEW_DELAY, bridge, zones as hitZones, type Rect } from "../autoHide";
 import { COMPACT_PAD, DRAG_REST, shiftMenu, WHEEL_STEP, appKey, appState, barArrow, barButtons, buttonAt, clickAction, cycleKey, numberKey, compactIcon, fitIcon, indicator, insertPinned, labelSpan, launchId, trayIcon, wheelSteps, windowBadge, windowButtons, type BarButton, type BarEdge, type BarItem, type BarKey, type BarShape, type Click, type ClickMods, type Zone } from "../model";
-import { barGap, groupBoxes, hitBoxes, itemGap, labelRise, tilePlaces, type Box } from "../look";
+import { barGap, cornerButtons, groupBoxes, hitBoxes, itemGap, labelRise, tilePlaces, type Box } from "../look";
 import { barMargin, slideBy, toEdge } from "../position";
 import { BarEdgeContext, barEdgeNow } from "./barEdge";
 import { StartMark } from "./StartMark";
@@ -310,6 +310,7 @@ export function TaskbarWindow() {
     attention: buttons.some((b) => indicator(b, active, flashing) === "attention"),
     dragging,
   });
+  useCorners(bar, shape);
   // Down, Rust tells this bar, and the notch for the primary's, that it is hidden (bar.rs taskbar_slid): the widgets and their sources
   // rest as when it hides. Once per change, and once on load, which clears a slide the page left behind before a reload.
   useEffect(() => void taskbar.slid(down), [down]);
@@ -1265,6 +1266,34 @@ const boxOf = (el: Element): Box => {
   const r = el.getBoundingClientRect();
   return { x: r.x, y: r.y, w: r.width, h: r.height };
 };
+
+/**
+ * Marks the docked bar's end buttons (look.ts cornerButtons, data-corner in global.css), so the screen's corners click them as
+ * Windows' Start (#99). Marked again whenever the bar's buttons change, also those a button draws by itself (the input language,
+ * the privacy indicators), which no render here announces.
+ */
+function useCorners(ref: RefObject<HTMLDivElement | null>, shape: BarShape) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const clear = () => el.querySelectorAll("[data-corner]").forEach((b) => b.removeAttribute("data-corner"));
+    const mark = () => {
+      clear();
+      const shown = (zone: string) => [...el.querySelectorAll<HTMLElement>(`[data-zone="${zone}"] button`)].filter((b) => b.offsetWidth > 0);
+      const ends = cornerButtons(shape, shown("left"), shown("right"));
+      ends.left?.setAttribute("data-corner", "left");
+      ends.right?.setAttribute("data-corner", "right");
+    };
+    mark();
+    // Only buttons coming and going: the attributes set here are not watched, so marking never wakes itself.
+    const observer = new MutationObserver(mark);
+    observer.observe(el, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      clear();
+    };
+  }, [ref, shape]);
+}
 
 /**
  * Tells Rust where the page takes the pointer (autoHide.ts zones): the bar (or the capsule) and the gap under it, so a click in the gap
