@@ -4,7 +4,6 @@
 //! desktop uses (Nautilus, Dolphin, Thunar ...). Without a service that answers, the folder is opened by `xdg-open` instead.
 
 use std::path::Path;
-use std::process::Command;
 
 use zbus::blocking::{Connection, Proxy};
 
@@ -33,13 +32,15 @@ pub fn reveal(path: &str) -> Result<(), String> {
         return Ok(());
     }
     let folder = Path::new(path).parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_else(|| "/".into());
-    let mut open = Command::new("xdg-open");
+    let mut open = crate::opener();
     open.arg(folder);
     crate::spawn_and_reap(open).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
 mod tests {
+    use std::process::Command;
+
     use super::*;
 
     #[test]

@@ -1407,9 +1407,14 @@ function useNativeBridge(
     let typing = false;
     const onFocusIn = (e: FocusEvent) => {
       if (isTextField(e.target) && !typing) holdOpen((typing = true));
-      // On Linux the notch only takes the keyboard when asked (linux/mod.rs refuse_keyboard), and a text field asks.
+    };
+    // On Linux the notch only takes the keyboard when asked (linux/mod.rs refuse_keyboard). A click on a text field asks; a field the page
+    // focuses by itself (autoFocus in Find, Notes, the Launcher, a notch opened by hover) must not: it would take the keyboard from the window
+    // the user is typing in.
+    const onPointerDown = (e: PointerEvent) => {
       if (isLinux && isTextField(e.target)) keyboardFocus(true);
     };
+    el.addEventListener("pointerdown", onPointerDown, true);
     const onFocusOut = (e: FocusEvent) => {
       if (typing && !isTextField(e.relatedTarget)) holdOpen((typing = false));
     };
@@ -1428,6 +1433,7 @@ function useNativeBridge(
       offMetrics();
       offHover();
       mo.disconnect();
+      el.removeEventListener("pointerdown", onPointerDown, true);
       el.removeEventListener("focusin", onFocusIn);
       el.removeEventListener("focusout", onFocusOut);
       if (typing) holdOpen(false);
