@@ -8,6 +8,7 @@ import { system } from "../../../features/system/store";
 import { tempLevel } from "../../../features/system/temps";
 import { settings } from "../../../settings/store";
 import { activeTheme } from "../../../features/themes/store";
+import { batteryWidgetShows } from "../../../features/taskbar/model";
 import type { ClosedSettings } from "../parts";
 import { CAPTION_FONT, measureTabular, measureText } from "../measure";
 
@@ -53,6 +54,8 @@ export function useReadings(closed: ClosedSettings, gaming: boolean): Reading[] 
   useFpsPolling(gaming);
   const f = fps.use();
   const st = system.use();
+  // With the Battery widget on the bar the battery shows there alone, in the notch and the Hardware widget alike (model.ts).
+  const widget = batteryWidgetShows(settings.use().taskbar);
   const stats = st.stats;
   if (stats?.gpu != null) gpuSeen = true;
   if (!gaming && (!closed.parts.readings || !stats)) return [];
@@ -68,7 +71,7 @@ export function useReadings(closed: ClosedSettings, gaming: boolean): Reading[] 
     list.push({ id: "up", value: st.net?.up ?? null, level: ofRate(st.net?.up ?? 0) });
   }
   if (on.power && st.power) list.push({ id: "power", value: st.power.watts, level: 0, estimate: st.power.estimate });
-  if (on.battery && st.battery) list.push({ id: "battery", value: st.battery.percent, level: batteryLevel(st.battery) });
+  if (on.battery && st.battery && !widget) list.push({ id: "battery", value: st.battery.percent, level: batteryLevel(st.battery) });
   if (on.temp && st.cpuTemp !== null) list.push({ id: "temp", value: st.cpuTemp, level: tempLevel("cpu", st.cpuTemp), source: "cpu" });
   else if (on.temp && st.gpuTemp !== null) list.push({ id: "temp", value: st.gpuTemp, level: tempLevel("gpu", st.gpuTemp), source: "gpu" });
   return list;
