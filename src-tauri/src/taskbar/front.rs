@@ -225,8 +225,9 @@ pub(crate) fn poll(app: &AppHandle, raw: HWND, foreground: HWND) {
         }
     }
     let monitors = if auto_hide { monitors() } else { Vec::new() };
-    // While Start shows it is the window Windows calls the foreground, so its monitor is that window's.
-    let start_on = (start::open() && !raw.is_invalid()).then(|| tasks::monitor_of(raw));
+    // While Start shows it is the window Windows calls the foreground, so its monitor is that window's; in the moment before
+    // Windows gives it the front, the pointer's, where the Start button or the key opened it.
+    let start_on = start::open().then(|| if raw.is_invalid() { pointer_monitor() } else { Some(tasks::monitor_of(raw)) }).flatten();
     let mut rects = Vec::new();
     for (label, bar, m) in &bars {
         let ahead = front(fg, listed_on == *m, seen.desktop_on == Some(*m), &stacks[m]);

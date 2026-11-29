@@ -181,7 +181,7 @@ const SETTINGS_DENIED: &[&str] = &[
     "taskbar_window_order", "taskbar_end_task", "taskbar_decor", "taskbar_decor_images", "taskbar_disks", "taskbar_disk_open",
     "taskbar_disk_scan", "taskbar_disk_scan_stop", "screentime_set", "wallpaper_set", "wallpaper_step", "wallpaper_fit", "wallpaper_folder",
     "wallpaper_pack_download", "wallpaper_pack_remove", "taskbar_desktop_icons", "taskbar_desktop_icons_set", "taskbar_eject", "taskbar_hotspot",
-    "taskbar_hotspot_set",
+    "taskbar_hotspot_set", "taskbar_toggles", "taskbar_airplane_set", "taskbar_night_set", "taskbar_dnd_set",
 ];
 
 /// What the bar may call: its own hit zones, window list and window in front, listing and starting apps, pinning a listed window,
@@ -221,7 +221,7 @@ const TASKBAR_ALLOWED: &[&str] = &[
     "taskbar_preview", "taskbar_pin_window", "taskbar_launch_window", "taskbar_reveal", "taskbar_input", "taskbar_app_volume",
     "taskbar_jump_list", "taskbar_jump_open", "taskbar_recent", "taskbar_focus", "taskbar_recycle", "taskbar_recycle_do", "taskbar_window_menu", "taskbar_arrange",
     "taskbar_window_order", "taskbar_disks", "taskbar_disk_open", "taskbar_disk_scan", "taskbar_disk_scan_stop", "taskbar_eject",
-    "taskbar_desktop_icons", "taskbar_desktop_icons_set", "taskbar_hotspot", "taskbar_hotspot_set",
+    "taskbar_desktop_icons", "taskbar_desktop_icons_set", "taskbar_hotspot", "taskbar_hotspot_set", "taskbar_toggles", "taskbar_airplane_set", "taskbar_night_set", "taskbar_dnd_set",
     "secret_has", "portfolio_fetch", "portfolio_record", "agents_list", "colour_pick",
     "clipboard_list", "clipboard_copy", "clipboard_paste", "clipboard_preview", "clipboard_text", "clipboard_delete", "clipboard_clear",
     "clipboard_read", "clipboard_open_qr",
@@ -728,6 +728,14 @@ pub fn run() {
             taskbar::toggles::taskbar_hotspot,
             #[cfg(windows)]
             taskbar::toggles::taskbar_hotspot_set,
+            #[cfg(windows)]
+            taskbar::toggles::taskbar_toggles,
+            #[cfg(windows)]
+            taskbar::toggles::taskbar_airplane_set,
+            #[cfg(windows)]
+            taskbar::toggles::taskbar_night_set,
+            #[cfg(windows)]
+            taskbar::toggles::taskbar_dnd_set,
             #[cfg(windows)]
             taskbar::tasks::taskbar_all_desktops,
             #[cfg(windows)]
@@ -1595,7 +1603,7 @@ mod tests {
         // The Unread widget's app icons: an icon is no data to keep from the bar.
         assert!(ok("taskbar", "notices_icon") && ok("taskbar-1", "notices_icon"));
         // The desktop's icons, ejecting a drive and the hotspot: the bars' Windows buttons, never the settings window's.
-        for c in ["taskbar_desktop_icons", "taskbar_desktop_icons_set", "taskbar_eject", "taskbar_hotspot", "taskbar_hotspot_set"] {
+        for c in ["taskbar_desktop_icons", "taskbar_desktop_icons_set", "taskbar_eject", "taskbar_hotspot", "taskbar_hotspot_set", "taskbar_toggles", "taskbar_airplane_set", "taskbar_night_set", "taskbar_dnd_set"] {
             assert!(ok("taskbar", c) && ok("taskbar-1", c) && ok("notch", c) && !ok("settings", c) && !ok("timer", c), "{c}");
         }
     }

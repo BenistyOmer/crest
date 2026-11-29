@@ -1,17 +1,29 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowClockwise, LockSimple } from "../../../ui/iconset";
 import { t } from "../../../i18n";
 import { taskbar } from "../../../platform/services";
 import { NetGlyph } from "../../../ui/glyphs";
 import { RadioSwitch, type SwitchJob } from "../../overview/QuickControls";
-import { panel, panelHeld, sizeQuickPage } from "../panel";
+import { panel, panelHeld } from "../panel";
 import { PAGE_ROW, PASSWORD_ROW } from "../panelModel";
-import { afterConnect, wifiAction, wifiRows, wifiView, type WifiList, type WifiNetwork } from "../quickPages";
+import { afterConnect, wifiAction, wifiView, type WifiList, type WifiNetwork } from "../quickPages";
 import { barsGlyph } from "../statusModel";
 import { QuickPageFrame, away } from "./QuickPage";
 
 // Material greys a disabled button out as controls.tsx's buttons do, instead of a tonal one at 40 %.
 const BUTTON = "pressable shrink-0 rounded-full px-2.5 py-1 text-footnote font-medium text-label-2 bg-fill-1 hover:bg-fill-2 hover:text-label disabled:opacity-40 material:bg-secondary-container material:text-on-secondary-container material:hover:bg-secondary-container material:hover:text-on-secondary-container material:disabled:bg-fill-2 material:disabled:text-label-4 material:disabled:opacity-100";
+
+/**
+ * The scan started as the pointer reaches the Wi-Fi tile's chevron, so the page that opens a moment later finds it under way: a
+ * scan takes about 4 s on the radio. Started by the user's gesture only, never on a timer nor on every panel open, as a scan can
+ * break up Bluetooth audio (#48).
+ */
+let pending: Promise<WifiList> | null = null;
+export function prescanWifi(): void {
+  if (pending) return;
+  pending = taskbar.wifiScan(true).finally(() => (pending = null));
+  pending.catch(() => {});
+}
 
 /** The network a connect or a disconnect waits on, and which of the two, for its row's caption. */
 type Busy = { ssid: string; disconnect: boolean };
@@ -27,11 +39,10 @@ export function WifiPage({ on, job }: { on: boolean; job: SwitchJob }) {
   const [note, setNote] = useState<string | null>(null);
   const view = wifiView(on, list, failed);
 
-  // Resolves once the list or its failure is in, never rejected: `settle` waits on it.
+  // Resolves once the list or its failure is in, never rejected: `settle` waits on it. A scan joins the one already under way.
   const read = (scan: boolean) => {
     setScanning(scan);
-    return taskbar
-      .wifiScan(scan)
+    return (scan ? (pending ?? taskbar.wifiScan(true)) : taskbar.wifiScan(false))
       .then((l) => {
         setList(l);
         setFailed(null);
@@ -47,9 +58,14 @@ export function WifiPage({ on, job }: { on: boolean; job: SwitchJob }) {
   };
 
   // Each time the page sees the radio on, as it opens or when it comes on while the page is open, it scans once: a user's action,
-  // never a timer (#48). The report from before the radio went off would show otherwise until Refresh.
+  // never a timer (#48). Meanwhile the networks Windows already knows show at once; an empty report keeps "Searching" instead.
   useEffect(() => {
-    if (on) void read(true);
+    if (!on) return;
+    // Only into an empty page: a scan that landed first keeps its list.
+    void taskbar.wifiScan(false).then((l) => {
+      if (l.state !== "allowed" || l.networks.length) setList((now) => now ?? l);
+    }, () => {});
+    void read(true);
   }, [on]);
 
   useEffect(() => () => panelHeld.set(false), []);
@@ -89,8 +105,6 @@ export function WifiPage({ on, job }: { on: boolean; job: SwitchJob }) {
   };
   const connect = (n: WifiNetwork, password: string | null) => settle(n, taskbar.wifiConnect(n.ssid, password));
 
-  useLayoutEffect(() => sizeQuickPage("wifi", wifiRows(view, list?.networks.length ?? 0), open ? PASSWORD_ROW : 0), [view, list, open]);
-
   const line = (text: string) => <p className="px-1 text-footnote text-label-2">{text}</p>;
   return (
     <QuickPageFrame
@@ -104,7 +118,7 @@ export function WifiPage({ on, job }: { on: boolean; job: SwitchJob }) {
             onClick={() => read(true)}
             className="pressable flex size-8 shrink-0 items-center justify-center rounded-full text-label-2 hover:bg-fill-2 hover:text-label disabled:opacity-40"
           >
-            <ArrowClockwise size={15} weight="regular" />
+            <ArrowClockwise size={15} weight="regular" className={scanning ? "animate-spin" : undefined} />
           </button>
           <RadioSwitch kind="wifi" on={on} job={job} />
         </>

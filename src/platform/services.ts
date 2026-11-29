@@ -1712,6 +1712,15 @@ export const taskbar = {
   desktopIconsSet: (show: boolean): Promise<void> => (isNative ? invoke("taskbar_desktop_icons_set", { show }) : Promise.resolve()),
   /** Ejects a removable drive of the last listing by its letter; rejects with "busy", "app:<file>", "rights", "fixed", "unknown" or "failed". The bar only. */
   eject: (letter: string): Promise<void> => (isNative ? invoke("taskbar_eject", { letter }) : Promise.resolve()),
+  /** Airplane mode and night light for the quick panel's chips, null where Crest cannot tell (the chip then opens Settings). */
+  toggles: (): Promise<{ airplane: boolean | null; night: boolean | null }> =>
+    isNative ? invoke("taskbar_toggles") : Promise.resolve({ airplane: false, night: false }),
+  /** Switches airplane mode; rejects with "failed". */
+  airplaneSet: (on: boolean): Promise<void> => (isNative ? invoke("taskbar_airplane_set", { on }) : Promise.resolve()),
+  /** Switches night light; rejects with "settings" (a state Crest does not know how to write) or "failed". */
+  nightSet: (on: boolean): Promise<void> => (isNative ? invoke("taskbar_night_set", { on }) : Promise.resolve()),
+  /** Switches Do not disturb alone, without a focus session. */
+  dndSet: (on: boolean): Promise<void> => (isNative ? invoke("taskbar_dnd_set", { on }) : Promise.resolve()),
   /** The mobile hotspot now; off with room for 8 in the browser. */
   hotspot: (): Promise<Hotspot> => (isNative ? invoke<Hotspot>("taskbar_hotspot") : Promise.resolve({ state: "off", clients: 0, max: 8 })),
   /** Turns the mobile hotspot on or off; rejects with "wifi-off", "bt-off", "limited", "busy", "operator", "offline" or "failed". */

@@ -1296,7 +1296,7 @@ fn focus_change(last: &mut Option<FocusNow>, now: FocusNow) -> Option<(bool, boo
 }
 
 /// Airplane mode as Settings and the radio switch keep it: 1 on, 0 off.
-const RADIO_STATE: PCWSTR = w!(r"SYSTEM\CurrentControlSet\Control\RadioManagement\SystemRadioState");
+pub(crate) const RADIO_STATE: PCWSTR = w!(r"SYSTEM\CurrentControlSet\Control\RadioManagement\SystemRadioState");
 
 /// Airplane mode has no documented change event: a thread waits on its registry key for the app's lifetime and tells each change. The
 /// state at start is the baseline.

@@ -8,8 +8,8 @@
 //! `release`).
 //!
 //! While the bar runs, one MTA thread holds the visibility sink (`begin`, `end`), advised again for a restarted Explorer
-//! (`rearm`) and every `RETRY_MS` while it cannot be. The sink runs on a COM thread: it only stores Start's state, so it never
-//! waits.
+//! (`rearm`) and every `RETRY_MS` while it cannot be. The sink runs on a COM thread: it only stores Start's state and wakes the
+//! display poll, so it never waits.
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU64, Ordering};
@@ -194,6 +194,10 @@ impl IAppVisibilityEvents_Impl for Sink_Impl {
             CLOSED_AT.store(now_ms(), Ordering::SeqCst);
         }
         OPEN.store(visible, Ordering::SeqCst);
+        // The bars' hold and their place over a full-screen app follow Start at once (taskbar/front.rs `poll`); unpark never waits.
+        crate::display::wake();
+        // Start is SearchHost's window on recent builds: the bars stepped aside for it come back (search.rs `retell`). Only a post.
+        super::start_changed();
         // No release here: it would land mid-click, and the bar item clicked would find an app already in front. The Start
         // button's own click gives the keyboard back (`taskbar_shell`).
         Ok(())

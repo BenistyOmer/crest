@@ -64,6 +64,17 @@ use crate::screen_policy::{self, Behavior, Rules};
 
 #[cfg(windows)]
 const POLL: Duration = Duration::from_millis(400);
+/// The poll's thread, so Start showing or hiding (taskbar/start.rs) runs it at once: the bars come up with Start, not a poll later.
+#[cfg(windows)]
+static POLLER: std::sync::OnceLock<thread::Thread> = std::sync::OnceLock::new();
+
+/// Runs the display poll now rather than at its next tick.
+#[cfg(windows)]
+pub(crate) fn wake() {
+    if let Some(t) = POLLER.get() {
+        t.unpark();
+    }
+}
 
 #[derive(Default)]
 pub struct DisplayState {
@@ -820,8 +831,10 @@ pub fn spawn(app: AppHandle, window: WebviewWindow) {
         let (mut front, mut behind) = (Known::default(), Known::default());
         // What each other monitor's window was last known as: its frontmost window and the one behind it.
         let mut aside: std::collections::HashMap<isize, (Known, Known)> = Default::default();
+        let _ = POLLER.set(thread::current());
         loop {
-            thread::sleep(POLL);
+            // POLL, or less when `wake` comes first.
+            thread::park_timeout(POLL);
             // Screen off or suspending (standby.rs): the windows and monitors are not read until it is back.
             if crate::standby::asleep() {
                 continue;

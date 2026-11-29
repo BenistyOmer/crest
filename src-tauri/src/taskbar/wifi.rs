@@ -408,3 +408,25 @@ mod tests {
         assert!(code.contains("fn taskbar_wifi_focus"));
     }
 }
+
+#[cfg(test)]
+mod live {
+    //! Reads only: `cargo test --lib taskbar::wifi::live -- --ignored --nocapture`. How many networks a new adapter object reports
+    //! before any scan, and how long a scan takes, as the page's first read and its scan.
+    use super::*;
+    use std::time::Instant;
+
+    #[test]
+    #[ignore]
+    fn times_the_cached_report_and_a_scan() {
+        eprintln!("consent {}", checked());
+        let t = Instant::now();
+        let a = adapter(true).expect("adapter");
+        let before = a.NetworkReport().and_then(|r| r.AvailableNetworks()).map(|l| l.Size().unwrap_or(0));
+        eprintln!("adapter {:?}, cached report {:?}", t.elapsed(), before);
+        let t = Instant::now();
+        let _ = a.ScanAsync().and_then(|op| op.join());
+        let after = a.NetworkReport().and_then(|r| r.AvailableNetworks()).map(|l| l.Size().unwrap_or(0));
+        eprintln!("scan {:?}, report {:?}", t.elapsed(), after);
+    }
+}

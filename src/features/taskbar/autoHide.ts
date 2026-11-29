@@ -18,6 +18,12 @@ export const STRIP = 2;
 export const SLIDE_DELAY = 300;
 /** How long a click on Start or the clock holds the bar up, ms: Windows' surface takes a moment to come to the front (window/hold.ts). */
 export const BRIEF_HOLD = 800;
+/**
+ * How long Windows' search panel must cover a bar before it steps aside, ms. On recent builds Start is that same window, and Rust
+ * hears it is Start a few ms after it shows (taskbar/search.rs `retell`): without the wait the bar would drop for a frame as Start
+ * opens and closes.
+ */
+export const ASIDE_DELAY = 80;
 /** How long the pointer rests on an app before its window previews show, ms: Windows' own hover time (SPI_GETMOUSEHOVERTIME) as it ships. */
 export const PREVIEW_DELAY = 400;
 /** The wait before the previews close once the pointer left the button and the card, ms, as the slide's. */
