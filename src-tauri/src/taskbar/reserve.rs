@@ -145,9 +145,25 @@ pub(crate) fn wish(docked: bool, band_css: f64, top: bool) {
 /// The appbars are brought in line on the taskbar thread, if it runs. Any thread: it only posts.
 pub(crate) fn refresh() {
     super::post_to_thread(super::REAPPBAR, ASK);
+    // The bars came, went, moved edge or grew: a notch strip on a bar's edge steps aside or comes back (notch_strip.rs).
+    crate::notch_strip::refresh();
+}
+
+/// The monitor of every bar there is, whether it reserves a strip or not.
+pub(crate) fn bar_monitors() -> Vec<RECT> {
+    screens::all().into_iter().filter_map(|(_, hwnd)| display::monitor_rect(HMONITOR(tasks::monitor_of(HWND(hwnd as _)) as _)).map(|(m, _)| m)).collect()
+}
+
+/// The flags a reconcile runs with: `flags` and what an earlier one still `owed`. And what it owes after: an Explorer restart's
+/// RENEW that found the calls not reaching Explorer yet, while it holds registrations to renew, waits for a reconcile that reaches it.
+pub(crate) fn with_owed(flags: usize, owed: usize, reachable: bool, held: bool) -> (usize, usize) {
+    let flags = flags | owed;
+    (flags, if flags & RENEW != 0 && !reachable && held { RENEW } else { 0 })
 }
 
 thread_local! {
+    /// The RENEW still owed on this thread (`with_owed`).
+    static OWED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     /// The registered helpers, on the taskbar thread. Taken out while `reconcile` works, never borrowed across an appbar call.
     static REGS: RefCell<Vec<Reg>> = const { RefCell::new(Vec::new()) };
 }
@@ -244,6 +260,8 @@ impl Appbars {
         let before = self.lock().clone();
         let mut regs = REGS.take();
         let held = regs.len();
+        let (flags, owed) = with_owed(flags, OWED.take(), reachable, held > 0);
+        OWED.set(owed);
         regs.retain(|reg| {
             let present = wanted.iter().any(|w| w.key == reg.key);
             let remove = !listed || step(present, true, reachable) == Step::Remove;
@@ -291,6 +309,8 @@ impl Appbars {
         });
         let kept = regs.len();
         regs.extend(fresh);
+        // Registrations Windows leaves no room for (`edge_band` 0): removed below, never set to an empty strip.
+        let mut empty: Vec<usize> = Vec::new();
         for (i, reg) in regs.iter_mut().enumerate() {
             let Some(&Want { monitor, band, .. }) = wanted.iter().find(|w| w.key == reg.key) else { continue };
             // A restarted Explorer registers a kept helper again; FALSE means it was still registered. TRUE: it has no strip
@@ -309,7 +329,12 @@ impl Appbars {
                 continue;
             }
             let answer = call(reg.helper, ABM_QUERYPOS, strip_for(monitor, band, top), top).1;
-            let strip = settle(answer, if self.from_edge { edge_band(answer, monitor, band, top) } else { band }, top);
+            let height = if self.from_edge { edge_band(answer, monitor, band, top) } else { band };
+            if height <= 0 {
+                empty.push(i);
+                continue;
+            }
+            let strip = settle(answer, height, top);
             let (key, helper) = (&reg.key, reg.helper);
             let stopped = reg.held.place(strip, Instant::now(), |strip| {
                 self.publish(key, Some(strip));
@@ -329,6 +354,13 @@ impl Appbars {
             reg.monitor = monitor;
             reg.band = band;
             reg.top = top;
+        }
+        for i in empty.into_iter().rev() {
+            let reg = regs.remove(i);
+            self.publish(&reg.key, None);
+            call(reg.helper, ABM_REMOVE, RECT::default(), top);
+            let _ = unsafe { DestroyWindow(reg.helper) };
+            dirty = true;
         }
         // After removals the record holds the helpers left, or goes with the last.
         if let (true, Some(p)) = (dirty, record) {
@@ -526,6 +558,17 @@ mod tests {
         assert_eq!(edge_band(r(0, 100, 1920, 178), monitor, 78, true), 0); // other appbars reach further: nothing left to keep
         assert_eq!(edge_band(r(0, 954, 1920, 1032), monitor, 78, false), 30); // over a 48 px taskbar at the bottom
         assert_eq!(edge_band(r(0, 1080, 1920, 1140), r(0, 1080, 1920, 2160), 60, true), 60); // a monitor below the primary
+    }
+
+    #[test]
+    fn an_explorer_restart_heard_before_explorer_answers_renews_once_it_does() {
+        // TaskbarCreated while the calls do not reach Explorer yet: the renew waits, with registrations to renew.
+        assert_eq!(with_owed(ASK | RENEW, 0, false, true), (ASK | RENEW, RENEW));
+        // the next reconcile, for whatever reason, renews
+        assert_eq!(with_owed(ASK, RENEW, false, true), (ASK | RENEW, RENEW)); // still not reachable: still owed
+        assert_eq!(with_owed(ASK, RENEW, true, true), (ASK | RENEW, 0));
+        assert_eq!(with_owed(ASK | RENEW, 0, false, false), (ASK | RENEW, 0)); // nothing registered, nothing to renew
+        assert_eq!(with_owed(ASK, 0, false, true), (ASK, 0));
     }
 
     #[test]

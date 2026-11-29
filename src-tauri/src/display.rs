@@ -277,7 +277,9 @@ pub fn display_monitors(window: WebviewWindow, state: State<'_, DisplayState>) -
             // Without the notch's own strips, so it keeps hanging from the edge it had (notch_strip.rs).
             #[cfg(windows)]
             let (wx, wy, ww, wh) = {
-                let r = crate::notch_strip::with_own(RECT { left: wx, top: wy, right: wx + ww, bottom: wy + wh });
+                let (p, s) = (m.position(), m.size());
+                let monitor = RECT { left: p.x, top: p.y, right: p.x + s.width as i32, bottom: p.y + s.height as i32 };
+                let r = crate::notch_strip::with_own(monitor, RECT { left: wx, top: wy, right: wx + ww, bottom: wy + wh });
                 (r.left, r.top, r.right - r.left, r.bottom - r.top)
             };
             let primary = primary == Some(*m.position());
@@ -346,8 +348,8 @@ pub fn display_rescale(window: WebviewWindow, state: State<'_, DisplayState>) {
     #[cfg(windows)]
     {
         crate::taskbar::bar::place(window.app_handle());
+        // The notch's strips too (reserve.rs `refresh`).
         crate::taskbar::reserve::refresh();
-        crate::notch_strip::refresh();
     }
     let _ = window.emit("notch://monitors", ());
 }
