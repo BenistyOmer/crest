@@ -15,6 +15,12 @@ test("default values", () => {
   assert.deepEqual(CLOSED_DEFAULTS.readings, { cpu: true, ram: true, gpu: true, net: false, power: false, battery: false, temp: false });
   assert.equal(CLOSED_DEFAULTS.clockSeconds, false); assert.equal(CLOSED_DEFAULTS.lineProgress, true); assert.equal(CLOSED_DEFAULTS.quotaAlerts, true); assert.equal(CLOSED_DEFAULTS.downloadAlerts, true);
   assert.equal(CLOSED_DEFAULTS.clockDate, false);
+  assert.equal(CLOSED_DEFAULTS.eyes, false);
+});
+test("the eyes keep a saved switch and are off otherwise", () => {
+  assert.equal(normalizeClosed({ eyes: true }).eyes, true);
+  assert.equal(normalizeClosed({ eyes: false }).eyes, false);
+  for (const bad of ["yes", 1, null, {}]) assert.equal(normalizeClosed({ eyes: bad }).eyes, false);
 });
 test("total on any shape", () => {
   for (const bad of [null, 0, "x", [], true, { order: "timer", parts: 3, readings: null }, { order: [1, null, {}] }]) assert.deepEqual(normalizeClosed(bad), CLOSED_DEFAULTS);

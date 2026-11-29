@@ -2422,5 +2422,9 @@
   "Der Helligkeitsregler stellt jeden Bildschirm ein: externe Monitore über DDC/CI, den Laptop-Bildschirm über Windows": "يضبط شريط السطوع كل الشاشات: الشاشات الخارجية عبر DDC/CI، وشاشة الحاسوب المحمول عبر Windows",
   "Mausrad am Helligkeitsregler": "عجلة الماوس على شريط السطوع",
   "So weit bewegt eine Raste die Helligkeit": "مقدار تغيّر السطوع مع كل نقرة من العجلة",
-  "Eingabesprache: {lang}, {method}": "لغة الإدخال: {lang}، {method}"
+  "Eingabesprache: {lang}, {method}": "لغة الإدخال: {lang}، {method}",
+  "Augen in der Notch": "عيون في النوتش",
+  "Braucht Notch oder Kapsel oben oder unten: auf der Linie und an der Seite ist kein Platz für die Augen": "يتطلب النوتش أو الكبسولة في الأعلى أو الأسفل: لا مكان للعيون على الخط ولا على الجانب",
+  "Leuchten in der geschlossenen Notch und blinzeln ab und zu": "تتوهج في النوتش المغلق وترمش من حين لآخر",
+  "Leuchten in der geschlossenen Notch, blinzeln ab und zu und schauen zum Mauszeiger": "تتوهج في النوتش المغلق وترمش من حين لآخر وتنظر نحو المؤشر"
 }

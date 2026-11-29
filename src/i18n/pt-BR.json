@@ -2422,5 +2422,9 @@
   "Der Helligkeitsregler stellt jeden Bildschirm ein: externe Monitore über DDC/CI, den Laptop-Bildschirm über Windows": "O controle de brilho ajusta todas as telas: monitores externos via DDC/CI, a tela do notebook pelo Windows",
   "Mausrad am Helligkeitsregler": "Roda do mouse no controle de brilho",
   "So weit bewegt eine Raste die Helligkeit": "Quanto cada passo da roda muda o brilho",
-  "Eingabesprache: {lang}, {method}": "Idioma de entrada: {lang}, {method}"
+  "Eingabesprache: {lang}, {method}": "Idioma de entrada: {lang}, {method}",
+  "Augen in der Notch": "Olhos no notch",
+  "Braucht Notch oder Kapsel oben oder unten: auf der Linie und an der Seite ist kein Platz für die Augen": "Precisa de Notch ou Cápsula em cima ou embaixo: na Linha e nas laterais não há espaço para os olhos",
+  "Leuchten in der geschlossenen Notch und blinzeln ab und zu": "Brilham no notch fechado e piscam de vez em quando",
+  "Leuchten in der geschlossenen Notch, blinzeln ab und zu und schauen zum Mauszeiger": "Brilham no notch fechado, piscam de vez em quando e olham para o ponteiro"
 }

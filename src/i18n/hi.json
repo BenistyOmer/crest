@@ -2422,5 +2422,9 @@
   "Der Helligkeitsregler stellt jeden Bildschirm ein: externe Monitore über DDC/CI, den Laptop-Bildschirm über Windows": "चमक का स्लाइडर हर स्क्रीन को सेट करता है: बाहरी मॉनिटर DDC/CI से, लैपटॉप की स्क्रीन Windows से",
   "Mausrad am Helligkeitsregler": "चमक स्लाइडर पर माउस व्हील",
   "So weit bewegt eine Raste die Helligkeit": "व्हील का एक खांचा चमक को कितना बदलता है",
-  "Eingabesprache: {lang}, {method}": "इनपुट भाषा: {lang}, {method}"
+  "Eingabesprache: {lang}, {method}": "इनपुट भाषा: {lang}, {method}",
+  "Augen in der Notch": "नॉच में आँखें",
+  "Braucht Notch oder Kapsel oben oder unten: auf der Linie und an der Seite ist kein Platz für die Augen": "ऊपर या नीचे नॉच या कैप्सूल चाहिए: रेखा पर और किनारे पर आँखों के लिए जगह नहीं है",
+  "Leuchten in der geschlossenen Notch und blinzeln ab und zu": "बंद नॉच में चमकती हैं और कभी-कभी पलकें झपकाती हैं",
+  "Leuchten in der geschlossenen Notch, blinzeln ab und zu und schauen zum Mauszeiger": "बंद नॉच में चमकती हैं, कभी-कभी पलकें झपकाती हैं और पॉइंटर की ओर देखती हैं"
 }
