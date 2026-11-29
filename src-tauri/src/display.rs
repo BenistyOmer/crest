@@ -731,6 +731,13 @@ fn sync(app: &AppHandle) {
     if hide {
         let _ = window.hide();
     } else {
+        // Without taking activation: shown by a rule or the hotkey, the notch must leave the keyboard, and the rules, on the app in
+        // front (#111). tao's show activates the window.
+        #[cfg(windows)]
+        if let Ok(hwnd) = window.hwnd() {
+            let _ = unsafe { windows::Win32::UI::WindowsAndMessaging::ShowWindow(hwnd, windows::Win32::UI::WindowsAndMessaging::SW_SHOWNOACTIVATE) };
+        }
+        #[cfg(not(windows))]
         let _ = window.show();
         restack(app);
         // Let the click-through state be set again after show() (the poll caches the old one).
@@ -845,7 +852,7 @@ pub fn spawn(app: AppHandle, window: WebviewWindow) {
                 (c.rules.clone(), c.gaming, c.mode == "all")
             };
             let foreground = unsafe { GetForegroundWindow() };
-            ruled = ruled_front(foreground, crate::taskbar::screens::is_bar(foreground.0 as isize), ruled);
+            ruled = ruled_front(foreground, own, crate::taskbar::screens::is_bar(foreground.0 as isize), ruled);
             let monitor = unsafe { MonitorFromWindow(own, MONITOR_DEFAULTTONEAREST) };
             let fg = read_foreground(ruled, own, monitor, &mut front);
             // Looked up only where it can matter: nothing in front fills the monitor.
@@ -976,10 +983,11 @@ impl Known {
 }
 
 #[cfg(windows)]
-/// The window the rules read: the one in front, unless that is one of Crest's bars (`is_bar`), which a click on it or one of its
-/// menus brings to front. The rules then stay on the window in front `before` it, as the bars' lists do (tasks.rs).
-fn ruled_front(foreground: HWND, is_bar: bool, before: HWND) -> HWND {
-    if is_bar { before } else { foreground }
+/// The window the rules read: the one in front, unless that is one of Crest's bars (`is_bar`) or the notch's own window (`own`),
+/// which a click on it or one of its menus brings to front. The rules then stay on the window in front `before` it, as the bars'
+/// lists do (tasks.rs): read as the window in front, the notch would answer for whatever is behind it (#111).
+fn ruled_front(foreground: HWND, own: HWND, is_bar: bool, before: HWND) -> HWND {
+    if is_bar || foreground == own { before } else { foreground }
 }
 
 #[cfg(windows)]
@@ -1322,11 +1330,15 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
-    fn the_bar_in_front_leaves_the_rules_on_the_window_before_it() {
+    fn the_bar_or_the_notch_in_front_leaves_the_rules_on_the_window_before_it() {
         let h = |n: isize| HWND(n as _);
-        assert_eq!(ruled_front(h(7), false, h(5)), h(7)); // an app in front
-        assert_eq!(ruled_front(h(9), true, h(7)), h(7)); // a bar clicked, or one of its menus open
-        assert_eq!(ruled_front(h(0), false, h(7)), h(0)); // nothing in front
+        let own = h(3);
+        assert_eq!(ruled_front(h(7), own, false, h(5)), h(7)); // an app in front
+        assert_eq!(ruled_front(h(9), own, true, h(7)), h(7)); // a bar clicked, or one of its menus open
+        // The notch clicked or activated: read as the window in front, a dialog over a maximized app with a hide rule would hide it,
+        // and the dialog back in front would show it again (#111).
+        assert_eq!(ruled_front(own, own, false, h(7)), h(7));
+        assert_eq!(ruled_front(h(0), own, false, h(7)), h(0)); // nothing in front
     }
 
     // The ex styles tao and hit_test give a bar or the notch while click-through (read on the PC), the notch taking the pointer,
