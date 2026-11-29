@@ -51,6 +51,7 @@ Every request goes straight from your PC to the service named here. On by defaul
 | Converter (currencies) | api.frankfurter.dev (reference rates of the European Central Bank and other central banks, no personal data) | When you open the Currency tab, at most once a minute |
 | Calc (currencies) | api.frankfurter.dev (reference rates of the European Central Bank and other central banks, no personal data; what you type in the sheet is not sent) | Only when a line names a currency; the rates are then kept for 30 minutes |
 | Weather | api.open-meteo.com (coordinates), geocoding-api.open-meteo.com (the city you search), get.geojs.io or ipwho.is (approximate location from your IP) | While the weather shows (in Overview, only while its weather is switched on); the location lookup once per start, and never after you pick a city |
+| Clocks | api.open-meteo.com (the coordinates of your weather location, else your time zone's city, and of each city you added), one request for all of them | While the Clocks tool is open, at most every 30 minutes |
 | Discord | The Discord app on your PC, discord.com (sign-in), cdn.discordapp.com (avatars) | After you connect it, while you are in a call |
 | GitHub activity | github.com, or api.github.com with a token; github.com and avatars.githubusercontent.com (profile picture) | Once an hour while it shows, after you set a username |
 | LeetCode activity | leetcode.com | Once an hour while it shows, after you set a username |
