@@ -68,6 +68,25 @@ export function shareStores(t: Transport, stores: Record<string, Shared>, option
 }
 
 /**
+ * Notch side, for windows that come and go: each window `open` names gets every store's value as it appears there, then each change
+ * until it leaves. No hello: a window is named once it has reported in, so it already listens. Returns the function that stops it.
+ */
+export function shareToEach(t: Transport, stores: Record<string, Shared>, open: { get(): readonly string[]; subscribe(listener: () => void): () => void }): () => void {
+  let now = new Set<string>();
+  const send = (name: string, to: string) => t.emit(STATE, { name, value: stores[name].get() }, to);
+  const offOpen = open.subscribe(() => {
+    const next = new Set(open.get());
+    for (const to of next) if (!now.has(to)) Object.keys(stores).forEach((name) => send(name, to));
+    now = next;
+  });
+  const offs = Object.keys(stores).map((name) => stores[name].subscribe(() => now.forEach((to) => send(name, to))));
+  return () => {
+    offOpen();
+    offs.forEach((off) => off());
+  };
+}
+
+/**
  * Follower side: takes the notch's values into the stores of the same name, then says hello: by default an event to the notch,
  * or `hello` for a window that may not emit. Other names are ignored.
  */

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { followStores, onActions, sendAction, shareStores, type Transport } from "./bridge.ts";
+import { followStores, onActions, sendAction, shareStores, shareToEach, type Transport } from "./bridge.ts";
 import { settingsClosedActions } from "./bridgeRules.ts";
 
 /** Both windows on one bus: an emit reaches every handler of its event at once, whatever window it names, and stays in a log. */
@@ -215,4 +215,19 @@ test("closing the settings window locks the vault and reads again what the windo
     { kind: "refresh", what: "offline" },
     { kind: "refresh", what: "plugins" },
   ]);
+});
+
+test("each window `open` names gets every value as it appears, then each change until it leaves", () => {
+  const bus = memoryBus();
+  const notchSide = { a: memStore(1) };
+  const open = memStore<string[]>([]);
+  shareToEach(bus, notchSide, open);
+  open.set(["taskbar-2"]);
+  notchSide.a.set(2);
+  // Told again with taskbar-2 still in it: only the new window gets everything.
+  open.set(["taskbar-2", "taskbar-3"]);
+  open.set([]);
+  notchSide.a.set(3);
+  const sent = bus.sent("bridge://state").map((e) => [e.to, (e.payload as { value: number }).value]);
+  assert.deepEqual(sent, [["taskbar-2", 1], ["taskbar-2", 2], ["taskbar-3", 2]]);
 });

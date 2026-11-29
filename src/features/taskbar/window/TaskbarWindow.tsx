@@ -523,14 +523,13 @@ export function TaskbarWindow() {
   };
 
   /**
-   * A widget opens its tool in the panel over it, or a panel of the bar's own (widgets.ts widgetPanel): the disk widget its drives, the
-   * main bar's clock, the time progress and the date Crest's Notices over its Calendar, the crypto widget its coin's week, Device
-   * batteries the quick panel's Bluetooth page. On the other bars, which get no notices or calendar from the notch, the clock opens
-   * Windows' notification centre, as Windows' own clock does. Unread opens the app under the pointer (`slot`) or the one in front. A
+   * A widget opens its tool in the panel over it, or a panel of the bar's own (widgets.ts widgetPanel): the disk widget its drives, every
+   * bar's clock, the time progress and the date Crest's Notices over its Calendar, the crypto widget its coin's week, Device batteries
+   * the quick panel's Bluetooth page. Unread opens the app under the pointer (`slot`) or the one in front. A
    * click on a key of its face (`key`) does what the key does, and so does every click on the microphone; a wallpaper step that fails
    * opens Wallpapers. The stopwatch's click starts or pauses it, Keep awake's turns it on until turned off or off. The timer opens the
    * Timer on its countdown, the exchange rate the Converter on its currencies. On the main bar the weather of the clock's Time and
-   * weather and of the date's week opens Weather; on the other bars the whole clock does as before.
+   * weather and of the date's week opens Weather; on the other bars, which get no weather from the notch, the whole clock opens its panel.
    */
   const clickWidget = (id: PartId, button: HTMLElement, key: FaceKey | null, slot: number | null = null) => {
     setError(null);
@@ -542,7 +541,7 @@ export function TaskbarWindow() {
     } else if (key || id === "mic") return runFaceKey(key ?? "mic", (text) => setError({ key: id, text }));
     if (id === "stopwatch") return stopwatchActions.toggle();
     if (id === "keepawake") return awakeOn(awake.get(), Date.now()) ? stopAwake() : startAwake(null);
-    const own = widgetPanel(id, primary);
+    const own = widgetPanel(id);
     if (own) {
       // Not on the click that closes it, or the closing panel would turn into the drives, or to its Bluetooth page, as it fades. The
       // quick panel moved over from Stato's button turns to that page too (Stato's click turns it back).
@@ -551,11 +550,8 @@ export function TaskbarWindow() {
       return togglePanel({ kind: own }, spanOf(button));
     }
     const tool = widgetTool(id);
-    // Windows may refuse to open it; nothing changes then. The bar stays up while it comes to the front.
-    if (tool === null) {
-      holdBriefly();
-      return void taskbar.calendar().catch(() => {});
-    }
+    // Every widget without a tool has a panel of its own (widgets.test.ts).
+    if (tool === null) return;
     if (id === "timer") timerTab.set("timer");
     if (id === "currency") convertMode.set("currency");
     openTool(tool, button);
@@ -800,7 +796,7 @@ export function TaskbarWindow() {
       // The clock alone may show on the other bars; it draws from the local time, not from the notch's feed.
       if (!primary && !(id === "clock" && s.taskbar.clockAll)) return null;
       // The clock's Time and weather and the date's week, whose weather opens Weather on the main bar (clickWidget).
-      const tool = widgetTool(id), own = widgetPanel(id, primary), split = primary && weatherWanted([id], s.taskbar.variants);
+      const tool = widgetTool(id), own = widgetPanel(id), split = primary && weatherWanted([id], s.taskbar.variants);
       return (
         <WidgetItem
           id={id}

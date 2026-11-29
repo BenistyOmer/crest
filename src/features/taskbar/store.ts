@@ -174,8 +174,8 @@ export function startBarWindows() {
 
 /**
  * The bar's entry: follows whether this bar shows (Rust tells each bar its own), on every monitor, since a hidden bar's glass must
- * stop; the primary also follows the notch's stores (barStores.ts). The hello goes through Rust, as the bar may not emit, and only the
- * primary's has the notch send them.
+ * stop; the primary also follows the notch's stores (barStores.ts), the other bars only the panel's, which the notch sends them while
+ * their panel shows a tool (feed.tsx). The hello goes through Rust, as the bar may not emit, and only the primary's has the notch send.
  */
 export function followBar(primary: boolean) {
   let heard = false;
@@ -190,8 +190,7 @@ export function followBar(primary: boolean) {
         // A change heard while the hello was on its way is newer than its answer.
         if (!heard) barShown.set(on);
       }, () => {});
-  if (primary) followStores(tauriTransport, { ...feedStores, ...panelStores }, hello);
-  else hello();
+  followStores(tauriTransport, primary ? { ...feedStores, ...panelStores } : panelStores, hello);
 }
 
 const asked = new Set<string>();

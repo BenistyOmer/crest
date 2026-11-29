@@ -6,7 +6,8 @@ use tauri::{AppHandle, Emitter, WebviewWindow};
 use super::bar;
 
 /// A bar's page listens now. The primary's has the notch send it the widgets' data (`bar://hello`), through here since the bar
-/// may not emit; the notch feeds no other bar, and another's hello would only have it send everything to the primary again.
+/// may not emit; another's hello would only have it send everything to the primary again, as the notch sends the other bars only
+/// their panel's data, while that panel shows a tool (feed.tsx).
 /// Whether the calling bar shows and is not slid off the screen, so the page starts with its widgets and its glass paused or not.
 #[tauri::command]
 pub fn taskbar_hello(app: AppHandle, window: WebviewWindow) -> bool {
@@ -16,9 +17,8 @@ pub fn taskbar_hello(app: AppHandle, window: WebviewWindow) -> bool {
     bar::shown(window.label())
 }
 
-/// A click on the clock of a bar on another monitor, or on the bar's Notification centre button, opens Windows 11's notification
-/// centre, which holds the calendar, as a click on Windows' own clock does; the main bar's clock opens Crest's notices and calendar
-/// instead.
+/// A click on the bar's Notification centre button, or on Unread when Windows has no app for it, opens Windows 11's notification
+/// centre; every bar's clock opens Crest's notices and calendar instead.
 #[tauri::command]
 pub fn taskbar_calendar() -> Result<(), String> {
     crate::open_url("ms-actioncenter:")

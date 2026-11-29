@@ -66,12 +66,12 @@ const BAR_ONLY_TOOLS: Partial<Record<PartId, string>> = { processes: "system", b
 export const widgetTool = (id: PartId): string | null => (id === "clock" || id === "bluetooth" ? null : (BAR_ONLY_TOOLS[id] ?? partTool(id)));
 
 /**
- * The panel of the bar's own a widget opens in place of a tool: the disk widget its drives, the main bar's clock (and beside it the time
+ * The panel of the bar's own a widget opens in place of a tool: the disk widget its drives, every bar's clock (and beside it the time
  * progress and the date, which show on the main bar only) Crest's Notices over its Calendar, the crypto widget its coin's week, Device
- * batteries the quick panel on its Bluetooth page. Null for the others, the clock on the other bars among them.
+ * batteries the quick panel on its Bluetooth page. Null for the others.
  */
-export const widgetPanel = (id: PartId, primary: boolean): "disks" | "clock" | "crypto" | "quick" | null =>
-  id === "disk" ? "disks" : id === "progress" || id === "date" || (id === "clock" && primary) ? "clock" : id === "crypto" ? "crypto" : id === "bluetooth" ? "quick" : null;
+export const widgetPanel = (id: PartId): "disks" | "clock" | "crypto" | "quick" | null =>
+  id === "disk" ? "disks" : id === "progress" || id === "date" || id === "clock" ? "clock" : id === "crypto" ? "crypto" : id === "bluetooth" ? "quick" : null;
 
 /** Widgets with a right-click menu of their own over the Crest menu's rows (window/WidgetMenu.tsx). */
 export const hasWidgetMenu = (id: PartId): boolean => ["title", "stopwatch", "todo", "keepawake", "unread", "wallpaper"].includes(id);

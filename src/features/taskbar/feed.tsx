@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { language } from "../../i18n";
-import { shareStores } from "../../lib/bridge";
+import { shareStores, shareToEach } from "../../lib/bridge";
 import { createStore } from "../../lib/store";
 import { tauriTransport } from "../../lib/tauriTransport";
 import { useHeld } from "../../notch/row/CompactRow";
@@ -36,6 +36,7 @@ import { EMPTY_FEED, barFeed, feedStores, noticeCount, panelOpen, panelStores } 
 import { BluetoothSource, TempsSource } from "./deviceSources";
 import { CryptoSource, CurrencySource } from "./marketSources";
 import { batteryOnBar, variantOf } from "./model";
+import { BAR_TOOLS } from "./panelModel";
 import { useSlice } from "./slice";
 import { topApp, type TopApp } from "./systemWidgets";
 import { UnreadSource } from "./unreadSource";
@@ -73,6 +74,13 @@ export function startBarShare() {
   settings.subscribe(count);
   shareStores(tauriTransport, feedStores, { to: "taskbar", hello: "bar://hello" });
   shareStores(tauriTransport, panelStores, { to: "taskbar", hello: "bar://hello", when: panelOpen });
+  // The other monitors' bars get the panel's stores too, each only while its own panel shows a tool: their clock opens Crest's Notices
+  // over its Calendar there (#113). Nothing else of the notch's reaches them.
+  const otherBars = {
+    get: () => Object.entries(barPanels.get()).filter(([label, open]) => label !== "taskbar" && BAR_TOOLS.includes(open)).map(([label]) => label),
+    subscribe: (listener: () => void) => barPanels.subscribe(listener),
+  };
+  shareToEach(tauriTransport, panelStores, otherBars);
   // Rust tells the primary bar's window and its slide apart (bar.rs `tell_notch`): a slide keeps the sources SLIDE_KEEP_MS, a hide stops
   // them at once. One wait at a time, cleared by the next change.
   let seen: BarSeen = { shown: true, slid: false };
