@@ -2403,5 +2403,10 @@
  "Gib ihm nur Leserechte: Zone Read und Analytics Read, für Workers auch Account Analytics Read": "Дайте ему только права на чтение: Zone Read и Analytics Read, а для Workers ещё Account Analytics Read",
  "Füge ihn in Crest unter Einstellungen → Verbindungen → Cloudflare ein und wähle die Website": "Вставьте его в Crest: «Настройки → Подключения → Cloudflare» и выберите сайт",
  "Animationen immer zeigen": "Всегда показывать анимацию",
- "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "Эквалайзер и бегущие названия двигаются, даже когда система отключает анимацию"
+ "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "Эквалайзер и бегущие названия двигаются, даже когда система отключает анимацию",
+ "Symbole unter dem Zeiger vergrößern": "Увеличивать значки под указателем",
+ "Ausgeschaltet heben sich die Symbole nur ein wenig an, wie wenn das System Animationen ausschaltet": "Если выключено, значки лишь немного приподнимаются, как когда система отключает анимации",
+ "Ausblenden und Einblenden": "Скрытие и появление",
+ "Gleiten": "Сдвиг",
+ "Gleiten und verblassen": "Сдвиг и затухание"
 }

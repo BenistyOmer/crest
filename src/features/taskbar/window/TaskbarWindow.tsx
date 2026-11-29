@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useMotionValue, useReducedMotion } from "motio
 import { DotsThree, SquaresFour } from "../../../ui/iconset";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { design } from "../../../design/design";
-import { springs } from "../../../design/motion";
+import { fade, springs } from "../../../design/motion";
 import { t } from "../../../i18n";
 import { partInfo } from "../../../notch/row/partInfo";
 import type { PartId } from "../../../notch/row/parts";
@@ -300,7 +300,8 @@ export function TaskbarWindow() {
     if (folderGone) closePanel();
   }, [folderGone]);
   // Start, the apps, "…", Crest and Windows' buttons grow as a dock's icons, by the pitch of the apps in use; widgets and tray icons only lift.
-  const mag = reduced ? undefined : { pointer, unit: (narrow ? compactIcon(size) + COMPACT_PAD : size + 16) + between, rise: labelRise(size, height) };
+  // Switched off in the settings, they lift as they do with reduced motion (#110).
+  const mag = reduced || !s.taskbar.magnify ? undefined : { pointer, unit: (narrow ? compactIcon(size) + COMPACT_PAD : size + 16) + between, rise: labelRise(size, height) };
   // The tiles' boxes move without the bar resizing when a button comes or goes, or the icons change size (a tile is size + 16 wide).
   // An open menu or panel holds the bar up, and so does an app asking for attention.
   const layout = `${laid.map((b) => b.key)}|${JSON.stringify(zones)}|${size}|${trayVisible.map((i) => i.key)}|${fit.mode}:${fit.visible}:${fit.trayBack}:${fit.hide}|${glyphs}`;
@@ -324,7 +325,9 @@ export function TaskbarWindow() {
   const look = useBarSurface(boxes, down);
   const appDesign = design.use();
   // The shape slides out of its still box by its height and the gap at the edge, off the screen (useAutoHide).
-  const slide = { initial: false, animate: { y: down ? slideBy(edge, height + gap) : 0 }, transition: springs.snappy } as const;
+  // With Slide and fade it also fades out as it goes and in as it comes back (#110).
+  const faded = down && s.taskbar.hideMotion === "fade";
+  const slide = { initial: false, animate: { y: down ? slideBy(edge, height + gap) : 0, opacity: faded ? 0 : 1 }, transition: { ...springs.snappy, opacity: fade } } as const;
   // In the order the tiles are drawn and measured: past LOOK.maxTiles the glass does not draw them, and they keep the veil. The tray
   // and Stato draw their tiles in their own render, and again alone, so they get places reserved here (tilePlaces).
   const take = tilePlaces();

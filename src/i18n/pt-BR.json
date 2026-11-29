@@ -2403,5 +2403,10 @@
  "Gib ihm nur Leserechte: Zone Read und Analytics Read, für Workers auch Account Analytics Read": "Dê a ele apenas acesso de leitura: Zone Read e Analytics Read, e para Workers também Account Analytics Read",
  "Füge ihn in Crest unter Einstellungen → Verbindungen → Cloudflare ein und wähle die Website": "Cole-o no Crest em Configurações → Conexões → Cloudflare e escolha o site",
  "Animationen immer zeigen": "Sempre mostrar animações",
- "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "O equalizador e os títulos que rolam se movem mesmo quando o sistema desativa as animações"
+ "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "O equalizador e os títulos que rolam se movem mesmo quando o sistema desativa as animações",
+ "Symbole unter dem Zeiger vergrößern": "Ampliar os ícones sob o ponteiro",
+ "Ausgeschaltet heben sich die Symbole nur ein wenig an, wie wenn das System Animationen ausschaltet": "Desligado, os ícones só sobem um pouco, como quando o sistema desliga as animações",
+ "Ausblenden und Einblenden": "Ocultar e mostrar",
+ "Gleiten": "Deslizar",
+ "Gleiten und verblassen": "Deslizar e esmaecer"
 }
