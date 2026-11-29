@@ -98,6 +98,8 @@ export interface TaskbarSettings {
   wheelVolume: boolean;
   /** The battery's percentage after it, in Stato and the Battery widget's Classic version. */
   batteryPercent: boolean;
+  /** How Stato draws the network, the volume and the battery (STATUS_STYLES). */
+  statusStyle: StatusStyle;
   /** A shape other than Docked keeps its room in the work area all the same, its gaps included (bar.rs `strip`, #108). */
   keepClear: boolean;
   /** A faint glow of colour along the search panel's edge (window/SearchGlow.tsx). */
@@ -183,6 +185,7 @@ export const TASKBAR_DEFAULTS: TaskbarSettings = {
   windowCount: false,
   wheelVolume: false,
   batteryPercent: true,
+  statusStyle: "apple",
   keepClear: false,
   searchGlow: true,
   allScreens: true,
@@ -224,6 +227,11 @@ const WIDGET_TOOLS: readonly string[] = PART_IDS.filter((p) => partTool(p) === p
 export const TOOL_BUTTONS: readonly string[] = [...TOOL_IDS.filter((id) => !WIDGET_TOOLS.includes(id)), "find"];
 /** Every item a zone may hold. */
 const ITEMS: string[] = [...FIXED_ITEMS, "crest", "tray", "status", ...PART_IDS, ...TOOL_BUTTONS.map((id) => `tool:${id}`), ...SYS_IDS.map((id) => `sys:${id}`)];
+
+/** Stato's styles: as on an iPhone and a Mac, as on Windows 11, Crest's icon set (Phosphor or Material, as the theme), or cells lit as
+ *  the Battery widget's Cells version. */
+export const STATUS_STYLES = ["apple", "windows", "icons", "cells"] as const;
+export type StatusStyle = (typeof STATUS_STYLES)[number];
 
 /** The versions a widget offers on the bar, today's first; the id stays bare in the zones, so the fit, the sources and `barParts` do not change. */
 export type WidgetVariants = {
@@ -325,6 +333,7 @@ export function normalizeTaskbar(v: unknown): TaskbarSettings {
     windowCount: s.windowCount === true,
     wheelVolume: s.wheelVolume === true,
     batteryPercent: s.batteryPercent !== false,
+    statusStyle: STATUS_STYLES.includes(s.statusStyle as StatusStyle) ? (s.statusStyle as StatusStyle) : d.statusStyle,
     keepClear: s.keepClear === true,
     searchGlow: s.searchGlow !== false,
     allScreens: s.allScreens !== false,

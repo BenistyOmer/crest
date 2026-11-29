@@ -2353,5 +2353,10 @@
  "Eine andere Kopie von Pomelo läuft schon. Schließe sie und versuche es noch einmal.": "Pomelo की एक और कॉपी पहले से चल रही है। उसे बंद करके फिर कोशिश करें।",
  "Pomelo hat sich beendet": "Pomelo बंद हो गया",
  "Pomelo ist nicht gestartet": "Pomelo शुरू नहीं हुआ",
- "Pomelo {v}": "Pomelo {v}"
+ "Pomelo {v}": "Pomelo {v}",
+ "Symbole in Status": "स्थिति के आइकन",
+ "WLAN, Lautstärke und Akku": "वाई-फ़ाई, वॉल्यूम और बैटरी",
+ "iPhone und Mac": "iPhone और Mac",
+ "Windows 11": "Windows 11",
+ "Crest-Symbole": "Crest के आइकन"
 }

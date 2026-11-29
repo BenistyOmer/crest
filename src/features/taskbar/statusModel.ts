@@ -2,8 +2,8 @@
 // without the app around them; the state comes from Rust's events (sysevents.rs, services.ts status.onBar).
 
 import type { PowerState } from "../../notch/row/status.ts";
-import { batteryWidth, type NetGlyphName } from "../../ui/glyphModel.ts";
-import { trayIcon } from "./model.ts";
+import { BATTERY_W, type NetGlyphName } from "../../ui/glyphModel.ts";
+import { trayIcon, type StatusStyle } from "./model.ts";
 
 /** The connection in use (`status://network`): its kind, whether a Wi-Fi radio is on (null: none), its signal 0..5 and its name, Wi-Fi only. */
 export interface NetworkState { kind: "wired" | "wireless" | "none"; wifi: boolean | null; bars: number | null; ssid: string | null }
@@ -47,6 +47,18 @@ export function soundGlyph(s: SoundState | null): "muted" | "low" | "mid" | "hig
   return s.level < 34 ? "low" : s.level < 67 ? "mid" : "high";
 }
 
+/** The battery's width over its height in each of Stato's styles: the icon set's is a square glyph, Windows 11's a unit wider. */
+export const batteryRatio = (style: StatusStyle): number => (style === "icons" ? 1 : style === "windows" ? 27 / 16 : BATTERY_W / 16);
+
+/** The bars Cells lights for a network glyph, of four: one per Wi-Fi step, none while unlinked or off. */
+export const wifiBars = (g: NetGlyphName): number => ({ "wifi-0": 1, "wifi-1": 2, "wifi-2": 3, "wifi-3": 4 } as Partial<Record<NetGlyphName, number>>)[g] ?? 0;
+
+/** The icon set's battery: by level, charging too (its green says it charges), warning only when Stato's battery does. */
+export function batteryIcon(p: PowerState): "full" | "high" | "low" | "warning" {
+  const g = batteryGlyph({ ...p, charging: false });
+  return g === "warning" ? (p.charging ? "low" : "warning") : g === "full" ? "full" : g === "low" ? "low" : "high";
+}
+
 /** The battery's glyph, none without a battery; under 10 % it warns only away from the charger. An unknown level draws as high. */
 export function batteryGlyph(p: PowerState | null): "charging" | "full" | "high" | "medium" | "low" | "warning" | null {
   if (!p?.battery) return null;
@@ -82,6 +94,6 @@ export const glyphGap = (pill: boolean) => (pill ? 6 : 4);
 /** Stato's width for `count` glyphs, the battery among them at its own width: glyphGap apart, inside the pill's sides for a bar
  *  `height` tall, or with no pill (`height` null) the 8 px a bar button keeps on each side. The pill is the whole button, so the
  *  bar's fit measures exactly this. */
-export const statusWidth = (size: number, count: number, battery: boolean, height: number | null) =>
-  (count - (battery ? 1 : 0)) * glyphSize(size) + (battery ? batteryWidth(glyphSize(size)) : 0) + (count - 1) * glyphGap(height !== null) +
+export const statusWidth = (size: number, count: number, battery: boolean, height: number | null, ratio = BATTERY_W / 16) =>
+  (count - (battery ? 1 : 0)) * glyphSize(size) + (battery ? Math.ceil(glyphSize(size) * ratio) : 0) + (count - 1) * glyphGap(height !== null) +
   (height === null ? 16 : 2 * statusPill(height).pad);

@@ -2353,5 +2353,10 @@
  "Eine andere Kopie von Pomelo läuft schon. Schließe sie und versuche es noch einmal.": "Un'altra copia di Pomelo è già aperta. Chiudila e riprova.",
  "Pomelo hat sich beendet": "Pomelo si è chiuso",
  "Pomelo ist nicht gestartet": "Pomelo non è partito",
- "Pomelo {v}": "Pomelo {v}"
+ "Pomelo {v}": "Pomelo {v}",
+ "Symbole in Status": "Icone di Stato",
+ "WLAN, Lautstärke und Akku": "Wi-Fi, volume e batteria",
+ "iPhone und Mac": "iPhone e Mac",
+ "Windows 11": "Windows 11",
+ "Crest-Symbole": "Icone di Crest"
 }

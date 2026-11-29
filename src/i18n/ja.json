@@ -2353,5 +2353,10 @@
  "Eine andere Kopie von Pomelo läuft schon. Schließe sie und versuche es noch einmal.": "別の Pomelo のコピーがすでに実行中です。閉じてからもう一度お試しください。",
  "Pomelo hat sich beendet": "Pomelo が終了しました",
  "Pomelo ist nicht gestartet": "Pomelo を起動できませんでした",
- "Pomelo {v}": "Pomelo {v}"
+ "Pomelo {v}": "Pomelo {v}",
+ "Symbole in Status": "ステータスのアイコン",
+ "WLAN, Lautstärke und Akku": "Wi-Fi、音量、バッテリー",
+ "iPhone und Mac": "iPhone と Mac",
+ "Windows 11": "Windows 11",
+ "Crest-Symbole": "Crest のアイコン"
 }
