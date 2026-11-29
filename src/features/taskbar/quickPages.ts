@@ -62,11 +62,6 @@ export function afterConnect(code: string): { note: string; password: boolean; s
 }
 
 /** The rows the page asks room for: one per network, two for a line with its button, one for a line. */
-export function wifiRows(view: WifiView, count: number): number {
-  if (view === "list") return count;
-  return view === "ask" || view === "denied" ? 2 : 1;
-}
-
 /** One paired Bluetooth device, as Rust sends it (src-tauri taskbar/bluetooth.rs `BtRow`): connected ones first, `battery` 0 to 100 or null. */
 export interface BtDevice {
   id: string;

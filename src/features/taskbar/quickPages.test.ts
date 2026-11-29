@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { BT_LOW, BT_RINGS, afterConnect, btLine, btLow, btRows, btShown, btView, wifiAction, wifiRows, wifiView, type BtDevice, type WifiNetwork } from "./quickPages.ts";
+import { BT_LOW, BT_RINGS, afterConnect, btLine, btLow, btRows, btShown, btView, wifiAction, wifiView, type BtDevice, type WifiNetwork } from "./quickPages.ts";
 
 const net = (p: Partial<WifiNetwork>): WifiNetwork => ({ ssid: "Home", bars: 3, kind: "personal", saved: false, connected: false, ...p });
 
@@ -37,13 +37,11 @@ test("a failed connection says why, and a rejected key opens the password", () =
   assert.deepEqual(afterConnect("anything"), { note: "Das hat nicht geklappt", password: false, settings: false });
 });
 
-test("the page asks room for its rows: one per network, two for a line with a button, one for a line", () => {
-  assert.equal(wifiRows("list", 5), 5);
-  assert.equal(wifiRows("ask", 0), 2);
-  assert.equal(wifiRows("denied", 0), 2);
-  assert.equal(wifiRows("off", 7), 1);
-  assert.equal(wifiRows("loading", 0), 1);
-  assert.equal(wifiRows("failed", 0), 1);
+test("the Wi-Fi page opens at its one size and never asks for another as networks come in", () => {
+  const panel = readFileSync(new URL("./window/QuickPanel.tsx", import.meta.url), "utf8");
+  const page = readFileSync(new URL("./window/WifiPage.tsx", import.meta.url), "utf8");
+  assert.match(panel, /rows: p === "wifi" \? PAGE_MAX_ROWS : 1/);
+  assert.doesNotMatch(page, /sizeQuickPage/);
 });
 
 test("the Wi-Fi page keeps the password in the row's state alone: never logged, stored or kept aside", () => {
@@ -57,7 +55,10 @@ test("the Wi-Fi page keeps the password in the row's state alone: never logged, 
 test("the Wi-Fi page scans each time it sees the radio come on, at its consent and on Refresh, never on a timer", () => {
   const src = readFileSync(new URL("./window/WifiPage.tsx", import.meta.url), "utf8");
   // As the page opens with the radio on, and when the radio comes on while it is open (its switch or Windows'): one scan each.
-  assert.match(src, /useEffect\(\(\) => \{\s*if \(on\) void read\(true\);\s*\}, \[on\]\);/);
+  assert.match(src, /useEffect\(\(\) => \{\s*if \(!on\) return;[\s\S]{0,300}?void read\(true\);\s*\}, \[on\]\);/);
+  // Besides read's own, the only scan is the one the pointer starts at the Wi-Fi chevron (prescanWifi, QuickPanel's SplitTile).
+  assert.equal(src.match(/wifiScan\(true\)/g)?.length, 2);
+  assert.match(readFileSync(new URL("./window/QuickPanel.tsx", import.meta.url), "utf8"), /onPointerEnter=\{onNear\}/);
   // The page's three scans: the radio coming on, the consent's answer, the refresh button.
   assert.equal(src.match(/read\(true\)/g)?.length, 3);
   for (const timer of ["setInterval", "setTimeout"]) assert.ok(!src.includes(timer), `WifiPage.tsx must not contain ${timer}`);

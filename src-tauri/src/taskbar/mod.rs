@@ -81,6 +81,8 @@ const STOP: u32 = WM_APP + 2;
 const REAPPBAR: u32 = WM_APP + 3;
 /// Posted by `reorder`: an app's windows take the order a bar asked for (tasks.rs `on_reorder`). WM_APP + 4 is recycle.rs'.
 const REORDER: u32 = WM_APP + 5;
+/// Posted by `start_changed`: Start showed or hid, so the bars stepped aside for SearchHost's panel come back or go (search.rs `retell`).
+const START_CHANGED: u32 = WM_APP + 6;
 /// Auto-hide a hide could not set is tried again this often while it is still to do (`try_autohide`).
 const AUTOHIDE_TIMER: usize = 3;
 const AUTOHIDE_MS: u32 = 5000;
@@ -162,6 +164,11 @@ pub(crate) fn relist() {
 /// explorer's lock, which only waits here for `THREAD`, held briefly.
 pub(crate) fn autohide_missed() {
     post_to_thread(AUTOHIDE, 0);
+}
+
+/// Start showed or hid (start.rs, on a COM thread): the taskbar thread tells the bars again whether they step aside.
+pub(crate) fn start_changed() {
+    post_to_thread(START_CHANGED, 0);
 }
 
 fn post_to_thread(msg: u32, wparam: usize) {
@@ -345,6 +352,10 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
     }
     if msg == AUTOHIDE {
         let _ = unsafe { SetTimer(Some(hwnd), AUTOHIDE_TIMER, AUTOHIDE_MS, None) };
+        return LRESULT(0);
+    }
+    if msg == START_CHANGED {
+        search::retell();
         return LRESULT(0);
     }
     if msg == REAPPBAR {

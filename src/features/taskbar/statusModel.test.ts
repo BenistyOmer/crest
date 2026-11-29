@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fitIcon, HEIGHT, ICON } from "./model.ts";
-import { barsGlyph, batteryGlyph, glyphSize, netGlyph, soundGlyph, statusParts, statusPill, statusWidth, wifiTile, type NetworkState } from "./statusModel.ts";
+import { barsGlyph, batteryGlyph, batteryIcon, batteryRatio, glyphSize, netGlyph, soundGlyph, statusParts, statusPill, statusWidth, wifiBars, wifiTile, type NetworkState } from "./statusModel.ts";
 
 test("the network glyph is the connection in use", () => {
   const n = (p: Partial<NetworkState>): NetworkState => ({ kind: "none", wifi: true, bars: null, ssid: null, ...p });
@@ -101,4 +101,29 @@ test("a network's bars give the fan's level, four or more a full fan", () => {
   assert.equal(barsGlyph(1), "wifi-1");
   assert.equal(barsGlyph(0), "wifi-0");
   assert.equal(barsGlyph(null), "wifi-3");
+});
+
+test("each Stato style draws its battery at its own proportions, the icon set's square", () => {
+  assert.equal(batteryRatio("apple"), 26 / 16);
+  assert.equal(batteryRatio("cells"), 26 / 16);
+  assert.equal(batteryRatio("windows"), 27 / 16);
+  assert.equal(batteryRatio("icons"), 1);
+  // The same width as before for iPhone/Mac, a glyph's for the icon set.
+  assert.equal(statusWidth(24, 3, true, null, batteryRatio("apple")), statusWidth(24, 3, true, null));
+  assert.equal(statusWidth(24, 3, true, null, batteryRatio("icons")), statusWidth(24, 3, false, null));
+});
+
+test("Cells light a bar more for each Wi-Fi step and none while unlinked or off", () => {
+  assert.deepEqual((["wifi-0", "wifi-1", "wifi-2", "wifi-3", "wifi-unlinked", "wifi-off"] as const).map(wifiBars), [1, 2, 3, 4, 0, 0]);
+});
+
+test("the icon set's battery follows the level, charging too, and warns only when Stato's does", () => {
+  const p = (percent: number | null, charging = false, ac = false) => ({ battery: true, percent, charging, ac, saver: false });
+  assert.equal(batteryIcon(p(95)), "full");
+  assert.equal(batteryIcon(p(50)), "high");
+  assert.equal(batteryIcon(p(20)), "low");
+  assert.equal(batteryIcon(p(5)), "warning");
+  assert.equal(batteryIcon(p(5, true, true)), "low");
+  assert.equal(batteryIcon(p(95, true, true)), "full");
+  assert.equal(batteryIcon(p(null)), "high");
 });

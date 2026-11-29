@@ -2,14 +2,18 @@
 //! change in the bin (one read 300 ms after the last of a burst, off the taskbar thread). Opening it goes through Explorer, and
 //! emptying it through Windows' own call once the user said yes in Crest's panel (RecyclePanel.tsx, its red button alone), so
 //! Windows does not ask a second time.
+//!
+//! Emptying the bin elsewhere (Explorer, the desktop's menu) sends the bin's watch nothing, so the button kept its count and the
+//! panel the size from before. What Windows does change then is the bin's icon, full or empty, in the user's registry
+//! (`BIN_ICON`): a thread waits on that key and reads the bin again at each change, as sysevents.rs waits on airplane mode's.
 
 use std::cell::Cell;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Mutex, Once};
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, WebviewWindow};
-use windows::core::PCWSTR;
+use windows::core::{w, PCWSTR};
 use windows::Win32::Foundation::{HANDLE, HWND, LPARAM, WPARAM};
 use windows::Win32::UI::Shell::Common::ITEMIDLIST;
 use windows::Win32::UI::Shell::{
@@ -17,6 +21,7 @@ use windows::Win32::UI::Shell::{
     SHChangeNotifyRegister, SHEmptyRecycleBinW, SHGetKnownFolderIDList, SHQueryRecycleBinW, SHCNE_ALLEVENTS, SHCNRF_InterruptLevel, SHCNRF_NewDelivery,
     SHCNRF_ShellLevel, SHERB_NOCONFIRMATION, SHQUERYRBINFO,
 };
+use windows::Win32::System::Registry::{RegNotifyChangeKeyValue, RegOpenKeyExW, HKEY, HKEY_CURRENT_USER, KEY_NOTIFY, REG_NOTIFY_CHANGE_LAST_SET};
 use windows::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer, WM_APP};
 
 use super::bar;
@@ -39,6 +44,11 @@ pub struct Recycle {
 static LAST: Mutex<(u64, Option<Recycle>)> = Mutex::new((0, None));
 /// The reads started, to number them.
 static READS: AtomicU64 = AtomicU64::new(0);
+/// The Recycle Bin's icon, which Explorer switches between full and empty as the bin fills or empties, wherever that happens.
+const BIN_ICON: PCWSTR = w!(r"Software\Microsoft\Windows\CurrentVersion\Explorer\CLSID\{645FF040-5081-101B-9F08-00AA002F954E}\DefaultIcon");
+/// A bar runs: the icon's thread, which lives as long as the app, reads the bin only then.
+static BAR_ON: AtomicBool = AtomicBool::new(false);
+static ICON_WATCH: Once = Once::new();
 
 thread_local! {
     /// The registration's id and the bin's pidl, on the taskbar thread.
@@ -101,9 +111,27 @@ fn watch_bin(window: HWND) {
     }
 }
 
+/// Waits on the bin's icon key for the app's lifetime and reads the bin at each change while a bar runs; started by the first bar.
+fn watch_icon(app: AppHandle) {
+    std::thread::spawn(move || unsafe {
+        let mut key = HKEY::default();
+        if RegOpenKeyExW(HKEY_CURRENT_USER, BIN_ICON, None, KEY_NOTIFY, &mut key).is_err() {
+            return eprintln!("taskbar: no Recycle Bin icon key");
+        }
+        // Waits here until the key changes; a failed wait ends the watch, and the bin's own watch is left.
+        while RegNotifyChangeKeyValue(key, false, REG_NOTIFY_CHANGE_LAST_SET, None, false).is_ok() {
+            if BAR_ON.load(Ordering::SeqCst) {
+                refresh(&app);
+            }
+        }
+    });
+}
+
 pub(super) fn begin(app: AppHandle, window: HWND) {
     watch_bin(window);
     APP.set(Some(app.clone()));
+    BAR_ON.store(true, Ordering::SeqCst);
+    ICON_WATCH.call_once(|| watch_icon(app.clone()));
     std::thread::spawn(move || refresh(&app));
 }
 
@@ -147,6 +175,7 @@ fn unwatch(window: HWND) {
 pub(super) fn end(window: HWND) {
     unwatch(window);
     APP.set(None);
+    BAR_ON.store(false, Ordering::SeqCst);
     // The bin may change while the bar is off: the next bar's first ask reads it again.
     LAST.lock().unwrap_or_else(|e| e.into_inner()).1 = None;
 }
@@ -260,6 +289,16 @@ mod tests {
         assert!(!take(&mut last, 3, Some(full)));
         assert_eq!(last, (4, Some(empty)));
         assert!(take(&mut last, 5, Some(full)));
+    }
+
+    #[test]
+    fn the_bin_is_read_again_when_its_icon_changes() {
+        // Emptied in Explorer, the bin's watch hears nothing, its icon key changes: the bar starts that watch and reads on it.
+        let code = include_str!("recycle.rs");
+        let begin = &code[code.find("pub(super) fn begin").unwrap()..];
+        assert!(begin[..begin.find("\n}").unwrap()].contains("watch_icon"));
+        let watch = &code[code.find("fn watch_icon").unwrap()..];
+        assert!(watch[..watch.find("\n}").unwrap()].contains("refresh(&app)"));
     }
 
     #[test]

@@ -3,6 +3,10 @@
 //! (`taskbar://aside`), and to come back once it hides. Lifting or shrinking the panel instead cuts its top or its search box,
 //! since Windows lays it out for the whole height. Heard from the taskbar thread's window events (mod.rs `on_event`): Windows
 //! uncloaks the panel to show it and cloaks it to hide it.
+//!
+//! On recent builds Start is that same window (SearchHost's "Search"), told apart only by Windows' launcher state (start.rs): while
+//! Start shows, no bar steps aside, so Start always brings the bars up, as Windows' own taskbar comes up with it. Start's state can
+//! change after the window shows, so each change tells the bars again (`retell`).
 
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicIsize, Ordering};
@@ -17,7 +21,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GetWindowRect, IsWindowVisible, EVENT_OBJECT_CLOAKED, EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE, EVENT_OBJECT_SHOW, EVENT_OBJECT_UNCLOAKED,
 };
 
-use super::{bar, reserve, screens, tasks};
+use super::{bar, reserve, screens, start, tasks};
 use crate::display;
 
 /// The panel's window class; SearchHost's process tells it from Start's and the other shell surfaces' (`is_search_host`).
@@ -55,6 +59,12 @@ pub(super) fn on_event(event: u32, hwnd: HWND) {
         OPEN.store(0, Ordering::SeqCst);
         tell(None);
     }
+}
+
+/// Start showed or hid: the bars are told again for the panel that shows, if any (mod.rs `START_CHANGED`).
+pub(super) fn retell() {
+    let h = OPEN.load(Ordering::SeqCst);
+    tell((h != 0).then_some(HWND(h as _)));
 }
 
 /// SearchHost's CoreWindow: the class first, which is cheap, then the process's image.
@@ -98,7 +108,7 @@ fn tell(panel: Option<HWND>) {
         .into_iter()
         .map(|(label, hwnd)| {
             let hwnd = HWND(hwnd as _);
-            let covers = at.is_some_and(|(rect, on)| {
+            let covers = !start::open() && at.is_some_and(|(rect, on)| {
                 on == tasks::monitor_of(hwnd)
                     && monitor_rect(on).is_some_and(|monitor| steps_aside(rect, monitor, reserve::band_px(band * crate::text_scale::get(), unsafe { GetDpiForWindow(hwnd) }), top))
             });
@@ -140,6 +150,16 @@ mod tests {
         assert!(is_search_host("Windows.UI.Core.CoreWindow", r"C:\x\searchhost.EXE"));
         assert!(!is_search_host("Windows.UI.Core.CoreWindow", r"C:\Windows\SystemApps\StartMenuExperienceHost.exe"));
         assert!(!is_search_host("Shell_TrayWnd", host));
+    }
+
+    #[test]
+    fn start_in_searchhosts_window_never_sends_a_bar_aside() {
+        // Start and the search panel are one window on 26300; only Windows' launcher state tells them apart, and every change of it
+        // tells the bars again.
+        let code = include_str!("search.rs");
+        assert!(code.contains("let covers = !start::open() &&"));
+        assert!(include_str!("start.rs").contains("super::start_changed();"));
+        assert!(include_str!("mod.rs").contains("search::retell();"));
     }
 
     #[test]

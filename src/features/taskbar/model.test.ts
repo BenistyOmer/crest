@@ -59,6 +59,7 @@ import {
   trayIcon,
   trayOnBar,
   batteryOnBar,
+  batteryWidgetShows,
   trayWanted,
   variantOf,
   windowBadge,
@@ -552,6 +553,22 @@ test("the notch tells Rust whether a zone holds the tray, whether the bar is on 
 test("with the Battery widget on the bar, Stato and the Hardware widget leave their battery out", () => {
   assert.equal(batteryOnBar(TASKBAR_DEFAULTS.zones), false);
   assert.equal(batteryOnBar({ left: ["battery"], center: ["start", "apps"], right: ["status"] }), true);
+});
+
+test("Stato's icon style is iPhone/Mac unless a known one was saved", () => {
+  assert.equal(TASKBAR_DEFAULTS.statusStyle, "apple");
+  assert.equal(normalizeTaskbar({ statusStyle: "cells" }).statusStyle, "cells");
+  assert.equal(normalizeTaskbar({ statusStyle: "windows" }).statusStyle, "windows");
+  assert.equal(normalizeTaskbar({ statusStyle: "icons" }).statusStyle, "icons");
+  assert.equal(normalizeTaskbar({ statusStyle: "neon" }).statusStyle, "apple");
+});
+
+test("the battery shows only in its widget while that widget is on a bar that shows, the closed notch's readings included", () => {
+  const zones = { left: ["battery"], center: ["start", "apps"], right: ["status"] } as typeof TASKBAR_DEFAULTS.zones;
+  assert.equal(batteryWidgetShows({ ...TASKBAR_DEFAULTS, enabled: true, zones }), true);
+  // The bar off: the notch keeps its battery.
+  assert.equal(batteryWidgetShows({ ...TASKBAR_DEFAULTS, enabled: false, zones }), false);
+  assert.equal(batteryWidgetShows({ ...TASKBAR_DEFAULTS, enabled: true }), false);
 });
 
 test("the bar offers every tool but the seven whose widget opens the same panel, and Find on screen last", () => {

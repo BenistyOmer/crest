@@ -265,17 +265,16 @@ test("the title, the stopwatch, the next to-do, Keep awake, Unread and the wallp
   assert.deepEqual(PART_IDS.filter(hasWidgetMenu), ["title", "stopwatch", "todo", "keepawake", "unread", "wallpaper"]);
 });
 
-test("the disk widget, the main bar's clock, the time progress, the date, the crypto widget and Device batteries open panels of the bar's own", () => {
-  assert.equal(widgetPanel("disk", true), "disks");
-  assert.equal(widgetPanel("clock", true), "clock");
-  // The other bars' clock opens Windows' notification centre.
-  assert.equal(widgetPanel("clock", false), null);
-  assert.equal(widgetPanel("progress", true), "clock");
-  assert.equal(widgetPanel("date", true), "clock");
-  assert.equal(widgetPanel("crypto", true), "crypto");
-  assert.equal(widgetPanel("bluetooth", true), "quick");
-  assert.deepEqual(PART_IDS.filter((id) => widgetPanel(id, true) !== null), ["clock", "disk", "progress", "date", "crypto", "bluetooth"]);
-  for (const id of PART_IDS) if (widgetPanel(id, true)) assert.equal(widgetTool(id), null, id);
+test("the disk widget, every bar's clock, the time progress, the date, the crypto widget and Device batteries open panels of the bar's own", () => {
+  assert.equal(widgetPanel("disk"), "disks");
+  // On every monitor's bar: Crest's Notices over its Calendar, over that bar (#113).
+  assert.equal(widgetPanel("clock"), "clock");
+  assert.equal(widgetPanel("progress"), "clock");
+  assert.equal(widgetPanel("date"), "clock");
+  assert.equal(widgetPanel("crypto"), "crypto");
+  assert.equal(widgetPanel("bluetooth"), "quick");
+  assert.deepEqual(PART_IDS.filter((id) => widgetPanel(id) !== null), ["clock", "disk", "progress", "date", "crypto", "bluetooth"]);
+  for (const id of PART_IDS) if (widgetPanel(id)) assert.equal(widgetTool(id), null, id);
 });
 
 test("the arrows move through a widget's versions and wrap, mirrored right to left", () => {

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
 import { language } from "../../i18n";
-import { shareStores } from "../../lib/bridge";
+import { shareStores, shareToEach } from "../../lib/bridge";
 import { createStore } from "../../lib/store";
 import { tauriTransport } from "../../lib/tauriTransport";
 import { useHeld } from "../../notch/row/CompactRow";
@@ -14,7 +14,7 @@ import { ringProps, ringProviders } from "../../notch/row/parts/Rings";
 import { barParts } from "../../notch/row/visibility";
 import { holdLevels } from "../../platform/audio";
 import { useNowPlaying } from "../../platform/media";
-import { isMac, isNative } from "../../platform/native";
+import { isNative, noWinApis } from "../../platform/native";
 import { build, taskbar } from "../../platform/services";
 import { settings } from "../../settings/store";
 import { useDiscordCall } from "../discord/store";
@@ -35,7 +35,8 @@ import { anyBarTool, barPanels, onBarShows } from "./barPanels";
 import { EMPTY_FEED, barFeed, feedStores, noticeCount, panelOpen, panelStores } from "./barStores";
 import { BluetoothSource, TempsSource } from "./deviceSources";
 import { CryptoSource, CurrencySource } from "./marketSources";
-import { batteryOnBar, variantOf } from "./model";
+import { variantOf } from "./model";
+import { BAR_TOOLS } from "./panelModel";
 import { useSlice } from "./slice";
 import { topApp, type TopApp } from "./systemWidgets";
 import { UnreadSource } from "./unreadSource";
@@ -58,7 +59,7 @@ const noBar = createStore(false);
 
 /** The Windows app only: shares the widgets' data with the bar from its hello on, the panel's stores while the panel shows a tool, and follows whether the bar shows. */
 export function startBarShare() {
-  if (!isNative || isMac) return;
+  if (!isNative || noWinApis) return;
   // The panel's raw stores go to the bar only while a tool shows there.
   barPanels.subscribe(() => panelOpen.set(anyBarTool()));
   onBarShows("media", (on) => barMedia.set(on));
@@ -73,6 +74,13 @@ export function startBarShare() {
   settings.subscribe(count);
   shareStores(tauriTransport, feedStores, { to: "taskbar", hello: "bar://hello" });
   shareStores(tauriTransport, panelStores, { to: "taskbar", hello: "bar://hello", when: panelOpen });
+  // The other monitors' bars get the panel's stores too, each only while its own panel shows a tool: their clock opens Crest's Notices
+  // over its Calendar there (#113). Nothing else of the notch's reaches them.
+  const otherBars = {
+    get: () => Object.entries(barPanels.get()).filter(([label, open]) => label !== "taskbar" && BAR_TOOLS.includes(open)).map(([label]) => label),
+    subscribe: (listener: () => void) => barPanels.subscribe(listener),
+  };
+  shareToEach(tauriTransport, panelStores, otherBars);
   // Rust tells the primary bar's window and its slide apart (bar.rs `tell_notch`): a slide keeps the sources SLIDE_KEEP_MS, a hide stops
   // them at once. One wait at a time, cleared by the next change.
   let seen: BarSeen = { shown: true, slid: false };
@@ -136,8 +144,8 @@ function ReadingsSource() {
   const s = settings.use(), closed = s.closed;
   const v = variantOf(s.taskbar.variants, "readings");
   // The part forced on: the bar shows readings with the notch's part off; the network's line reads the network with NET off too.
-  // The battery goes while the Battery widget is on the bar (batteryOnBar); the notch keeps its own. No gaming: the bar hides over full-screen apps.
-  const readings = { ...closed.readings, net: closed.readings.net || v === "net", battery: closed.readings.battery && !batteryOnBar(s.taskbar.zones) };
+  // The battery goes while the Battery widget is on the bar (useReadings). No gaming: the bar hides over full-screen apps.
+  const readings = { ...closed.readings, net: closed.readings.net || v === "net" };
   useSlice("readings", useReadings({ ...closed, parts: { ...closed.parts, readings: true }, readings }, false));
   const { cpu, down, up } = system.use().history;
   // The history is filled linearly once a second when only the bar asks, every 2 to 3 s (design 2D); gaps go as null, since NaN crosses the bridge as JSON null.

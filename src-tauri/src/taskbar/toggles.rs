@@ -1,4 +1,5 @@
-//! Windows buttons of the bar that switch something of Windows: the desktop's icons and the mobile hotspot.
+//! Windows buttons and quick panel chips of the bar that switch something of Windows: the desktop's icons, the mobile hotspot,
+//! airplane mode, night light and Do not disturb.
 //!
 //! - Desktop icons: read from the desktop's list window, which shows or hides with them however they were switched (the desktop's
 //!   menu included). A switch first sets the documented folder flag FWF_NOICONS on the desktop's view, found from another process
@@ -7,6 +8,11 @@
 //! - Mobile hotspot: Windows.Networking.NetworkOperators' tethering manager on the internet profile, as Settings' Mobile hotspot
 //!   page. Only its state and how many devices use it: never the network's name or password (GetCurrentAccessPointConfiguration)
 //!   nor the devices themselves (GetTetheringClients). It needs no administrator and, outside a package, no capability.
+//! - Airplane mode: read from the registry value Settings keeps (sysevents.rs `RADIO_STATE`), switched through the Radio
+//!   Management service's IRadioManager, the master switch the quick settings use. Undocumented, so a failure opens Settings.
+//! - Night light: no API either. Its state is the CloudStore blob Settings writes, which Windows follows as soon as it changes;
+//!   only a blob of the known shape is rewritten (`night_of`), anything else opens Settings.
+//! - Do not disturb: controls.rs `set_dnd`, Do not disturb alone, without a focus session.
 
 use std::time::{Duration, Instant};
 
@@ -16,6 +22,7 @@ use windows::Networking::Connectivity::NetworkInformation;
 use windows::Networking::NetworkOperators::{NetworkOperatorTetheringManager, TetheringCapability, TetheringOperationStatus, TetheringOperationalState};
 use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
 use windows::Win32::System::Com::{CoCreateInstance, IServiceProvider, CLSCTX_ALL};
+use windows::Win32::System::Registry::{RegGetValueW, RegSetKeyValueW, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, REG_BINARY, RRF_RT_REG_BINARY, RRF_RT_REG_DWORD};
 use windows::Win32::System::Variant::VARIANT;
 use windows::Win32::UI::Shell::{IFolderView2, IShellBrowser, IShellWindows, ShellWindows, SID_STopLevelBrowser, CSIDL_DESKTOP, FWF_NOICONS, SWC_DESKTOP, SWFO_NEEDDISPATCH};
 use windows::Win32::UI::WindowsAndMessaging::{FindWindowExW, GetShellWindow, IsWindowVisible, SendMessageTimeoutW, SMTO_ABORTIFHUNG, WM_COMMAND};
@@ -208,9 +215,147 @@ pub async fn taskbar_hotspot_set(on: bool) -> Result<(), String> {
     .await?
 }
 
+/// Airplane mode as Settings keeps it; None when the value cannot be read.
+fn airplane() -> Option<bool> {
+    let (mut value, mut size) = (0u32, 4u32);
+    let read = unsafe { RegGetValueW(HKEY_LOCAL_MACHINE, crate::sysevents::RADIO_STATE, PCWSTR::null(), RRF_RT_REG_DWORD, None, Some(&mut value as *mut u32 as *mut _), Some(&mut size)) };
+    read.is_ok().then_some(value != 0)
+}
+
+/// The Radio Management service's master switch (RadioManagementAPI): only the slots up to SetSystemRadioState matter.
+#[allow(non_snake_case, dead_code)]
+mod radio {
+    use windows::core::{interface, IUnknown, IUnknown_Vtbl, GUID, HRESULT};
+
+    const RADIO_MANAGEMENT: GUID = GUID::from_u128(0x581333f6_28db_41be_bc7a_ff201f12f3f6);
+
+    #[interface("db3afbfb-08e6-46c6-aa70-bf9a34c30ab7")]
+    unsafe trait IRadioManager: IUnknown {
+        fn IsRMSupported(&self, state: *mut u32) -> HRESULT;
+        fn GetUIRadioInstances(&self, list: *mut *mut core::ffi::c_void) -> HRESULT;
+        fn GetSystemRadioState(&self, enabled: *mut i32, hardware: *mut i32, cause: *mut i32) -> HRESULT;
+        /// 1 lets the radios on (airplane mode off), 0 turns them all off.
+        fn SetSystemRadioState(&self, enabled: i32) -> HRESULT;
+    }
+
+    /// Turns airplane mode on or off. COM must be initialised on this thread.
+    pub fn set_airplane(on: bool) -> windows::core::Result<()> {
+        use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_LOCAL_SERVER};
+        unsafe {
+            let manager: IRadioManager = CoCreateInstance(&RADIO_MANAGEMENT, None, CLSCTX_LOCAL_SERVER)?;
+            manager.SetSystemRadioState(i32::from(!on)).ok()
+        }
+    }
+}
+
+/// Night light's state, where Settings keeps it.
+const NIGHT: PCWSTR = w!(r"Software\Microsoft\Windows\CurrentVersion\CloudStore\Store\DefaultAccount\Current\default$windows.data.bluelightreduction.bluelightreductionstate\windows.data.bluelightreduction.bluelightreductionstate");
+const BLOB_HEAD: [u8; 4] = [0x43, 0x42, 0x01, 0x00];
+
+/// Whether the blob says night light is on, None for a shape it does not know: the header twice, the change time as a 5-byte
+/// varint after `2a 06` at 8, and the inner length at 18, 0x13 off, or 0x15 on with the two bytes `10 00` after the second header.
+fn night_of(d: &[u8]) -> Option<bool> {
+    if d.len() < 25 || d[..4] != BLOB_HEAD || d[8..10] != [0x2a, 0x06] || d[10..14].iter().any(|b| b & 0x80 == 0) || d[14] & 0x80 != 0 || d[19..23] != BLOB_HEAD {
+        return None;
+    }
+    match (d[18], &d[23..25]) {
+        (0x15, [0x10, 0x00]) => Some(true),
+        (0x13, _) => Some(false),
+        _ => None,
+    }
+}
+
+/// The blob with night light `on` and the change time `now` (Unix seconds), which Windows needs newer to act on it.
+fn night_blob(d: &[u8], on: bool, now: u64) -> Option<Vec<u8>> {
+    let mut d = d.to_vec();
+    if night_of(&d)? != on {
+        if on {
+            d.splice(23..23, [0x10, 0x00]);
+            d[18] = 0x15;
+        } else {
+            d.drain(23..25);
+            d[18] = 0x13;
+        }
+    }
+    for i in 0..5 {
+        d[10 + i] = ((now >> (7 * i)) & 0x7f) as u8 | if i < 4 { 0x80 } else { 0 };
+    }
+    Some(d)
+}
+
+fn night_read() -> Option<Vec<u8>> {
+    let mut size = 0u32;
+    unsafe { RegGetValueW(HKEY_CURRENT_USER, NIGHT, w!("Data"), RRF_RT_REG_BINARY, None, None, Some(&mut size)) }.ok().ok()?;
+    let mut d = vec![0u8; size as usize];
+    unsafe { RegGetValueW(HKEY_CURRENT_USER, NIGHT, w!("Data"), RRF_RT_REG_BINARY, None, Some(d.as_mut_ptr().cast()), Some(&mut size)) }.ok().ok()?;
+    d.truncate(size as usize);
+    Some(d)
+}
+
+/// Airplane mode and night light for the quick panel's chips; None where Crest cannot tell, and the chip then opens Settings.
+#[derive(Serialize, Debug)]
+pub struct Toggles {
+    airplane: Option<bool>,
+    night: Option<bool>,
+}
+
+#[tauri::command]
+pub async fn taskbar_toggles() -> Toggles {
+    Toggles { airplane: airplane(), night: night_read().and_then(|d| night_of(&d)) }
+}
+
+/// Turns airplane mode on or off; "failed" when the service refuses, and the chip opens Settings.
+#[tauri::command]
+pub async fn taskbar_airplane_set(on: bool) -> Result<(), String> {
+    quick::blocking(move || radio::set_airplane(on).map_err(|_| "failed".to_string())).await?
+}
+
+/// Turns night light on or off; "settings" when its blob has a shape Crest does not know.
+#[tauri::command]
+pub async fn taskbar_night_set(on: bool) -> Result<(), String> {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_err(|_| "failed")?.as_secs();
+    let d = night_read().and_then(|d| night_blob(&d, on, now)).ok_or("settings")?;
+    unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, NIGHT, w!("Data"), REG_BINARY.0, Some(d.as_ptr().cast()), d.len() as u32) }.ok().map_err(|_| "failed".into())
+}
+
+/// Do not disturb alone, as the quick settings' chip: no focus session.
+#[tauri::command]
+pub async fn taskbar_dnd_set(on: bool) -> Result<(), String> {
+    crate::sysevents::own(crate::sysevents::Own::Focus);
+    tauri::async_runtime::spawn_blocking(move || crate::controls::set_dnd(on)).await.map_err(|e| e.to_string())?
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A night light blob as Windows 11 26300 writes it with night light off.
+    const OFF: [u8; 41] = [
+        0x43, 0x42, 0x01, 0x00, 0x0a, 0x02, 0x01, 0x00, 0x2a, 0x06, 0x9b, 0xcc, 0xac, 0xd8, 0x06, 0x2a, 0x2b, 0x0e, 0x13, 0x43, 0x42, 0x01, 0x00, 0xd0,
+        0x0a, 0x02, 0xc6, 0x14, 0xc0, 0xc8, 0x90, 0x95, 0xb8, 0xed, 0xdf, 0xee, 0x01, 0x00, 0x00, 0x00, 0x00,
+    ];
+
+    #[test]
+    fn night_light_turns_on_and_back_off_in_its_blob() {
+        assert_eq!(night_of(&OFF), Some(false));
+        let on = night_blob(&OFF, true, 1_795_900_000).unwrap();
+        assert_eq!(night_of(&on), Some(true));
+        assert_eq!(on.len(), OFF.len() + 2);
+        assert_eq!(&on[23..25], &[0x10, 0x00]);
+        // The time written back as it was gives the same blob.
+        assert_eq!(night_blob(&on, false, 1_795_892_763).unwrap(), OFF.to_vec());
+    }
+
+    #[test]
+    fn a_night_light_blob_of_another_shape_is_left_alone() {
+        assert_eq!(night_of(&OFF[..20]), None);
+        let mut other = OFF;
+        other[18] = 0x17;
+        assert_eq!(night_of(&other), None);
+        other = OFF;
+        other[19] = 0;
+        assert_eq!(night_blob(&other, true, 1), None);
+    }
 
     #[test]
     fn only_the_no_icons_flag_hides_them() {
@@ -284,6 +429,14 @@ mod live {
             RegGetValueW(HKEY_CURRENT_USER, w!(r"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced"), w!("HideIcons"), RRF_RT_REG_DWORD, None, Some(&mut value as *mut u32 as *mut _), Some(&mut size))
         };
         eprintln!("HideIcons {:?}", read.is_ok().then_some(value));
+    }
+
+    /// Airplane mode from the registry and night light from its blob, as the chips read them; switches nothing.
+    #[test]
+    #[ignore]
+    fn reads_airplane_and_night_light() {
+        eprintln!("airplane {:?}, night blob {:x?}", airplane(), night_read());
+        eprintln!("{:?}", tauri::async_runtime::block_on(taskbar_toggles()));
     }
 
     /// The hotspot's capability and state, from this unpackaged process; turns nothing on.
