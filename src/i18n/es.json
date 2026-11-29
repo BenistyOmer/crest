@@ -2403,5 +2403,6 @@
  "Gib ihm nur Leserechte: Zone Read und Analytics Read, für Workers auch Account Analytics Read": "Dale solo permisos de lectura: Zone Read y Analytics Read, y para Workers también Account Analytics Read",
  "Füge ihn in Crest unter Einstellungen → Verbindungen → Cloudflare ein und wähle die Website": "Pégalo en Crest en Ajustes → Conexiones → Cloudflare y elige el sitio",
  "Animationen immer zeigen": "Mostrar siempre las animaciones",
- "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "El ecualizador y los títulos que se desplazan se mueven aunque el sistema desactive las animaciones"
+ "Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet": "El ecualizador y los títulos que se desplazan se mueven aunque el sistema desactive las animaciones",
+ "Aktualisierungsintervall": "Intervalo de actualización"
 }

@@ -57,7 +57,7 @@ const emptyHistory = (): Record<SystemKey, number[]> => ({ cpu: [], mem: [], gpu
  * bar are on. The process list is also kept for the bar's Top apps widget, on the background rhythm and fresh at most every 5 s.
  *
  * Three rhythms, slow ones filled in linearly so the history keeps one value per second:
- * - shown (Hardware tool open, here or in a bar's panel): everything once a second;
+ * - shown (Hardware tool open, here or in a bar's panel): everything once a second, or every 2 or 3 as chosen on its tab;
  * - GPU reading in the closed row (or gaming there) or on the bar: CPU, RAM and GPU every 2 s, without waking the ping;
  * - background: CPU and RAM every 3 s; GPU and ping stay gaps (their counters are the expensive part);
  * - only the bar's Temperatures widget asks: every 15 s, a point of its line each.
@@ -82,7 +82,8 @@ export const system = createStore<SystemState>({
   fans: NO_FANS,
 });
 
-const SHOWN_MS = 1000;
+/** The history's step: one value per second, whatever the rhythm. */
+const SECOND = 1000;
 const GPU_MS = 2000;
 const BACKGROUND_MS = 3000;
 
@@ -107,12 +108,12 @@ function rowWant(): SystemWant {
   return systemWant(s.closed.parts.readings && rowVisible.get(), s.closed.readings, barParts.get(), variantOf(s.taskbar.variants, "readings"));
 }
 
-function poll(ms: number) {
-  const full = ms === SHOWN_MS, gpuRhythm = ms === GPU_MS;
+function poll(ms: number, full: boolean) {
+  const gpuRhythm = ms === GPU_MS;
   const want = full ? { net: true, temps: true, power: true, battery: true, processes: true } : rowWant();
   void fetchSystem(full, gpuRhythm, want).then((raw) => {
     // Seconds since the last answer, at most one poll's worth: a rhythm switch right after an answer adds nothing, a long pause no more than one poll.
-    const at = performance.now(), steps = lastAnswer === null ? 1 : Math.min(ms / SHOWN_MS, Math.round((at - lastAnswer) / SHOWN_MS));
+    const at = performance.now(), steps = lastAnswer === null ? 1 : Math.min(ms / SECOND, Math.round((at - lastAnswer) / SECOND));
     lastAnswer = at;
     const { gpu: name, gpuIndex } = settings.get().system;
     const gpu = pickGpu(raw.gpus ?? [], { name, index: gpuIndex }, system.get().gpu?.key ?? null);
@@ -203,14 +204,15 @@ function wantedBesidesTemps(): boolean {
 // system_stats has no Mac backend.
 const wanted = () => !noWinApis && (wantedBesidesTemps() || barParts.get().includes("temps"));
 
-function rhythm(): number {
-  if (shown.get() > 0) return SHOWN_MS;
-  // Temperatures alone: one read per point of its line, a fifth of the background's reads.
-  if (!wantedBesidesTemps()) return TEMP_STEP_MS;
+/** How far apart the reads are, and whether they are full: shown, every 1 to 3 seconds as chosen on the tool's tab. */
+function rhythm(): [ms: number, full: boolean] {
   const s = settings.get();
+  if (shown.get() > 0) return [s.system.interval * SECOND, true];
+  // Temperatures alone: one read per point of its line, a fifth of the background's reads.
+  if (!wantedBesidesTemps()) return [TEMP_STEP_MS, false];
   // Gaming puts the GPU in the row even with the readings part off.
   const gpu = (rowVisible.get() && ((s.closed.parts.readings && s.closed.readings.gpu) || gamingLive(s.gaming.mode, fullscreen.get()))) || (barParts.get().includes("readings") && s.closed.readings.gpu);
-  return gpu ? GPU_MS : BACKGROUND_MS;
+  return [gpu ? GPU_MS : BACKGROUND_MS, false];
 }
 
 /** Rhythm and the closed row's extras: a change of either restarts polling at once. */
@@ -223,13 +225,13 @@ function apply() {
     applied = "";
     return;
   }
-  const ms = rhythm();
-  const key = `${ms}|${Object.values(rowWant()).join()}|${settings.get().system.gpu}#${settings.get().system.gpuIndex}`;
+  const [ms, full] = rhythm();
+  const key = `${ms}|${full}|${Object.values(rowWant()).join()}|${settings.get().system.gpu}#${settings.get().system.gpuIndex}`;
   if (timer && applied === key) return;
   if (timer) clearInterval(timer);
   // Switching rhythm: fresh values right away, not after the next tick.
-  poll(ms);
-  timer = setInterval(() => poll(ms), ms);
+  poll(ms, full);
+  timer = setInterval(() => poll(ms, full), ms);
   applied = key;
 }
 
@@ -240,12 +242,12 @@ export function startSystemPolling() {
   rowVisible.subscribe(apply);
   barParts.subscribe(apply);
   fullscreen.subscribe(apply);
-  // A bar's panel showing Hardware counts as one more shown view: the notch reads for it as for its own, once a second with the
-  // process list, since the bar may not read system_stats itself and gets these values from the notch.
+  // A bar's panel showing Hardware counts as one more shown view: the notch reads for it as for its own, at the tab's interval with
+  // the process list, since the bar may not read system_stats itself and gets these values from the notch.
   onBarShows("system", (on) => shown.set((n) => n + (on ? 1 : -1)));
 }
 
-/** For views that show the values: full polling once a second while mounted. */
+/** For views that show the values: full polling at the tab's interval while mounted. */
 export function useSystemShown() {
   useEffect(() => {
     shown.set((n) => n + 1);

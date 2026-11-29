@@ -121,6 +121,12 @@ test("the history line lifts its pen over a gap, and its area closes each run do
   assert.equal(trendArea([0, 50, NaN, 100], 100, 424, 40, 60), "M409.4,40.0L409.4,38.0L416.7,20.0L416.7,40.0ZM431.3,40.0L431.3,2.0L431.3,40.0Z");
 });
 
+test("read every 3 seconds, the line starts 3 steps past the edge, so its glide brings the 3 new values in", () => {
+  assert.equal(trendLine([0, 50, NaN, 100], 100, 160, 22, 60, 1), trendLine([0, 50, NaN, 100], 100, 160, 22, 60));
+  assert.equal(trendLine([0, 50, NaN, 100], 100, 160, 22, 60, 3), "M160.0,20.0L162.8,11.0M168.3,2.0");
+  assert.equal(trendArea([100], 100, 160, 22, 60, 2), "M165.5,22.0L165.5,2.0L165.5,22.0Z");
+});
+
 test("the shapes setting draws Material's wavy shape, a circle or a rounded square, each 120 points in the same box", () => {
   const at = (p: number[], i: number) => Math.hypot(p[2 * i] - 50, p[2 * i + 1] - 50);
   assert.deepEqual(styledPoints("wavy", 4, 0.12), shapePoints(4, 0.12));

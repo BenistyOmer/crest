@@ -14,6 +14,8 @@ import { compactRate, driveSizes, duration, ghz, gigabytes, processMemory, proce
 import { memoryLevel, nextGpu, ofRate, ofShare, schemeColor, type Level } from "./levels";
 import { tempLevel, degrees } from "./temps";
 import { HISTORY, holdProcesses, system, useSystemShown } from "./store";
+import { INTERVALS, normalizeInterval } from "./interval";
+import { HeaderActions } from "../../notch/header";
 import { trendArea, trendLine } from "./hero";
 import { useHue, type Hue } from "../themes/hues";
 import { PortsEntry } from "../ports/PortsPanel";
@@ -118,11 +120,12 @@ export function SystemView() {
   // Many PCs give Windows no CPU temperature (temps.ts); the panel says where Crest can read one instead of leaving a gap (issue #67).
   const noCpuTemp = noCpuSensor ? t("Keine CPU-Temperatur von Windows. Solange HWiNFO (mit Shared Memory Support), LibreHardwareMonitor oder Core Temp läuft, liest Crest sie dort.") : undefined;
 
-  if (material) return <MaterialSystemLayout st={st} tone={tone} roles={colors === "calm"} cpuDetail={join(cpuDetail)} noCpuTemp={noCpuTemp} gpuDetail={join(gpuDetail)} gpuBadge={gpuBadge} onGpu={gpus.length > 1 ? cycleGpu : undefined} memLevel={memLevel} powerDetail={powerDetail} batteryDetail={batteryDetail} batteryHealth={batteryHealth} plan={plan} detail={detail} setDetail={setDetail} />;
+  if (material) return <><IntervalChoice /><MaterialSystemLayout st={st} tone={tone} roles={colors === "calm"} cpuDetail={join(cpuDetail)} noCpuTemp={noCpuTemp} gpuDetail={join(gpuDetail)} gpuBadge={gpuBadge} onGpu={gpus.length > 1 ? cycleGpu : undefined} memLevel={memLevel} powerDetail={powerDetail} batteryDetail={batteryDetail} batteryHealth={batteryHealth} plan={plan} detail={detail} setDetail={setDetail} /></>;
 
   let i = 0;
   return (
     <div className="flex h-full gap-2 px-4 pt-1 pb-2">
+      <IntervalChoice />
       <div className="min-w-0 flex-1 divide-y divide-separator rounded-[14px] bg-fill-1">
         <Row i={i++} tick={st.tick} icon={Cpu} hue="red" label="CPU" detail={join(cpuDetail)} temp={st.cpuTemp !== null ? { c: st.cpuTemp, level: tempLevel("cpu", st.cpuTemp), from: st.cpuTempFrom } : null} noTemp={noCpuTemp} tone={tone} values={st.history.cpu} max={100} value={`${Math.round(s.cpu)} %`} level={ofShare(s.cpu)}>
           {cores > 0 && <CoreColumns cores={s.cores} tone={tone} />}
@@ -259,6 +262,23 @@ export function SystemView() {
 }
 
 export const join = (parts: (string | null | undefined)[]) => parts.filter(Boolean).join(" · ");
+
+/** How many seconds apart the tool reads (#103), in its header: fewer reads cost less, the line glides over the same minute. */
+function IntervalChoice() {
+  const interval = settings.use().system.interval;
+  return (
+    <HeaderActions>
+      <Segmented
+        id="system-interval"
+        label={t("Aktualisierungsintervall")}
+        size="sm"
+        value={String(interval)}
+        onChange={(v) => updateSettings((cur) => ({ system: { ...cur.system, interval: normalizeInterval(Number(v)) } }))}
+        options={INTERVALS.map((n) => ({ value: String(n), label: t("{n} s", { n }) }))}
+      />
+    </HeaderActions>
+  );
+}
 
 function Row(props: {
   i: number;
@@ -543,7 +563,10 @@ export function ProcessCard({ proc, cores, onClose }: { proc: ProcReading; cores
  * With `area` it fills its box in a w x h viewBox, with an area under each line and a scale that eases to a new `max`.
  */
 export function Trend({ values, second, max, color, secondColor = color, tick, w = 160, h = 22, area = false, className }: { values: number[]; second?: number[]; max: number; color: string; secondColor?: string; tick: number; w?: number; h?: number; area?: boolean; className?: string }) {
+  // Read every 2 or 3 seconds (the tab's interval), each read adds as many values: the line glides as many steps in as many seconds.
+  const lead = settings.use().system.interval;
   const step = w / (HISTORY - 2);
+  const glide = { ["--step" as string]: `${step * lead}px`, animationDuration: `${lead}s` };
   // In hundredths, not 1..2: springs.value rests within 0.5, which holds at the scale of the numbers it was made for.
   const scale = useMotionValue(100);
   const scaleY = useTransform(scale, (s) => s / 100);
@@ -562,10 +585,10 @@ export function Trend({ values, second, max, color, secondColor = color, tick, w
   }, [max, area]);
   const line = (vals: number[], opacity: number, key: string, stroke = color) => (
     <path
-      // New value → new animation (key); before that the line sits one step to the right.
+      // New value → new animation (key); before that the line sits `lead` steps to the right.
       key={`${key}${tick}`}
       className="trend-scroll"
-      d={trendLine(vals, max, w, h, HISTORY)}
+      d={trendLine(vals, max, w, h, HISTORY, lead)}
       fill="none"
       stroke={stroke}
       strokeOpacity={opacity}
@@ -573,11 +596,11 @@ export function Trend({ values, second, max, color, secondColor = color, tick, w
       strokeLinejoin="round"
       strokeLinecap="round"
       vectorEffect="non-scaling-stroke"
-      style={{ ["--step" as string]: `${step}px` }}
+      style={glide}
     />
   );
   const fill = (vals: number[], opacity: number, key: string, paint = color) => (
-    <path key={`${key}${tick}`} className="trend-scroll" d={trendArea(vals, max, w, h, HISTORY)} fill={paint} fillOpacity={opacity} style={{ ["--step" as string]: `${step}px` }} />
+    <path key={`${key}${tick}`} className="trend-scroll" d={trendArea(vals, max, w, h, HISTORY, lead)} fill={paint} fillOpacity={opacity} style={glide} />
   );
   const base = <line x1="0" x2={w} y1={h - 1} y2={h - 1} stroke="var(--color-separator)" strokeWidth="1" vectorEffect="non-scaling-stroke" />;
   if (area)
