@@ -98,8 +98,8 @@ export interface TaskbarSettings {
   wheelVolume: boolean;
   /** The battery's percentage after it, in Stato and the Battery widget's Classic version. */
   batteryPercent: boolean;
-  /** How Stato draws the network, the volume and the battery (STATUS_STYLES). */
-  statusStyle: StatusStyle;
+  /** How Stato draws the network, the volume and the battery, each in its own style (STATUS_STYLES). */
+  statusIcons: StatusIcons;
   /** A shape other than Docked keeps its room in the work area all the same, its gaps included (bar.rs `strip`, #108). */
   keepClear: boolean;
   /** A faint glow of colour along the search panel's edge (window/SearchGlow.tsx). */
@@ -185,7 +185,7 @@ export const TASKBAR_DEFAULTS: TaskbarSettings = {
   windowCount: false,
   wheelVolume: false,
   batteryPercent: true,
-  statusStyle: "apple",
+  statusIcons: { net: "apple", sound: "apple", battery: "apple" },
   keepClear: false,
   searchGlow: true,
   allScreens: true,
@@ -232,10 +232,19 @@ const ITEMS: string[] = [...FIXED_ITEMS, "crest", "tray", "status", ...PART_IDS,
  *  the Battery widget's Cells version. */
 export const STATUS_STYLES = ["apple", "windows", "icons", "cells"] as const;
 export type StatusStyle = (typeof STATUS_STYLES)[number];
+/** Stato's three glyphs, each in a style of its own. */
+export type StatusIcons = Record<"net" | "sound" | "battery", StatusStyle>;
+const styleOf = (v: unknown): StatusStyle | null => (STATUS_STYLES.includes(v as StatusStyle) ? (v as StatusStyle) : null);
+/** Each glyph's saved style, else the one style saved before there were three (`legacy`), else iPhone and Mac. */
+function statusIcons(v: unknown, legacy: unknown): StatusIcons {
+  const o = (isObj(v) ? v : {}) as Record<string, unknown>, base = styleOf(legacy) ?? "apple";
+  return { net: styleOf(o.net) ?? base, sound: styleOf(o.sound) ?? base, battery: styleOf(o.battery) ?? base };
+}
 
 /** The versions a widget offers on the bar, today's first; the id stays bare in the zones, so the fit, the sources and `barParts` do not change. */
 export type WidgetVariants = {
   weather: "temp" | "icon" | "condition" | "hours" | "details" | "forecast" | "sun";
+  github: "today" | "overview";
   clock: "digital" | "analog" | "zones" | "flip" | "segment" | "weather";
   readings: "dials" | "bars" | "line" | "net";
   timer: "countdown" | "ring";
@@ -255,9 +264,12 @@ export type WidgetVariants = {
   timeline: "fullday" | "ahead";
   wallpaper: "thumb" | "keys";
   crypto: "coin" | "stock" | "portfolio";
+  revenue: "today" | "month" | "mrr";
+  cloudflare: "visits" | "traffic" | "workers";
 };
 export const WIDGET_VARIANTS: { [K in keyof WidgetVariants]: readonly WidgetVariants[K][] } = {
   weather: ["temp", "icon", "condition", "hours", "details", "forecast", "sun"],
+  github: ["today", "overview"],
   clock: ["digital", "analog", "zones", "flip", "segment", "weather"],
   readings: ["dials", "bars", "line", "net"],
   timer: ["countdown", "ring"],
@@ -277,6 +289,8 @@ export const WIDGET_VARIANTS: { [K in keyof WidgetVariants]: readonly WidgetVari
   timeline: ["fullday", "ahead"],
   wallpaper: ["thumb", "keys"],
   crypto: ["coin", "stock", "portfolio"],
+  revenue: ["today", "month", "mrr"],
+  cloudflare: ["visits", "traffic", "workers"],
 };
 
 export const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -333,7 +347,7 @@ export function normalizeTaskbar(v: unknown): TaskbarSettings {
     windowCount: s.windowCount === true,
     wheelVolume: s.wheelVolume === true,
     batteryPercent: s.batteryPercent !== false,
-    statusStyle: STATUS_STYLES.includes(s.statusStyle as StatusStyle) ? (s.statusStyle as StatusStyle) : d.statusStyle,
+    statusIcons: statusIcons(s.statusIcons, s.statusStyle),
     keepClear: s.keepClear === true,
     searchGlow: s.searchGlow !== false,
     allScreens: s.allScreens !== false,

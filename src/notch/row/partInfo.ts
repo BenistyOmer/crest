@@ -1,5 +1,5 @@
 import {
-  AppWindow, ArrowsLeftRight, BatteryFull, Bluetooth, CalendarBlank, ChartDonut, ChartLineUp, ChatCircle, CheckCircle, Clock, ClockClockwise, CloudSun, Coffee, Cpu, DownloadSimple, Gauge,
+  AppWindow, ArrowsLeftRight, BatteryFull, Bluetooth, CalendarBlank, ChartDonut, ChartLineUp, ChatCircle, CheckCircle, Clock, ClockClockwise, CloudSun, Coffee, Cloud, Cpu, CurrencyDollar, DownloadSimple, Gauge,
   GlobeHemisphereWest, HardDrives, GithubLogo, Hourglass, ImageSquare, Microphone, MusicNote, NotePencil, NumberSquareOne, SunHorizon, TerminalWindow, Thermometer, Timer, Waveform,
   type Icon,
 } from "../../ui/iconset";
@@ -41,4 +41,6 @@ export const partInfo: Record<PartId, { label: string; icon: Icon; hue: Hue }> =
   screentime: { label: "Bildschirmzeit", icon: Hourglass, hue: "purple" },
   timeline: { label: "Tagesverlauf", icon: SunHorizon, hue: "amber" },
   wallpaper: { label: "Hintergrundbild", icon: ImageSquare, hue: "sky" },
+  revenue: { label: "Umsatz", icon: CurrencyDollar, hue: "green" },
+  cloudflare: { label: "Cloudflare", icon: Cloud, hue: "orange" },
 };

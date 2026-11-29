@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { Calculator, Check, Clock, File, Folder, FolderOpen, GearSix, Globe, SlidersHorizontal, Sparkle, type Icon } from "../../../ui/iconset";
-import { TextField } from "../../../ui/controls";
-import { english, locale, t } from "../../../i18n";
+import { Calculator, Check, Clock, File, Folder, FolderOpen, GearSix, Globe, SlidersHorizontal, Sparkle, X, type Icon } from "../../../ui/iconset";
+import { Button, TextField } from "../../../ui/controls";
+import { english, locale, namesInEveryLanguage, t } from "../../../i18n";
 import { fileSearch, launcher, type FoundFile } from "../../../platform/services";
 import { fetchRates } from "../../../platform/portfolio";
 import { noWinApis } from "../../../platform/native";
@@ -22,8 +22,10 @@ import { appHits, toolHits, toolLabel, widgetHits } from "../search/catalog";
 import { fileHits, latestSearch } from "../search/files";
 import { askIntent, askReadyNow } from "../search/askIntent";
 import { AI_SETTINGS, aiSetupHit, arrange, keepSelected, settingsSearchHit, understandHit, webOrPathHit, type Hit, type HitIcon, type SearchAction } from "../search/model";
+import { RECENT_KEY, readRecent, remember, type Recent } from "../search/recent";
 import { runAction, type RunOutcome } from "../search/run";
-import { settingHits } from "../search/settingsTable";
+import { SearchGlow } from "./SearchGlow";
+import { COLOUR_KEYS, SETTINGS, settingHits } from "../search/settingsTable";
 import { barWindows } from "../store";
 import { toolInfo } from "../toolInfo";
 import { label } from "../../window/hotkeys";
@@ -48,10 +50,19 @@ const ROW_THUMB = 64;
 const PREVIEW = 320;
 const thumbKey = (path: string, size: number) => `${size}:${path}`;
 
+/** What was run lately, from the bar window's storage; none when it cannot be read (a private profile, cleared data). */
+function loadRecent(): Recent[] {
+  try {
+    return readRecent(localStorage.getItem(RECENT_KEY));
+  } catch {
+    return [];
+  }
+}
+
 /**
- * The search box's panel: the rows for the text over the field, the best first (search/model.ts arrange), Enter or a click runs
+ * The search box's panel: the rows for the text over the field, the best first (search/model.ts arrange), Enter, Run or a click runs
  * the selected one (search/run.ts), Ctrl+Enter its second action. Fixed in size, so it never jumps while the text changes; with no
- * text, examples to try. What a setting changed shows under the field, with Rückgängig.
+ * text, what was run lately and examples to try, as lumabar's. What a setting changed shows under the field, with Rückgängig.
  */
 export function SearchPanel() {
   const s = settings.use();
@@ -65,6 +76,9 @@ export function SearchPanel() {
   const [outcome, setOutcome] = useState<RunOutcome | null>(null);
   const [askOn, setAskOn] = useState(false);
   const [thinking, setThinking] = useState(false);
+  const [recent, setRecent] = useState(loadRecent);
+  // The names the search reads in every one of Crest's languages; English alone until they are in.
+  const [everyLanguage, setEveryLanguage] = useState<Map<string, string[]> | null>(null);
   const asking = useRef<AbortController | null>(null);
   const list = useRef<HTMLDivElement>(null);
 
@@ -111,10 +125,25 @@ export function SearchPanel() {
     searchFiles(query);
   }, [query, searchFiles]);
 
+  // Once a panel: the names of the settings, their options, the colours, the tools and the widgets, in every language.
+  useEffect(() => {
+    let live = true;
+    const keys = [
+      ...SETTINGS.flatMap((x) => [...x.names, ...(x.kind === "choice" ? x.options.map((o) => o.label) : [])]),
+      ...COLOUR_KEYS,
+      ...s.tools.flatMap((x) => toolLabel(x.id, toolInfo) ?? []),
+      ...PART_IDS.map((id) => partInfo[id].label),
+    ];
+    void namesInEveryLanguage(keys).then((m) => live && setEveryLanguage(m));
+    return () => {
+      live = false;
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const zones = useMemo(() => allZones(), []);
   const hits = useMemo(() => {
     if (!query.trim()) return [];
-    const names = { tr: t, en: (key: string) => english(t(key)) };
+    const names = { tr: t, others: (key: string) => everyLanguage?.get(key) ?? [english(t(key))] };
     const running = (id: string) => barWindows.get().groups.some((g) => g.windows.length > 0 && g.pins.some((p) => p.id === id));
     const money = rates ? (amount: number, from: string, to: string) => convertMoney(amount, from, to, rates) : undefined;
     const tools = s.tools.filter((x) => x.enabled).flatMap((x) => {
@@ -136,7 +165,7 @@ export function SearchPanel() {
         webOrPathHit(query, t),
       ].filter((h): h is Hit => h !== null),
     );
-  }, [query, apps, rates, s, engine, zones, files, askOn]);
+  }, [query, apps, rates, s, engine, zones, files, askOn, everyLanguage]);
 
   // A new list starts on its best row, unless a row was picked with the arrows or the pointer and is still there (files arrive
   // late: Enter must run what was picked). The selected row stays in view.
@@ -184,6 +213,7 @@ export function SearchPanel() {
   const run = async (i: number, alt = false) => {
     const action = alt ? hits[i]?.alt : hits[i]?.action;
     if (!action) return;
+    keepRecent({ text: query, ai: action.do === "understand" });
     if (action.do === "understand") return understand(action);
     show(await runAction(action, engine));
   };
@@ -200,6 +230,15 @@ export function SearchPanel() {
     if ("error" in answer) return setOutcome({ error: answer.error });
     if (!answer.action) return setOutcome({ error: t("Das habe ich nicht verstanden") });
     show(await runAction(answer.action, engine));
+  };
+  const keepRecent = (r: Recent) => {
+    const next = remember(recent, r);
+    setRecent(next);
+    try {
+      localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+    } catch {
+      // Not saved: the list still shows until the panel closes.
+    }
   };
   const undo = async () => {
     if (!outcome?.undo) return;
@@ -225,7 +264,16 @@ export function SearchPanel() {
 
   const tries = ["12*8.5", "100 usd to eur", "time in tokyo", t("Wetter"), `${t("Lautstärke")} 30`, `${t("Höhe")} 44`];
   return (
-    <div className="flex h-full flex-col gap-2 p-3" onKeyDownCapture={onKey}>
+    <div className="relative flex h-full flex-col gap-2 p-3" onKeyDownCapture={onKey}>
+      <button
+        type="button"
+        aria-label={t("Schließen")}
+        className="pressable absolute top-2.5 right-2.5 z-10 flex h-7 w-7 items-center justify-center rounded-full text-label-3 hover:bg-fill-2 hover:text-label"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={closePanel}
+      >
+        <X size={14} weight="bold" />
+      </button>
       <div ref={list} id="bar-search-results" role="listbox" aria-label={t("Suchergebnisse")} className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
         {query.trim() ? (
           <>
@@ -248,6 +296,30 @@ export function SearchPanel() {
           </>
         ) : (
           <div className="flex flex-col gap-2 p-1">
+            {recent.length > 0 && (
+              <>
+                <p className="pe-8 text-caption text-label-3">{t("Zuletzt gefragt")}</p>
+                <div className="-mx-1 mb-1 flex flex-col">
+                  {recent.map((r) => (
+                    <button
+                      key={r.text}
+                      type="button"
+                      className="pressable flex items-center gap-2.5 rounded-[8px] px-2 py-1.5 text-left hover:bg-fill-2"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => setQuery(r.text)}
+                    >
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-fill-2 text-label-2">
+                        <Clock size={14} weight="bold" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-footnote text-label">{r.text}</span>
+                        {r.ai && <span className="block truncate text-caption text-label-3">{t("Mit KI")}</span>}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
             {!askOn && (
               // Capisci needs a provider set up in Ask: this takes to its page, where the API key goes.
               <button
@@ -275,9 +347,12 @@ export function SearchPanel() {
           </div>
         )}
       </div>
-      <div className="flex items-center gap-2">
-        <Sparkle size={14} weight="fill" className="shrink-0 text-accent material:text-primary" />
-        <TextField
+      <div className="relative flex flex-col gap-2 overflow-clip rounded-[14px] bg-fill-2 p-2.5">
+        {/* Under the field and the footer, which come after it and so draw above it. */}
+        {s.taskbar.searchGlow && <SearchGlow />}
+        <div className="relative flex items-center gap-2">
+          <Sparkle size={14} weight="fill" className="shrink-0 text-accent material:text-primary" />
+          <TextField
           value={query}
           onChange={(v) => {
             setQuery(v);
@@ -287,12 +362,22 @@ export function SearchPanel() {
             asking.current?.abort();
             setThinking(false);
           }}
-          placeholder={t("App, Datei, Widget, Rechnung oder Einstellung suchen")}
+          placeholder={t("Apps, Dateien, Widgets, Rechnungen, oder sag Crest, was es tun soll")}
           width="flex-1"
           autoFocus
           invalid={!!outcome?.error}
           list={{ id: "bar-search-results", active: sel >= 0 ? `bar-search-row-${sel}` : undefined }}
         />
+        </div>
+        <div className="relative flex items-center gap-2 ps-[22px]">
+          <span className="min-w-0 flex-1 truncate text-caption text-label-3">{t("In jeder Sprache schreiben")}</span>
+          {/* The field keeps the keyboard when Run is clicked. */}
+          <span onMouseDown={(e) => e.preventDefault()}>
+            <Button primary disabled={sel < 0} onClick={() => void run(sel)}>
+              {t("Ausführen")}
+            </Button>
+          </span>
+        </div>
       </div>
       <p role="status" className={`flex h-4 min-w-0 items-center gap-1.5 text-caption ${outcome?.error ? "text-red" : "text-label-3"}`}>
         {outcome?.done && <Check size={12} weight="bold" className="shrink-0" />}

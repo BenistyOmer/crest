@@ -620,3 +620,7 @@ test("the source holds no eval or Function", async () => {
     assert.ok(!/\beval\s*\(|\bnew\s+Function\b|\bFunction\s*\(/.test(src), `${f} calls eval or Function`);
   }
 });
+
+test("a conversion reads the word for 'in' of Crest's other languages written in Latin letters", () => {
+  for (const word of ["en", "em", "para", "nach", "vers"]) assert.deepEqual(sheet(`5 km ${word} m`), ["5,000 m"], word);
+});

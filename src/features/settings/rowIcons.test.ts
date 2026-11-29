@@ -38,6 +38,7 @@ const FILES = [
   "features/meeting/HideFromSharingRow.tsx",
   "features/leetcode/LeetcodeSettings.tsx",
   "features/github/GithubSettings.tsx",
+  "features/cloudflare/CloudflareSettings.tsx",
   "features/taskbar/TaskbarSettings.tsx",
   "features/taskbar/WidgetsPage.tsx",
 ];

@@ -37,6 +37,8 @@ mod file_search;
 mod fps;
 mod github;
 mod leetcode;
+mod stripe;
+mod cloudflare;
 mod hit_test;
 mod idle;
 #[cfg(windows)]
@@ -208,6 +210,7 @@ const TASKBAR_ALLOWED: &[&str] = &[
     "taskbar_slid", "glass_live_supported", "glass_live_exclude", "glass_live_start", "glass_live_stop", "status_seed",
     "taskbar_panel", "taskbar_ask", "taskbar_hello", "taskbar_calendar", "translate_status", "taskbar_shell", "taskbar_settings",
     "calendar_open_link", "github_open_profile", "leetcode_open_profile", "discord_action", "usage_tokens",
+    "stripe_open_dashboard", "cloudflare_open_dashboard",
     "notices_open_app", "notices_copy_code", "notices_icon",
     "power_plans", "power_plan_set", "system_icon", "system_ipconfig", "system_battery_report", "reveal_file", "ports_list", "ports_open", "ports_end",
     "convert_probe", "file_preview", "open_path", "copy_files", "shelf_drag_out", "clipboard_paste_files", "shelf_clipboard_text",
@@ -394,6 +397,11 @@ pub fn run() {
         .manage(usage::UsageState::default())
         .manage(display::DisplayState::default())
         .manage(github::GithubState::default())
+        .manage(github::OverviewState::default())
+        .manage(stripe::SalesState::default())
+        .manage(stripe::PlansState::default())
+        .manage(cloudflare::ZoneStatsState::default())
+        .manage(cloudflare::WorkerStatsState::default())
         .manage(leetcode::LeetcodeState::default())
         .manage(calendar::CalendarState::default())
         .manage(plugins::PluginsState::default())
@@ -821,7 +829,15 @@ pub fn run() {
             #[cfg(windows)]
             taskbar::screens::taskbar_spread,
             github::github_contributions,
+            github::github_overview,
             github::github_open_profile,
+            stripe::stripe_sales,
+            stripe::stripe_plans,
+            stripe::stripe_open_dashboard,
+            cloudflare::cloudflare_zones,
+            cloudflare::cloudflare_zone_stats,
+            cloudflare::cloudflare_workers,
+            cloudflare::cloudflare_open_dashboard,
             leetcode::leetcode_stats,
             leetcode::leetcode_open_profile,
             calendar::calendar_fetch,
@@ -1468,7 +1484,10 @@ mod tests {
         assert!(ok("taskbar", "calendar_open_link") && ok("taskbar", "github_open_profile") && ok("taskbar", "leetcode_open_profile"));
         assert!(ok("taskbar", "discord_action") && ok("taskbar", "usage_tokens"));
         // What those tools show is fetched by the notch alone; the bar's Refresh and Retry ask it (taskbar_ask).
-        assert!(!ok("taskbar", "usage_fetch") && !ok("taskbar", "github_contributions") && !ok("taskbar", "leetcode_stats"));
+        assert!(!ok("taskbar", "usage_fetch") && !ok("taskbar", "github_contributions") && !ok("taskbar", "github_overview") && !ok("taskbar", "leetcode_stats"));
+        // The Revenue and Cloudflare widgets: the bar opens their dashboards, the notch alone reads the accounts.
+        assert!(ok("taskbar", "stripe_open_dashboard") && ok("taskbar", "cloudflare_open_dashboard"));
+        assert!(["stripe_sales", "stripe_plans", "cloudflare_zones", "cloudflare_zone_stats", "cloudflare_workers"].iter().all(|c| !ok("taskbar", c) && !ok("taskbar-1", c) && ok("notch", c)));
         assert!(!ok("taskbar", "calendar_fetch") && !ok("taskbar", "discord_state"));
         // Usage's renew runs in the notch's terminal: the bar never starts or types into a shell.
         assert!(!ok("taskbar", "terminal_info") && !ok("taskbar", "terminal_start") && !ok("taskbar", "terminal_write") && !ok("taskbar", "terminal_kill"));

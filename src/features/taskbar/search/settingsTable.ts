@@ -13,10 +13,10 @@ export type SettingSpec = { id: SettingId; names: readonly string[]; section: st
 );
 type NumberSpec = SettingSpec & { kind: "number" };
 
-/** How the names are read: t() and English (english(t(key)) in the panel), and the themes a theme's name picks from. */
+/** How the names are read: t() and Crest's other languages (searchNames in the panel), and the themes a theme's name picks from. */
 export interface NamesContext {
   tr: Tr;
-  en: (key: string) => string;
+  others: (key: string) => readonly string[];
   themes: readonly { id: string; name: string }[];
 }
 
@@ -73,9 +73,9 @@ function parse(query: string): { words: string[]; value: number | null } {
   return { words, value };
 }
 
-const both = (key: string, ctx: NamesContext) => fold(`${ctx.tr(key)} ${ctx.en(key)}`);
+const both = (key: string, ctx: NamesContext) => fold([ctx.tr(key), ...ctx.others(key)].join(" "));
 
-/** Whether a word of the text is a colour's name, in the interface's language or English, or the text is a #rrggbb code. */
+/** Whether a word of the text is a colour's name, in any of Crest's languages, or the text is a #rrggbb code. */
 export function isColourQuery(query: string, ctx: NamesContext): boolean {
   if (/^#[0-9a-f]{6}$/i.test(query.trim())) return true;
   const names = new Set(COLOUR_KEYS.flatMap((k) => both(k, ctx).split(" ")));
@@ -84,8 +84,8 @@ export function isColourQuery(query: string, ctx: NamesContext): boolean {
     .some((w) => w.length > 2 && names.has(w));
 }
 
-/** A name's folded words, in the interface's language and in English. */
-const nameWords = (key: string, ctx: NamesContext): string[][] => [ctx.tr(key), ctx.en(key)].map((s) => fold(s).split(/\s+/).filter(Boolean));
+/** A name's folded words, in the interface's language and in each of the others. */
+const nameWords = (key: string, ctx: NamesContext): string[][] => [ctx.tr(key), ...ctx.others(key)].map((s) => fold(s).split(/\s+/).filter(Boolean));
 const startsOne = (words: string[], w: string) => words.some((n) => n.startsWith(w));
 
 /**

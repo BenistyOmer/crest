@@ -1,22 +1,25 @@
-// The search panel's glow (SearchGlow.tsx): what is pure about it, so it runs under the tests.
+// The search box's pixels (SearchGlow.tsx): what is pure about them, so it runs under the tests.
 
-/** Google's colours with a purple, as the glow its assistant draws round a phone's screen: a turn of the wheel that closes on itself. */
-export const GLOW_COLOURS = "conic-gradient(#4285f4, #9b72cb, #ea4335, #fbbc04, #34a853, #4285f4)";
+/** Crest's own colours, the mark's (assets/logo/crest-mark.svg), across the box. */
+export const GLOW_COLOURS = "linear-gradient(to right, #ffc75f, #ff9a4d, #ff6b6b, #e0559e, #7b61ff)";
 
-/** How far the glow reaches in from the edge, CSS px at 100 %: about a tenth of the panel's width, soft as that glow. */
-export const GLOW_BAND = 40;
+/** One pixel, CSS px at 100 %: a square of 3 and the gap of 1 after it. */
+export const GLOW_PIXEL = 4;
 
-/** How strong it shows at the edge: a hint of colour, under the search's own. */
-export const GLOW_OPACITY = 0.3;
+/** How strong the pixels show at their brightest: a hint of colour under the text. */
+export const GLOW_OPACITY = 0.4;
+
+/** The pixels show from the bottom of the box and are gone before its top, so the text over them stays clear. */
+export const RISE_FADE = "linear-gradient(to top, #000, transparent 85%)";
 
 /**
- * The mask that keeps the glow to a band along the edge: a fade in from each side, brightest on the edge and nothing at the band's
- * inner edge, so the sides add up in the corners without a seam and the shape's own rounding cuts them. Gradients only, no blur, and
- * drawn once: what turns under it is a transform.
+ * The waves of light that rise through the pixels: bright in the middle of each half of the rising layer, dark at its ends. The layer is
+ * twice the box's height and moves up by half (glow.css), so the waves loop without a seam; only a transform runs.
  */
-export function edgeMask(band = GLOW_BAND): string {
-  // An ease-out: alpha by how far in from the edge, as a share of the band.
-  const stops: [number, number][] = [[0, 1], [0.25, 0.6], [0.5, 0.28], [0.75, 0.08], [1, 0]];
-  const fade = stops.map(([d, a]) => `rgb(0 0 0 / ${a}) ${d * band}px`).join(", ");
-  return ["to bottom", "to top", "to right", "to left"].map((side) => `linear-gradient(${side}, ${fade})`).join(", ");
+export const riseWaves = (): string => "repeating-linear-gradient(to top, transparent 0%, #000 25%, transparent 50%)";
+
+/** The pixels themselves: squares on GLOW_PIXEL's grid with a gap between, the two directions intersected (mask-composite). */
+export function pixelGrid(): string {
+  const solid = GLOW_PIXEL - 1;
+  return ["to right", "to bottom"].map((dir) => `repeating-linear-gradient(${dir}, #000 0 ${solid}px, transparent ${solid}px ${GLOW_PIXEL}px)`).join(", ");
 }

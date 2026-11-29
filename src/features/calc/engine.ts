@@ -64,7 +64,9 @@ interface Tok {
   d?: [number, number, number];
 }
 
-const CONVERT = new Set(["in", "to", "as", "into"]);
+// "in" and "to", and the same word in Crest's other languages written in Latin letters (not "a", a variable's name): Spanish and French
+// "en", French "vers", Portuguese "em" and "para", German "nach". None is a unit's name (units.ts).
+const CONVERT = new Set(["in", "to", "as", "into", "en", "vers", "em", "para", "nach"]);
 const WORD_OPS: Record<string, string> = { plus: "+", minus: "-", times: "*", mod: "mod" };
 const SIGNS: Record<string, string> = { "×": "*", "÷": "/", "−": "-" };
 const FUNCS: Record<string, [number, number]> = {

@@ -28,9 +28,10 @@ export interface Named<Id extends string = string> {
   label: string;
 }
 
+/** A name as the interface shows it (`tr`) and in Crest's other languages (`others`), so a name typed in any of them is found. */
 interface Names {
   tr: Tr;
-  en: (key: string) => string;
+  others: (key: string) => readonly string[];
 }
 
 /** The apps for the text, best first (searchApps, initials too); "Wechseln zu" on one already open, where Enter brings it forward. */
@@ -46,12 +47,12 @@ export function appHits(apps: LauncherApp[], query: string, running: (id: string
   }));
 }
 
-/** The entries whose name, in the interface's language or English, holds every word; names starting with the first word first. */
-function byName<T extends Named>(query: string, list: readonly T[], { tr, en }: Names): T[] {
+/** The entries whose name, in any of Crest's languages, holds every word; names starting with the first word first. */
+function byName<T extends Named>(query: string, list: readonly T[], { tr, others }: Names): T[] {
   const words = fold(query).split(/\s+/).filter(Boolean);
   if (!words.length) return [];
   const named = list
-    .map((item) => ({ item, name: fold(`${tr(item.label)} ${en(item.label)}`) }))
+    .map((item) => ({ item, name: fold([tr(item.label), ...others(item.label)].join(" ")) }))
     .filter(({ name }) => words.every((w) => name.includes(w)));
   // Array.prototype.sort is stable: equal ranks keep the list's order.
   return named.sort((a, b) => Number(!a.name.startsWith(words[0])) - Number(!b.name.startsWith(words[0]))).map(({ item }) => item);

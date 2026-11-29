@@ -14,13 +14,19 @@ test("rows come in group order whatever order they arrive in, each group cut to 
   assert.equal(GROUP_LIMIT.answer, 1);
 });
 
-test("the first row starts selected unless it is Capisci, which waits to be chosen", () => {
-  assert.equal(firstSelected([hit("understand", "u"), hit("web", "w")]), 1);
-  // Without results Enter does what the box did before: open the path or search the web, not the Settings.
+test("Enter runs the best row on this PC; with nothing here it goes to the AI when it is on, else opens the path or searches the web", () => {
+  const ai = understandHit("make it pink", tr), setup = aiSetupHit("make it pink", tr);
+  // Nothing on the PC: the AI first, the web after it.
+  assert.equal(firstSelected([ai, hit("settings", "s"), hit("web", "w")]), 0);
+  assert.equal(firstSelected([ai]), 0);
+  // Something on the PC wins over the AI.
+  assert.equal(firstSelected([hit("app", "p"), ai, hit("web", "w")]), 0);
+  assert.equal(firstSelected([{ ...hit("setting", "g"), weak: true }, ai, hit("web", "w")]), 1);
+  // Without the AI set up, Enter does what the box did before: open the path or search the web, not the Settings.
+  assert.equal(firstSelected([setup, hit("web", "w")]), 1);
   assert.equal(firstSelected([hit("settings", "s"), hit("web", "w")]), 1);
-  assert.equal(firstSelected([hit("understand", "u"), hit("settings", "s"), hit("web", "w")]), 2);
-  assert.equal(firstSelected([hit("app", "p"), hit("web", "w")]), 0);
-  assert.equal(firstSelected([hit("understand", "u")]), -1);
+  assert.equal(firstSelected([setup, hit("settings", "s"), hit("web", "w")]), 2);
+  assert.equal(firstSelected([setup]), -1);
   assert.equal(firstSelected([]), -1);
 });
 

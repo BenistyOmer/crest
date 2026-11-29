@@ -9,6 +9,8 @@ import { hotkeysResting, shortcutResult } from "../launcher/store";
 import { leetcode } from "../leetcode/store";
 import type { ScriptPart } from "../notices/scriptParts";
 import type { Market } from "./markets";
+import type { Revenue } from "../revenue/revenue";
+import type { CloudflareNow } from "../cloudflare/cloudflare";
 import { history } from "../notices/store";
 import { awake } from "../overview/store";
 import { privacy, snoozed } from "../privacy/store";
@@ -39,6 +41,8 @@ export interface BarFeed {
   /** CPU % over the last 30 s, one a second, sent only while the hardware's version is "line"; null for a gap, since the feed crosses the windows as JSON and NaN arrives as null. */
   spark: (number | null)[];
   github: { count: number; level: number } | null;
+  /** The GitHub widget's Overview: stars, open PRs and open issues of the repo picked or all the user's own (github/overview.ts). */
+  githubOverview: { stars: number; prs: number; issues: number } | null;
   leetcode: { count: number; level: number } | null;
   next: { text: string; color: string } | null;
   downloads: DownloadProgress[];
@@ -58,6 +62,10 @@ export interface BarFeed {
   currency: { from: string; to: string; rate: number } | null;
   /** The crypto widget's coin, stock or portfolio as its version reads it (marketSources.tsx); see Market. */
   crypto: Market | null;
+  /** The Revenue widget's version as read from Stripe and added up by the PC's day and month (serviceSources.tsx). */
+  revenue: Revenue | null;
+  /** The Cloudflare widget's version for the zone picked, today (serviceSources.tsx). */
+  cloudflare: CloudflareNow | null;
   /** Today's Screen Time: the total and the first three apps in seconds, and the seconds per hour, 24 of them; null while it does not record. */
   screenTime: { total: number; apps: { key: string; name: string; path: string | null; secs: number }[]; hours: number[] } | null;
   /** The Day timeline's timed events from midnight to tomorrow noon, without titles, and Screen Time per hour while it records. */
@@ -79,6 +87,7 @@ export const EMPTY_FEED: BarFeed = {
   readings: [],
   spark: [],
   github: null,
+  githubOverview: null,
   leetcode: null,
   next: null,
   downloads: [],
@@ -91,6 +100,8 @@ export const EMPTY_FEED: BarFeed = {
   weatherDays: null,
   currency: null,
   crypto: null,
+  revenue: null,
+  cloudflare: null,
   screenTime: null,
   timeline: { events: [], hours: null },
   unread: null,

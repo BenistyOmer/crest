@@ -19,7 +19,8 @@ export interface AnswerContext {
 // Calc answers only text that asks for working out, a digit with an operator or a conversion word: "12", "100 usd" or "pi" alone
 // are only typed, and a row repeating them would push the apps down.
 const DIGIT = /\d/;
-const WORK = /[+\-*/^%×÷()]|\b(in|to|as|into)\b/i;
+// The conversion words Calc reads (engine.ts CONVERT), in Crest's languages written in Latin letters.
+const WORK = /[+\-*/^%×÷()]|\b(in|to|as|into|en|vers|em|para|nach)\b/i;
 /** A date as file names carry it ("2026-11-26"): the dashes are no sum, and Enter belongs to the file. */
 const DATE = /^\d{4}-\d{1,2}-\d{1,2}\b/;
 

@@ -174,7 +174,7 @@ test("the bar's clock has its own date and seconds", () => {
 });
 
 test("each widget with versions starts on today's look", () => {
-  assert.deepEqual(Object.fromEntries(Object.entries(WIDGET_VARIANTS).map(([id, v]) => [id, v[0]])), { weather: "temp", clock: "digital", readings: "dials", timer: "countdown", disk: "system", title: "text", processes: "cpu", battery: "ring", mic: "mic", progress: "day", date: "fulldate", world: "world", temps: "history", bluetooth: "lowest", keepawake: "icon", unread: "badge", screentime: "total", timeline: "fullday", wallpaper: "thumb", crypto: "coin" });
+  assert.deepEqual(Object.fromEntries(Object.entries(WIDGET_VARIANTS).map(([id, v]) => [id, v[0]])), { weather: "temp", github: "today", clock: "digital", readings: "dials", timer: "countdown", disk: "system", title: "text", processes: "cpu", battery: "ring", mic: "mic", progress: "day", date: "fulldate", world: "world", temps: "history", bluetooth: "lowest", keepawake: "icon", unread: "badge", screentime: "total", timeline: "fullday", wallpaper: "thumb", crypto: "coin", revenue: "today", cloudflare: "visits" });
   assert.deepEqual(TASKBAR_DEFAULTS.variants, {});
 });
 
@@ -555,12 +555,15 @@ test("with the Battery widget on the bar, Stato and the Hardware widget leave th
   assert.equal(batteryOnBar({ left: ["battery"], center: ["start", "apps"], right: ["status"] }), true);
 });
 
-test("Stato's icon style is iPhone/Mac unless a known one was saved", () => {
-  assert.equal(TASKBAR_DEFAULTS.statusStyle, "apple");
-  assert.equal(normalizeTaskbar({ statusStyle: "cells" }).statusStyle, "cells");
-  assert.equal(normalizeTaskbar({ statusStyle: "windows" }).statusStyle, "windows");
-  assert.equal(normalizeTaskbar({ statusStyle: "icons" }).statusStyle, "icons");
-  assert.equal(normalizeTaskbar({ statusStyle: "neon" }).statusStyle, "apple");
+test("each of Stato's icons has its own style, iPhone/Mac unless a known one was saved, and today's single style carries over", () => {
+  const apple = { net: "apple", sound: "apple", battery: "apple" };
+  assert.deepEqual(TASKBAR_DEFAULTS.statusIcons, apple);
+  assert.deepEqual(normalizeTaskbar({ statusIcons: { net: "apple", sound: "windows", battery: "cells" } }).statusIcons, { net: "apple", sound: "windows", battery: "cells" });
+  assert.deepEqual(normalizeTaskbar({ statusIcons: { net: "neon", battery: "icons" } }).statusIcons, { net: "apple", sound: "apple", battery: "icons" });
+  // The one style saved before the three: each icon starts from it.
+  assert.deepEqual(normalizeTaskbar({ statusStyle: "cells" }).statusIcons, { net: "cells", sound: "cells", battery: "cells" });
+  assert.deepEqual(normalizeTaskbar({ statusStyle: "cells", statusIcons: { net: "apple" } }).statusIcons, { net: "apple", sound: "cells", battery: "cells" });
+  assert.deepEqual(normalizeTaskbar({ statusIcons: "x" }).statusIcons, apple);
 });
 
 test("the battery shows only in its widget while that widget is on a bar that shows, the closed notch's readings included", () => {

@@ -2,6 +2,8 @@ import { askNotch } from "../lib/tauriTransport";
 import { isNotchWindow, isTaskbarWindow } from "../lib/windowKind";
 import { invoke } from "@tauri-apps/api/core";
 import type { WheelState } from "../features/pomelo/model";
+import type { GithubOverview } from "../features/github/overview";
+import type { PlanItem, Sale } from "../features/revenue/revenue";
 import { Channel } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
@@ -37,7 +39,7 @@ import { demoFiles, demoPaste } from "./drop";
 
 // ---------- Secrets (Credential Manager) ----------
 
-export type SecretName = "t212.key" | "t212.secret" | "ai.anthropic" | "ai.openai" | "ai.openrouter" | "ai.custom" | "discord.secret" | "usage.deepseek" | "usage.zai" | "usage.claude-web" | "github.token" | PortfolioSecret | CalendarSecret;
+export type SecretName = "t212.key" | "t212.secret" | "ai.anthropic" | "ai.openai" | "ai.openrouter" | "ai.custom" | "discord.secret" | "usage.deepseek" | "usage.zai" | "usage.claude-web" | "github.token" | "stripe.key" | "cloudflare.token" | PortfolioSecret | CalendarSecret;
 
 /** A calendar source's ICS link or CalDAV app password (src-tauri/src/calendar.rs). */
 export type CalendarSecret = `calendar.${string}`;
@@ -1769,6 +1771,56 @@ export function fetchGithub(user: string, force: boolean): Promise<GithubContrib
     return { date: localDate(d), count, level: count === 0 ? 0 : Math.min(4, Math.ceil(count / 3)) };
   });
   return new Promise((r) => setTimeout(() => r({ user, total: days.reduce((s, d) => s + d.count, 0), days, source: "page", fetchedAt: Date.now() }), 300));
+}
+/** The GitHub widget's Overview (github.rs `github_overview`): `repo` as `owner/name`, or empty for all of `user`'s own. Same errors. */
+export function fetchGithubOverview(user: string, repo: string, force: boolean): Promise<GithubOverview> {
+  if (isNative) return invoke<GithubOverview>("github_overview", { user, repo, force });
+  if (!repo.trim() && !user.trim()) return Promise.reject("no-user");
+  return new Promise((r) => setTimeout(() => r({ stars: 1240, prs: 3, issues: 18, fetchedAt: Date.now() }), 300));
+}
+// ---------- Revenue and Cloudflare (src-tauri/src/stripe.rs, cloudflare.rs) ----------
+
+/** Errors from Rust for both: no-key, not-found, token-rejected, rate-limited, offline, parse, failed. `force` skips the 5 minute cache. */
+export function fetchStripeSales(since: number, force: boolean): Promise<{ sales: Sale[]; fetchedAt: number }> {
+  if (isNative) return invoke("stripe_sales", { since, force });
+  const now = Date.now() / 1000;
+  // A sale every few hours since `since`, a little more each day.
+  const sales = Array.from({ length: Math.floor((now - since) / 10_800) }, (_, i) => ({ amount: 900 + ((i * 37) % 2400), currency: "eur", created: Math.floor(now - i * 10_800) }));
+  return new Promise((r) => setTimeout(() => r({ sales, fetchedAt: Date.now() }), 300));
+}
+export function fetchStripePlans(force: boolean): Promise<{ items: PlanItem[]; fetchedAt: number }> {
+  if (isNative) return invoke("stripe_plans", { force });
+  const items = [{ amount: 900, currency: "eur", interval: "month", intervalCount: 1, quantity: 52 }, { amount: 9000, currency: "eur", interval: "year", intervalCount: 1, quantity: 21 }];
+  return new Promise((r) => setTimeout(() => r({ items, fetchedAt: Date.now() }), 300));
+}
+/** The Stripe dashboard's payments in the browser. */
+export function openStripeDashboard() {
+  if (isNative) invoke("stripe_open_dashboard").catch(() => {});
+  else window.open("https://dashboard.stripe.com/payments", "_blank", "noopener");
+}
+export interface CloudflareZoneItem {
+  id: string;
+  name: string;
+  account: string;
+}
+/** The zones the token reaches, for the picker in Settings. */
+export function fetchCloudflareZones(): Promise<CloudflareZoneItem[]> {
+  if (isNative) return invoke("cloudflare_zones");
+  if (!mockSecrets.has("cloudflare.token")) return Promise.reject("no-key");
+  return Promise.resolve([{ id: "0".repeat(32), name: "example.com", account: "1".repeat(32) }]);
+}
+export function fetchCloudflareZone(zone: string, since: string, force: boolean): Promise<{ requests: number; bytes: number; pageViews: number; uniques: number; fetchedAt: number }> {
+  if (isNative) return invoke("cloudflare_zone_stats", { zone, since, force });
+  return new Promise((r) => setTimeout(() => r({ requests: 48_200, bytes: 1_380_000_000, pageViews: 3_400, uniques: 1_240, fetchedAt: Date.now() }), 300));
+}
+export function fetchCloudflareWorkers(account: string, since: string, force: boolean): Promise<{ requests: number; errors: number; fetchedAt: number }> {
+  if (isNative) return invoke("cloudflare_workers", { account, since, force });
+  return new Promise((r) => setTimeout(() => r({ requests: 12_600, errors: 3, fetchedAt: Date.now() }), 300));
+}
+/** The zone's page of the Cloudflare dashboard in the browser; Rust refuses an account or zone name that is not one. */
+export function openCloudflareDashboard(account: string, zone: string) {
+  if (isNative) invoke("cloudflare_open_dashboard", { account, zone }).catch(() => {});
+  else window.open(`https://dash.cloudflare.com/${encodeURIComponent(account)}/${encodeURIComponent(zone)}`, "_blank", "noopener");
 }
 // ---------- Calendar (src-tauri/src/calendar.rs) ----------
 

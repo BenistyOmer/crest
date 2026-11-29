@@ -8,7 +8,8 @@ import { appHits, toolHits, toolLabel, widgetHits } from "./catalog.ts";
 
 const tr = (key: string) => key;
 const EN: Record<string, string> = { Wetter: "Weather", Uhr: "Clock" };
-const ctx = { tr, en: (key: string) => EN[key] ?? key };
+const IT: Record<string, string> = { Wetter: "Meteo", Uhr: "Orologio" };
+const ctx = { tr, others: (key: string) => [EN[key] ?? key, IT[key] ?? key] };
 const start = (name: string): LauncherApp => ({ id: `shell:AppsFolder\\${name}`, name, source: "start" });
 const apps = [start("Notepad"), start("Visual Studio Code"), start("Visio")];
 
@@ -49,4 +50,8 @@ test("every tool has a name to be found by, the widgets' own tools too", () => {
   for (const id of TOOL_IDS) assert.ok(toolLabel(id, info), id);
   assert.equal(toolLabel("weather", info), "Wetter");
   assert.equal(toolLabel("plugin:x", info), undefined);
+});
+
+test("a tool or a widget is found by its name in any of Crest's languages", () => {
+  assert.deepEqual(toolHits("meteo", [{ id: "weather", label: "Wetter" }], ctx).map((h) => h.key), ["tool:weather"]);
 });

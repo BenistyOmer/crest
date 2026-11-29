@@ -9,8 +9,9 @@ import { partInfo } from "../../../notch/row/partInfo";
 import type { PartId } from "../../../notch/row/parts";
 import { isNative } from "../../../platform/native";
 import { postFiles } from "../../../platform/drop";
-import { launcher, systemControls, taskbar } from "../../../platform/services";
+import { launcher, openCloudflareDashboard, openStripeDashboard, systemControls, taskbar } from "../../../platform/services";
 import { settings } from "../../../settings/store";
+import { dashboardZone } from "../../cloudflare/cloudflare";
 import { CrestMark } from "../../../ui/CrestMark";
 import { AppIcon } from "../../launcher/AppIcon";
 import { useIcons } from "../../launcher/store";
@@ -541,6 +542,12 @@ export function TaskbarWindow() {
     } else if (key || id === "mic") return runFaceKey(key ?? "mic", (text) => setError({ key: id, text }));
     if (id === "stopwatch") return stopwatchActions.toggle();
     if (id === "keepawake") return awakeOn(awake.get(), Date.now()) ? stopAwake() : startAwake(null);
+    // Revenue and Cloudflare open their dashboards in the browser; Cloudflare's only once a zone is picked.
+    if (id === "revenue") return openStripeDashboard();
+    if (id === "cloudflare") {
+      const at = dashboardZone(settings.get().cloudflare);
+      return void (at && openCloudflareDashboard(at.account, at.zone));
+    }
     const own = widgetPanel(id);
     if (own) {
       // Not on the click that closes it, or the closing panel would turn into the drives, or to its Bluetooth page, as it fades. The
@@ -550,7 +557,7 @@ export function TaskbarWindow() {
       return togglePanel({ kind: own }, spanOf(button));
     }
     const tool = widgetTool(id);
-    // Every widget without a tool has a panel of its own (widgets.test.ts).
+    // Every widget without a tool has a panel or a click of its own (widgets.test.ts).
     if (tool === null) return;
     if (id === "timer") timerTab.set("timer");
     if (id === "currency") convertMode.set("currency");

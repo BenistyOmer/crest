@@ -4,7 +4,9 @@ import { SETTINGS, clampSetting, isColourQuery, nudged, settingHits, type NamesC
 
 const tr = (key: string, values?: Record<string, string | number>) => key.replace(/\{(\w+)\}/g, (_, k: string) => String(values?.[k] ?? ""));
 const EN: Record<string, string> = { Desktopsymbole: "Desktop icons", Höhe: "Height", Taskleiste: "Taskbar", Transparenz: "Transparency", Lautstärke: "Volume", Glas: "Glass", Aus: "Off", Themen: "Themes", Rosa: "Pink" };
-const ctx: NamesContext = { tr, en: (key) => EN[key] ?? key, themes: [{ id: "dracula", name: "Dracula" }, { id: "dark", name: "Dark" }] };
+/** A few of the other languages' names: whatever the interface's language, a name in any of Crest's counts. */
+const OTHER: Record<string, string> = { Helligkeit: "Luminosità", Lautstärke: "Volume", Höhe: "Altezza" };
+const ctx: NamesContext = { tr, others: (key) => [EN[key] ?? key, OTHER[key] ?? key], themes: [{ id: "dracula", name: "Dracula" }, { id: "dark", name: "Dark" }] };
 const spec = (id: string) => {
   const s = SETTINGS.find((x) => x.id === id);
   assert.ok(s && s.kind === "number", id);
@@ -20,6 +22,11 @@ test("a setting by name with a number sets it, held to its limits, in the interf
   assert.deepEqual(actions("volume 150")[0], { do: "set", id: "volume", to: 100 });
   assert.deepEqual(actions("volume 30%")[0], { do: "set", id: "volume", to: 30 });
   assert.equal(clampSetting(spec("height"), 47.6), 48);
+});
+
+test("a setting is found by its name in any of Crest's languages, not only the interface's and English", () => {
+  assert.deepEqual(actions("luminosità 50")[0], { do: "set", id: "brightness", to: 50 });
+  assert.deepEqual(actions("altezza 40")[0], { do: "set", id: "height", to: 40 });
 });
 
 test("without a number a setting goes up or down a step, or opens where it lives", () => {

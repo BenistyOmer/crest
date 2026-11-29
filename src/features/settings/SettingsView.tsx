@@ -90,6 +90,8 @@ import { SystemSettings } from "../system/SystemSettings";
 import { LauncherSettings } from "../launcher/LauncherSettings";
 import { FilesSettings } from "../files/FilesSettings";
 import { GithubSettings } from "../github/GithubSettings";
+import { RevenueSettings } from "../revenue/RevenueSettings";
+import { CloudflareSettings } from "../cloudflare/CloudflareSettings";
 import { LeetcodeSettings } from "../leetcode/LeetcodeSettings";
 import { CalendarSettings } from "../calendar/CalendarSettings";
 import { NoticesSettings } from "../notices/NoticesSettings";
@@ -241,6 +243,8 @@ const sectionPage: Record<string, PageId> = {
   translate: "tools",
   files: "tools",
   github: "accounts",
+  stripe: "accounts",
+  cloudflare: "accounts",
   leetcode: "accounts",
   calendar: "accounts",
   notices: "notices",
@@ -805,6 +809,9 @@ function PageContent({ page }: { page: PageId }) {
           {findTab("discord") && <Discord />}
           <TradingSettings />
           <GithubSettings />
+          {/* Their widgets are the Windows bar's alone. */}
+          {!noWinApis && <RevenueSettings />}
+          {!noWinApis && <CloudflareSettings />}
           <LeetcodeSettings />
           <CalendarSettings />
           <KeysNote />

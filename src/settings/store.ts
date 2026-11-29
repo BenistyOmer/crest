@@ -21,6 +21,7 @@ import { DEFAULT_OFF, TOOL_IDS } from "./tools";
 import { LYRIC_SOURCE_DEFAULTS, normalizeSources, type LyricSourceSetting } from "../features/now-playing/lyricSources";
 import { normalizeSearch, type SearchSetting } from "../features/overview/search";
 import { TASKBAR_DEFAULTS, normalizeTaskbar, type TaskbarSettings } from "../features/taskbar/model";
+import { normalizeCloudflare, type CloudflareZone } from "../features/cloudflare/cloudflare";
 import { WALLPAPER_DEFAULTS, normalizeWallpapers, type WallpaperSettings } from "../features/wallpapers/model";
 
 export type AskProvider = "openrouter" | "openai" | "anthropic" | "custom";
@@ -146,9 +147,12 @@ export interface Settings {
    */
   launcher: { favorites: Favorite[] | null; hotkeys: boolean; hotkeyOffer: boolean; iconSize: LauncherIconSize; names: boolean };
   /** GitHub activity: the public username. An optional token is stored with the secrets. */
-  github: { user: string };
+  /** `repo`: the repo the GitHub widget's Overview reads (`owner/name`); empty for all of `user`'s own. */
+  github: { user: string; repo: string };
   /** LeetCode activity: the public username. */
   leetcode: { user: string };
+  /** The zone the bar's Cloudflare widget reads, with its name and account for the dashboard and the Workers; the token is with the secrets. */
+  cloudflare: CloudflareZone;
   /** Calendar: ICS links and CalDAV accounts (the link or app password is stored with the secrets), the notice before an event, the next-event part's horizon. */
   calendar: CalendarSettings;
   /** Live notices: Windows notifications and crest-notify in the closed notch, with per-app rules and quiet hours. */
@@ -239,8 +243,9 @@ const defaults: Settings = {
   themes: THEME_DEFAULTS,
   system: { colors: "calm", gpu: "", gpuIndex: 0, sort: "cpu" },
   launcher: { favorites: null, hotkeys: false, hotkeyOffer: true, iconSize: "medium", names: true },
-  github: { user: "" },
+  github: { user: "", repo: "" },
   leetcode: { user: "" },
+  cloudflare: { zone: "", zoneName: "", account: "" },
   calendar: CALENDAR_DEFAULTS,
   notices: NOTICE_DEFAULTS,
   behavior: WINDOW_DEFAULTS,
@@ -376,8 +381,9 @@ function migrate({ language: _old, ...s }: Settings & { language?: unknown }): S
       iconSize: normalizeIconSize(s.launcher?.iconSize),
       names: s.launcher?.names !== false,
     },
-    github: { ...defaults.github, ...s.github },
+    github: { ...defaults.github, ...s.github, repo: typeof s.github?.repo === "string" ? s.github.repo : "" },
     leetcode: { ...defaults.leetcode, ...s.leetcode },
+    cloudflare: normalizeCloudflare(s.cloudflare),
     calendar: normalizeCalendar(s.calendar),
     capture: { ...defaults.capture, ...s.capture },
     recorder: { ...defaults.recorder, ...s.recorder },

@@ -35,6 +35,7 @@ export const widgetNeeds = (s: Settings, zoned: boolean): Partial<Record<Removab
   world: !zoned && t("Braucht eine Zeitzone in Uhren"),
   unread: !(s.notices.enabled && s.notices.windows) ? t("Braucht Live-Mitteilungen von Windows") : !s.taskbar.unread.length && t("Keine App gewählt"),
   screentime: !s.screenTime.on && t("Bildschirmzeit ist aus"),
+  cloudflare: !s.cloudflare.zone && t("Braucht eine Zone in Verbindungen"),
 });
 
 /**
