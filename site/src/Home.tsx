@@ -342,7 +342,7 @@ const COUNTS: { n: string; what: string; hue: string }[] = [
   { n: "8", what: "panel scales, from 80 to 200 percent", hue: HUE.sky },
   { n: "12", what: "parts and 7 readings to choose for the closed row, in the order you like", hue: HUE.teal },
   { n: "36", what: "tools to turn on, turn off and reorder, each with a shortcut of its own", hue: HUE.yellow },
-  { n: "11", what: "languages, Arabic read right to left", hue: HUE.pink },
+  { n: "12", what: "languages, Arabic read right to left", hue: HUE.pink },
   { n: "8", what: "cartoon pets for a nest beside the notch", hue: HUE.rose },
 ];
 

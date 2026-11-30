@@ -125,7 +125,7 @@ export const CATALOG: Group[] = [
       { name: "Crest or Material", text: "Two styles for the whole app: the black Crest you know, or Material, with colours from your theme and soft shapes.", img: "/img/settings-material.webp", w: 800, h: 524, alt: "The settings window in the Material style on Themes", demo: "themes" },
       { name: "Fifteen themes", text: "Dracula, Nord, Catppuccin, Gruvbox and more, an editor for your own, sixteen fonts and a day and night switch that can follow the sun.", img: "/img/cat/themes.webp", w: 1194, h: 546, alt: "Overview in six themes: Dark, Light, Dracula, Nord, Catppuccin Latte and Gruvbox Dark", demo: "themes" },
       { name: "Wallpapers", text: "Off until you turn it on: 24 pictures or your own folder, per screen, changing on their own every 15 minutes, hour or day.", img: "/img/wallpapers.webp", w: 561, h: 339, alt: "The Wallpapers tool with the collection", fresh: "1.3.2" },
-      { name: "Eleven languages", text: "English, Simplified Chinese, Spanish, Hindi, Arabic right to left, French, Portuguese, Russian, Japanese, German and Italian.", img: "/img/cat/languages.webp", w: 767, h: 365, alt: "Overview in Japanese", demo: "yours" },
+      { name: "Twelve languages", text: "English, Simplified Chinese, Traditional Chinese, Spanish, Hindi, Arabic right to left, French, Portuguese, Russian, Japanese, German and Italian.", img: "/img/cat/languages.webp", w: 767, h: 365, alt: "Overview in Japanese", demo: "yours" },
       { name: "Plugins", text: "Your own tools in HTML, CSS and JavaScript, sandboxed, with only the addresses and storage they declare.", img: "/img/cat/plugin.webp", w: 767, h: 258, alt: "Hello Crest, a sample plugin, as a tool of its own in the notch" },
     ],
   },
