@@ -17,7 +17,7 @@
   <a href="https://github.com/andrealo20/crest/releases/latest"><img src="https://img.shields.io/github/v/release/andrealo20/crest?style=flat&label=最新版本&color=7B61FF&logo=github&logoColor=white" alt="最新版本" /></a>
   <a href="https://github.com/andrealo20/crest/releases"><img src="https://img.shields.io/github/downloads/andrealo20/crest/total?style=flat&label=總下載次數&color=2EA44F&logo=github&logoColor=white" alt="總下載次數" /></a>
   <a href="https://github.com/andrealo20/crest/stargazers"><img src="https://img.shields.io/github/stars/andrealo20/crest?style=flat&color=FFD700&logo=github&logoColor=white" alt="GitHub 星號數" /></a>
-  <a href="src/i18n"><img src="https://img.shields.io/badge/語言-EN%20%C2%B7%20zh--CN%20%C2%B7%20zh--TW%20%C2%B7%20ES%20%C2%B7%20HI%20%C2%B7%20AR%20%C2%B7%20FR%20%C2%B7%20PT%20%C2%B7%20RU%20%C2%B7%20JA%20%C2%B7%20DE%20%C2%B7%20IT-D9480F?style=flat&logo=googletranslate&logoColor=white" alt="語言：英文、簡體中文、西班牙文、印地文、阿拉伯文、法文、葡萄牙文、俄文、日文、德文、義大利文" /></a>
+  <a href="src/i18n"><img src="https://img.shields.io/badge/語言-EN%20%C2%B7%20zh--CN%20%C2%B7%20zh--TW%20%C2%B7%20ES%20%C2%B7%20HI%20%C2%B7%20AR%20%C2%B7%20FR%20%C2%B7%20PT%20%C2%B7%20RU%20%C2%B7%20JA%20%C2%B7%20DE%20%C2%B7%20IT-D9480F?style=flat&logo=googletranslate&logoColor=white" alt="語言：英文、簡體中文、繁體中文、西班牙文、印地文、阿拉伯文、法文、葡萄牙文、俄文、日文、德文、義大利文" /></a>
   <a href="https://github.com/sponsors/andrealo20"><img src="https://img.shields.io/badge/贊助-GitHub%20贊助-E0559E?style=flat&logo=githubsponsors&logoColor=white" alt="在 GitHub Sponsors 贊助"></a>
 </p>
 
@@ -202,7 +202,7 @@ Crest 是 Windows 或 Mac 螢幕邊緣的一個瀏海區，將游標移上去、
 - **主題**：內建 15 種主題、主題編輯器、16 種字型、彩色圖示，以及可配合日照切換的日夜模式；Windows 另支援 Liquid Glass。
 - **桌布**預設關閉，需由你自行啟用：可選 24 張圖片（其中 18 張來自 Unsplash，均標註作者）或自己的資料夾，並為各螢幕分別設定；可每 15 分鐘、每小時或每天自動更換。
 - 可為全螢幕 App 和遊戲設定**視窗規則**、選擇套用到特定**螢幕**或所有螢幕，並依喜好調整每個面板大小。
-- 支援 **11 種語言**：英文、簡體中文、西班牙文、印地文、由右至左的阿拉伯文、法文、葡萄牙文、俄文、日文、德文和義大利文。
+- 支援 **12 種語言**：英文、簡體中文、繁體中文、西班牙文、印地文、由右至左的阿拉伯文、法文、葡萄牙文、俄文、日文、德文和義大利文。
 - **外掛**：以 HTML、CSS 和 JavaScript 打造自己的工具，並在沙箱中執行（[docs/plugins.md](docs/plugins.md)）。
 
 各版本的變更內容請見[版本更新說明](docs/releases)。
