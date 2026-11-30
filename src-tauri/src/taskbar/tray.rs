@@ -100,6 +100,8 @@ struct Menu {
 thread_local! {
     /// Explorer's tray the spy last announced itself to with `TaskbarCreated`, 0 for none.
     static ANNOUNCED: Cell<isize> = const { Cell::new(0) };
+    /// An icon message never reached Explorer since that announcement (`unheard`).
+    static UNHEARD: Cell<bool> = const { Cell::new(false) };
     /// `EMIT_TIMER` is set.
     static ARMED: Cell<bool> = const { Cell::new(false) };
     /// The worker's queue, while the spy's thread runs.
@@ -447,8 +449,9 @@ unsafe fn appear() {
     }
 }
 
-/// The window goes, and with it the icons: the bars hear so. Apps that announced their icons to it hear `TaskbarCreated` and
-/// add them again to the tray now first, so an icon whose forward timed out reaches Explorer after all.
+/// The window goes, and with it the icons: the bars hear so. Explorer has every icon that reached it, so apps hear
+/// `TaskbarCreated` only when one did not (`UNHEARD`) and add theirs again to the tray now first. Told for nothing, some add a
+/// second icon each time, which stays in Windows' tray once Crest has quit (#121).
 unsafe fn vanish(spy: HWND) {
     unsafe { taskband::vanish(spy) };
     let _ = unsafe { DestroyWindow(spy) };
@@ -462,7 +465,9 @@ unsafe fn vanish(spy: HWND) {
     }
     publish();
     if ANNOUNCED.replace(0) != 0 {
-        announce();
+        if UNHEARD.replace(false) {
+            announce();
+        }
         taskband::tell_buttons();
     }
 }
@@ -478,7 +483,8 @@ fn announce() {
 
 /// Every `FIRST_MS` and on `raise`: the spy goes ahead of every other `Shell_TrayWnd` again, another program's included. Once
 /// first, it announces itself once to each Explorer tray (the first, and a restarted Explorer's), so apps add their icons
-/// through it.
+/// through it: the only way to learn the icons there are. Explorer has them already, so the adds it refuses go as changes
+/// (`add_refused`).
 unsafe fn keep_first(spy: HWND) {
     unsafe {
         if FindWindowW(w!("Shell_TrayWnd"), None).ok() != Some(spy) {
@@ -489,6 +495,8 @@ unsafe fn keep_first(spy: HWND) {
     }
     if let Some(explorer) = explorer::explorer_tray() {
         if ANNOUNCED.replace(explorer.0 as isize) != explorer.0 as isize {
+            // The apps send every icon again now, to this Explorer.
+            UNHEARD.set(false);
             announce();
             taskband::announce_buttons();
         }
@@ -569,10 +577,33 @@ unsafe fn copy_data(spy: HWND, wparam: WPARAM, lparam: LPARAM) -> isize {
                 let _ = send(HWND(other as _), WM_COPYDATA, wparam, lparam, false);
             }
             COPYING.set(outer);
-            forward(WM_COPYDATA, wparam, lparam, false)
+            let answer = explorer::explorer_tray().and_then(|to| send(to, WM_COPYDATA, wparam, lparam, false));
+            if unheard(op, answer) {
+                UNHEARD.set(true);
+            }
+            if add_refused(op, answer) {
+                // The app hears its icon added, as after a real restart, and Explorer gets its data as a change: an app told
+                // no may add the icon again under a new id, a duplicate in Explorer's tray and in the bar's (#121).
+                let again = traywire::as_modify(bytes);
+                let copy = COPYDATASTRUCT { dwData: data.dwData, cbData: again.len() as u32, lpData: again.as_ptr() as *mut _ };
+                return forward(WM_COPYDATA, wparam, LPARAM(&copy as *const COPYDATASTRUCT as isize), false);
+            }
+            answer.unwrap_or(0)
         }
         Msg::Other => forward(WM_COPYDATA, wparam, lparam, false),
     }
+}
+
+/// Whether Explorer said no to adding an icon. Explorer refuses an add of an icon it has (the same window and id, or GUID),
+/// and it has every icon: the spy passes each one on, and only Crest's own `TaskbarCreated` (`announce`) asks for them again.
+fn add_refused(op: IconOp, answer: Option<isize>) -> bool {
+    op == IconOp::Add && answer == Some(0)
+}
+
+/// Whether an icon message that apps send again on `TaskbarCreated` never reached Explorer: none answered in time, or there
+/// was no Explorer tray.
+fn unheard(op: IconOp, answer: Option<isize>) -> bool {
+    answer.is_none() && matches!(op, IconOp::Add | IconOp::Modify | IconOp::SetVersion)
 }
 
 /// An icon message into the store. The app may destroy its icon once its call returns, so the picture is copied here and made
@@ -908,6 +939,43 @@ mod tests {
         assert!(!apply(&mut icons, IconOp::Modify, icon(Some("Disk full"), None), APP, CREST));
         assert!(apply(&mut icons, IconOp::Delete, icon(None, None), APP, CREST));
         assert!(icons.is_empty());
+    }
+
+    #[test]
+    fn an_icon_added_again_stays_one_icon() {
+        // What `TaskbarCreated` makes apps do: the same window and id, or the same GUID, again. One icon each, as in Explorer.
+        let mut icons = Vec::new();
+        assert!(apply(&mut icons, IconOp::Add, icon(Some("Graphics"), None), APP, CREST));
+        assert!(!apply(&mut icons, IconOp::Add, icon(Some("Graphics"), None), APP, CREST));
+        let guid = IconKey::Guid(GUID::from_values(1, 2, 3, [4, 5, 6, 7, 8, 9, 10, 11]));
+        let by_guid = IconData { key: guid, hwnd: 0x5678, uid: 1, ..icon(Some("Sync"), None) };
+        apply(&mut icons, IconOp::Add, by_guid.clone(), APP, CREST);
+        apply(&mut icons, IconOp::Add, by_guid, APP, CREST);
+        assert_eq!(visible(&icons).len(), 2);
+    }
+
+    #[test]
+    fn only_an_add_explorer_refuses_goes_again_as_a_change() {
+        // Explorer already has it: Crest's own TaskbarCreated asked for it again.
+        assert!(add_refused(IconOp::Add, Some(0)));
+        assert!(!add_refused(IconOp::Add, Some(1)));
+        // No answer in time: Explorer may still be adding it.
+        assert!(!add_refused(IconOp::Add, None));
+        assert!(!add_refused(IconOp::Modify, Some(0)));
+        assert!(!add_refused(IconOp::Delete, Some(0)));
+    }
+
+    #[test]
+    fn only_an_icon_explorer_never_heard_asks_for_a_tray_announcement() {
+        for op in [IconOp::Add, IconOp::Modify, IconOp::SetVersion] {
+            assert!(unheard(op, None));
+            assert!(!unheard(op, Some(1)));
+            // Explorer answered, even with a no: it has heard.
+            assert!(!unheard(op, Some(0)));
+        }
+        // Apps re-adding their icons brings back no deleted one, nor a focus.
+        assert!(!unheard(IconOp::Delete, None));
+        assert!(!unheard(IconOp::SetFocus, None));
     }
 
     #[test]
