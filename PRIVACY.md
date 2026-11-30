@@ -78,6 +78,8 @@ The web search in Overview (off by default) makes no request itself: Enter opens
 
 Live notices read other apps' Windows notifications on your PC, after you allow it, and never send them anywhere. The bar's Unread widget counts, for the apps you pick, the notifications still in Windows' notification centre; the counts stay in memory and only the apps you picked are saved in the settings. `crest-notify` talks to Crest over a local named pipe and makes no network request.
 
+While Crest's taskbar is on (Windows), it reads the badge counts that apps such as the new Outlook or Teams show on their taskbar button from Windows' notification database on this PC (`%LOCALAPPDATA%\Microsoft\Windows\Notifications`). It copies the database to a temporary folder of its own, reads only the badges from the copy (each app's id and its number or symbol), and deletes the copy at once; the copy holds your other notifications too, but Crest does not read them. The badges stay in memory and are never saved or sent anywhere.
+
 Plugins you install can contact only the hosts they declare, which Crest lists before you confirm the install; their pages cannot reach the network themselves, and Crest refuses requests to other hosts, to IP addresses and to addresses on your PC or local network. Plugins cannot read your files, keys, vault, clipboard, settings or other plugins. A plugin with storage keeps its data in the `plugin-data` folder of Crest's data folder, removed with the plugin. No plugin is installed by default.
 
 The services above have their own privacy policies. Crest sends them only what the feature needs, as listed above.

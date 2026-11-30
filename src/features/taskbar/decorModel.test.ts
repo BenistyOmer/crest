@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buttonDecor, lineUnder, type Decor } from "./decorModel.ts";
+import { appBadge, badgeShown, buttonDecor, lineUnder, type Decor } from "./decorModel.ts";
 
 const d = (id: number, overlay: string | null, progress: Decor["progress"] = null): Decor => ({ id, overlay, progress, tip: overlay ? `tip ${id}` : "" });
 
@@ -29,4 +29,25 @@ test("the progress line replaces the mark, but attention keeps its mark", () => 
   assert.equal(lineUnder("front", p), "progress");
   assert.equal(lineUnder("attention", p), "mark");
   assert.equal(lineUnder("open", null), "mark");
+});
+
+test("an app's badge reaches every button of it: its window's group, its pinned entry, its entries", () => {
+  const badges = { "msteams_8wekyb3d8bbwe!msteams": 3, "5319275a.whatsappdesktop_cv1g1gvanyjgm!app": "newMessage" };
+  // An open app no pin owns: the group key is its lower-case AppUserModelID; a window's own button of it too.
+  assert.equal(appBadge({ key: "msteams_8wekyb3d8bbwe!msteams", pins: [] }, badges), 3);
+  assert.equal(appBadge({ key: "msteams_8wekyb3d8bbwe!msteams\n42", pins: [] }, badges), 3);
+  // A pinned app, with or without windows: its Start entry, in any case.
+  assert.equal(appBadge({ key: "shell:AppsFolder\\MSTeams_8wekyb3d8bbwe!MSTeams", pins: [] }, badges), 3);
+  assert.equal(appBadge({ key: "c:\\x\\whatsapp.exe", pins: [{ id: "shell:AppsFolder\\5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App" }] }, badges), "newMessage");
+  assert.equal(appBadge({ key: "chrome", pins: [{ id: "C:\\chrome.exe" }] }, badges), null);
+  assert.equal(appBadge({ key: "msteams_8wekyb3d8bbwe!msteams", pins: [] }, {}), null);
+});
+
+test("a count wins over an overlay and shows 99+ past 99; a glyph is a dot that yields to an overlay", () => {
+  assert.deepEqual(badgeShown(3, true), { pill: "3", dot: false, overlay: false });
+  assert.deepEqual(badgeShown(120, false), { pill: "99+", dot: false, overlay: false });
+  assert.deepEqual(badgeShown("newMessage", false), { pill: null, dot: true, overlay: false });
+  assert.deepEqual(badgeShown("busy", true), { pill: null, dot: false, overlay: true });
+  assert.deepEqual(badgeShown(null, true), { pill: null, dot: false, overlay: true });
+  assert.deepEqual(badgeShown(null, false), { pill: null, dot: false, overlay: false });
 });

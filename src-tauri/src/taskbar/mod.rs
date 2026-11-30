@@ -10,6 +10,7 @@
 //! the spy also carries `TaskbandHWND` (taskband.rs). The thread's window also gets the shell's notifications for the Recycle
 //! Bin (recycle.rs).
 
+pub(crate) mod badges;
 pub(crate) mod bar;
 pub(crate) mod bluetooth;
 pub(crate) mod disks;
@@ -136,6 +137,8 @@ pub(crate) fn start(app: &AppHandle) {
     drop(thread);
     start::begin();
     pins::watch(app);
+    // The badges Store apps send, which Windows' taskbar draws and the bar reads from the notification database.
+    badges::watch(app);
     // The tray's spy, if the tray is wanted, now that the bar is on.
     tray::start(app);
     // Pins come from the Start list, which nothing may have read yet; it is read off the thread, which must not wait on the shell,
@@ -199,6 +202,7 @@ pub(crate) fn stop() {
     crate::notch_strip::refresh();
     start::end(true);
     pins::unwatch();
+    badges::unwatch();
     tasks::clear();
 }
 

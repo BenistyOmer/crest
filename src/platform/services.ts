@@ -19,7 +19,7 @@ import type { PartMessage } from "../features/notices/scriptParts";
 import type { Ask } from "../features/notices/asks";
 import type { PluginManifest } from "../features/plugins/model";
 import type { BarKey, JumpList, TrayState, WindowList, WindowState } from "../features/taskbar/model";
-import type { Decor } from "../features/taskbar/decorModel";
+import type { AppBadge, Decor } from "../features/taskbar/decorModel";
 import type { DiskDrive, DiskScan } from "../features/taskbar/disks";
 import type { BarStatus, NetworkState, SoundState } from "../features/taskbar/statusModel";
 import type { Rect } from "../features/taskbar/autoHide";
@@ -1599,6 +1599,14 @@ export const taskbar = {
   },
   /** The overlays' pictures by their key (PNG data URL, null = no window shows it any more). */
   decorImages: (keys: string[]): Promise<Record<string, string | null>> => (isNative ? invoke("taskbar_decor_images", { keys }) : Promise.resolve({})),
+  /** The badges Store apps send (a count or a glyph), by lower-case AppUserModelID, as Rust last read them from Windows' notification database; none off Windows. */
+  badges: (): Promise<Record<string, AppBadge>> => (isNative ? invoke<Record<string, AppBadge>>("taskbar_badges") : Promise.resolve({})),
+  /** Those badges each time they change; Rust sends them to every bar. */
+  onBadges(handler: (badges: Record<string, AppBadge>) => void): () => void {
+    if (!isNative) return () => {};
+    const off = getCurrentWebviewWindow().listen<Record<string, AppBadge>>("taskbar://badges", (e) => handler(e.payload));
+    return () => void off.then((f) => f());
+  },
   /** Where the page draws (the bar, an open menu) in its CSS px; clicks pass through the rest of the window. */
   hitRects: (rects: { x: number; y: number; w: number; h: number }[]): Promise<void> => (isNative ? invoke("taskbar_hit_rects", { rects }) : Promise.resolve()),
   /** Tells the notch the tool the bar's panel shows, or null once it closes or shows the tray, the apps or the quick panel. */

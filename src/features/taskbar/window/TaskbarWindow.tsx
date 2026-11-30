@@ -34,8 +34,8 @@ import { barShown, barWindows, groupIcons, setTaskbar } from "../store";
 import { splitApps } from "../fit";
 import { barStatus } from "../status";
 import { batteryGlyph, netGlyph, soundGlyph } from "../statusModel";
-import { barDecor, decorPictures, trayFolded, trayState } from "../tray";
-import { buttonDecor, type Progress } from "../decorModel";
+import { barBadges, barDecor, decorPictures, trayFolded, trayState } from "../tray";
+import { appBadge, badgeShown, buttonDecor, type Progress } from "../decorModel";
 import type { FaceKey } from "../faceKeys";
 import { splitTray } from "../trayModel";
 import { hasWidgetMenu, isSys, isTool, isWidget, shownZones, sysOf, sysPrimaryOnly, toolOf, trashable, weatherWanted, widgetPanel, widgetScale, widgetTool } from "../widgets";
@@ -112,6 +112,7 @@ export function TaskbarWindow() {
   const { groups, active } = barWindows.use();
   const decor = barDecor.use();
   const decorPics = decorPictures.use();
+  const badges = barBadges.use();
   const accent = useThemedAccent(undefined);
   // Rust hides the window without telling WebView2 the page is out of sight, so the widgets rest by this instead. It reads false
   // while the bar is slid off the screen too (taskbar.slid below).
@@ -721,8 +722,11 @@ export function TaskbarWindow() {
         }
         const entry = launchId(b);
         const d = buttonDecor(b.windows, decor, active);
-        const overlay = d.overlay && decorPics[d.overlay.img];
-        const said = [stateText(b, active), d.overlay?.tip, d.progress && progressText(d.progress)].filter(Boolean).join(", ");
+        const badge = appBadge(b, badges);
+        const shown = badgeShown(badge, !!(d.overlay && decorPics[d.overlay.img]));
+        const overlay = shown.overlay && d.overlay && decorPics[d.overlay.img];
+        const badgeText = typeof badge === "number" ? t(badge === 1 ? "{n} Mitteilung" : "{n} Mitteilungen", { n: badge }) : badge === null ? null : t("Abzeichen der App");
+        const said = [stateText(b, active), badgeText, !shown.pill && d.overlay?.tip, d.progress && progressText(d.progress)].filter(Boolean).join(", ");
         // An open app of a folder is not at its place among the pinned apps: it does not drag.
         const drags = b.pin !== null && !b.inFolder;
         return (
@@ -769,6 +773,13 @@ export function TaskbarWindow() {
               <AppIcon src={entry === null ? ownIcons[appKey(b)] : icons[entry]} size={appIcon} />
               {/* The app's badge, two thirds of the icon at its bottom end corner, as Windows draws it. */}
               {overlay && <img alt="" src={overlay} className="absolute -end-0.5 -bottom-0.5" style={{ width: trayIcon(appIcon), height: trayIcon(appIcon) }} />}
+              {/* A Store app's badge in the same corner (badges.rs): its count as the window count's pill, a glyph as a dot. */}
+              {shown.pill && (
+                <span aria-hidden className="tabular absolute -end-1.5 -bottom-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-label px-1 text-[10px] font-semibold leading-none text-notch">
+                  {shown.pill}
+                </span>
+              )}
+              {shown.dot && <span aria-hidden className="absolute -end-0.5 -bottom-0.5 size-2 rounded-full bg-label ring-2 ring-notch" />}
               {said && (
                 <span id={`decor-${i}`} className="sr-only">
                   {said}
