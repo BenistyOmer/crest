@@ -3,7 +3,9 @@
 //!
 //! Windows keeps them in the user's notification database (`wpndatabase.db`, SQLite in WAL mode, owned by WpnUserService). While
 //! the bar runs, a thread watches that folder; half a second after its writes stop, and once a minute in case a change went
-//! unnoticed, it copies the database and its WAL into a folder of Crest's own, reads the badges from the copy and deletes it.
+//! unnoticed, it compares the database's and its WAL's size and last-write time with those of its last copy. Only when they
+//! differ, or ten minutes after that copy, does it copy both into a folder of Crest's own, read the badges from the copy and
+//! delete it: the files are a few MB, and copying them every minute would write GBs a day for data that rarely changes.
 //! The live files are only ever opened for reading with every kind of sharing allowed, so the service never meets a lock of
 //! Crest's: a SQLite reader on the live files would write its read marks into their -shm and could hold back a checkpoint.
 //! Windows' own SQLite (winsqlite3.dll) reads the copy; without it there are no badges. The bars get `taskbar://badges`, the
@@ -14,6 +16,7 @@ use std::ffi::{c_void, CString};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 use std::thread::JoinHandle;
+use std::time::{Duration, Instant, SystemTime};
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
@@ -28,8 +31,10 @@ use windows::Win32::System::Threading::{CreateEventW, SetEvent, WaitForMultipleO
 
 /// How long the folder's writes must stop before the badges are read: a toast is several writes.
 const GATHER_MS: u32 = 500;
-/// The read without a change, and the wait before watching a folder that could not be watched again.
+/// The look at the files' size and time without a change, and the wait before watching a folder that could not be watched again.
 const SAFETY_MS: u32 = 60_000;
+/// A copy even when the files look unchanged: NTFS may not move the last-write time of a file the service keeps open.
+const FORCE: Duration = Duration::from_secs(600);
 /// The glyphs a badge can carry (`<badge value="newMessage"/>`); `none` and anything else is no badge.
 const GLYPHS: [&str; 12] = ["activity", "alarm", "alert", "attention", "available", "away", "busy", "error", "newMessage", "paused", "playing", "unavailable"];
 /// 100 ns intervals from 1601 to 1970, to turn the clock into a FILETIME as the database keeps times.
@@ -56,6 +61,8 @@ struct Row {
 static WATCH: Mutex<Option<(isize, JoinHandle<()>)>> = Mutex::new(None);
 /// What the bars last heard.
 static SENT: Mutex<BTreeMap<String, Badge>> = Mutex::new(BTreeMap::new());
+/// The files' stamps at the last copy, and when it was made.
+static LAST_COPY: Mutex<Option<(Stamps, Instant)>> = Mutex::new(None);
 
 /// What a badge's XML shows: `<badge value="3"/>` a count, `<badge value="busy"/>` a glyph; 0, `none`, an unknown glyph or
 /// anything malformed shows nothing.
@@ -124,8 +131,9 @@ pub(crate) fn unwatch() {
     let _ = unsafe { SetEvent(stop) };
     let _ = thread.join();
     let _ = unsafe { CloseHandle(stop) };
-    // The next bar hears them all again.
+    // The next bar hears them all again, from a new copy.
     SENT.lock().unwrap_or_else(|e| e.into_inner()).clear();
+    *LAST_COPY.lock().unwrap_or_else(|e| e.into_inner()) = None;
 }
 
 /// The watch thread: a read at once, then one after each change and each SAFETY_MS, until the stop event is set.
@@ -188,9 +196,33 @@ pub fn taskbar_badges() -> BTreeMap<String, Badge> {
     SENT.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
-/// The badge rows of a copy of the database, which is deleted after; None when it cannot be copied or read.
+/// The size and last-write time of the database and of its WAL (None: not there), from their metadata alone.
+type Stamps = [Option<(u64, SystemTime)>; 2];
+
+/// Copy now: the first read, a file whose size or time differs from the last copy's, or FORCE since that copy.
+fn should_copy(last: Option<&(Stamps, Instant)>, now: &Stamps, at: Instant) -> bool {
+    last.is_none_or(|(stamps, when)| stamps != now || at.saturating_duration_since(*when) >= FORCE)
+}
+
+fn stamps(dir: &Path) -> Stamps {
+    ["wpndatabase.db", "wpndatabase.db-wal"].map(|name| std::fs::metadata(dir.join(name)).ok().and_then(|m| Some((m.len(), m.modified().ok()?))))
+}
+
+/// The badge rows of a copy of the database, which is deleted after; None when nothing changed since the last copy (`should_copy`),
+/// or when it cannot be copied or read.
 fn read() -> Option<Vec<Row>> {
     let live = folder()?;
+    // No copy without the means to read it.
+    sqlite()?;
+    let (now, at) = (stamps(&live), Instant::now());
+    {
+        let mut last = LAST_COPY.lock().unwrap_or_else(|e| e.into_inner());
+        if !should_copy(last.as_ref(), &now, at) {
+            return None;
+        }
+        // Kept even when this copy fails: one the service wrote over meanwhile has other stamps by then, and is copied again.
+        *last = Some((now, at));
+    }
     let copy = std::env::temp_dir().join(format!("crest-badges-{}", std::process::id()));
     std::fs::create_dir_all(&copy).ok()?;
     let rows = copy_db(&live, &copy).and_then(|db| query(&db));
@@ -342,6 +374,27 @@ mod tests {
     }
 
     #[test]
+    fn the_database_is_copied_only_when_it_changed_or_after_ten_minutes() {
+        let t = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000);
+        let later = t + std::time::Duration::from_secs(5);
+        let stamps: Stamps = [Some((1_048_576, t)), Some((3_000_000, t))];
+        let at = Instant::now();
+        let last = (stamps, at);
+        // First read.
+        assert!(should_copy(None, &stamps, at));
+        // Nothing changed, a minute on and just under the forced read.
+        assert!(!should_copy(Some(&last), &stamps, at + Duration::from_secs(60)));
+        assert!(!should_copy(Some(&last), &stamps, at + FORCE - Duration::from_secs(1)));
+        // The WAL grew, or its time moved, or it went (a checkpoint).
+        assert!(should_copy(Some(&last), &[Some((1_048_576, t)), Some((3_100_000, t))], at));
+        assert!(should_copy(Some(&last), &[Some((1_048_576, t)), Some((3_000_000, later))], at));
+        assert!(should_copy(Some(&last), &[Some((1_048_576, later)), Some((3_000_000, t))], at));
+        assert!(should_copy(Some(&last), &[Some((1_048_576, t)), None], at));
+        // Unchanged, but ten minutes on: NTFS may not have moved the time of a file the service keeps open.
+        assert!(should_copy(Some(&last), &stamps, at + FORCE));
+    }
+
+    #[test]
     fn the_clock_is_a_filetime() {
         // 2026 lies between these, as FILETIMEs.
         assert!((134_000_000_000_000_000..135_000_000_000_000_000).contains(&filetime_now()));
@@ -357,5 +410,7 @@ mod tests {
             println!("{} {:?} expiry {} arrival {}", r.app, String::from_utf8_lossy(&r.payload), r.expiry, r.arrival);
         }
         println!("{:?}", badges(rows, filetime_now()));
+        // Unless the service wrote meanwhile, the files are unchanged and nothing is copied.
+        println!("copied again at once: {}", read().is_some());
     }
 }
