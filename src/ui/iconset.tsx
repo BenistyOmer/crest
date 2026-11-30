@@ -26,7 +26,7 @@ import {
   Folder as PhFolder, FolderOpen as PhFolderOpen, GameController as PhGameController, Gauge as PhGauge, GearSix as PhGearSix,
   Gift as PhGift, Globe as PhGlobe, GlobeHemisphereWest as PhGlobeHemisphereWest, Hammer as PhHammer, HandWaving as PhHandWaving,
   HardDrives as PhHardDrives, Headphones as PhHeadphones, Heart as PhHeart, Hourglass as PhHourglass, House as PhHouse, ImageSquare as PhImageSquare,
-  Key as PhKey, Keyboard as PhKeyboard, Leaf as PhLeaf, Lightning as PhLightning, LinkSimple as PhLinkSimple, Lock as PhLock,
+  Key as PhKey, Keyboard as PhKeyboard, Leaf as PhLeaf, Lightning as PhLightning, LinkSimple as PhLinkSimple, ListBullets as PhListBullets, ListChecks as PhListChecks, ListNumbers as PhListNumbers, Lock as PhLock,
   LockOpen as PhLockOpen, LockSimple as PhLockSimple, LockSimpleOpen as PhLockSimpleOpen, MagnifyingGlass as PhMagnifyingGlass,
   MapPin as PhMapPin, Microphone as PhMicrophone, MicrophoneSlash as PhMicrophoneSlash, MicrophoneStage as PhMicrophoneStage,
   Monitor as PhMonitor, Moon as PhMoon, MoonStars as PhMoonStars, Mouse as PhMouse, MusicNote as PhMusicNote,
@@ -207,6 +207,9 @@ export const Keyboard = material(PhKeyboard, "Keyboard");
 export const Leaf = material(PhLeaf, "Leaf");
 export const Lightning = material(PhLightning, "Lightning");
 export const LinkSimple = material(PhLinkSimple, "LinkSimple");
+export const ListBullets = material(PhListBullets, "ListBullets");
+export const ListChecks = material(PhListChecks, "ListChecks");
+export const ListNumbers = material(PhListNumbers, "ListNumbers");
 export const Lock = material(PhLock, "Lock");
 export const LockOpen = material(PhLockOpen, "LockOpen");
 export const LockSimple = material(PhLockSimple, "LockSimple");

@@ -2428,5 +2428,10 @@
   "Leuchten in der geschlossenen Notch und blinzeln ab und zu": "Brillan en el notch cerrado y parpadean de vez en cuando",
   "Leuchten in der geschlossenen Notch, blinzeln ab und zu und schauen zum Mauszeiger": "Brillan en el notch cerrado, parpadean de vez en cuando y miran hacia el puntero",
   "Platz für die Notch freihalten": "Reservar espacio para el notch",
-  "Maximierte Fenster enden an der geschlossenen Notch, am oberen oder unteren Rand. Der Streifen geht über die ganze Breite des Bildschirms; Spiele im Vollbild decken ihn weiter ab": "Las ventanas maximizadas terminan en el notch cerrado, en el borde superior o inferior. La franja ocupa todo el ancho de la pantalla; los juegos a pantalla completa la siguen cubriendo"
+  "Maximierte Fenster enden an der geschlossenen Notch, am oberen oder unteren Rand. Der Streifen geht über die ganze Breite des Bildschirms; Spiele im Vollbild decken ihn weiter ab": "Las ventanas maximizadas terminan en el notch cerrado, en el borde superior o inferior. La franja ocupa todo el ancho de la pantalla; los juegos a pantalla completa la siguen cubriendo",
+  "Aufzählung": "Viñetas",
+  "Nummerierte Liste": "Numeración",
+  "Checkliste": "Lista de comprobación",
+  "Listen und Checklisten": "Listas y listas de comprobación",
+  "Zeilen, die mit „-“, „1.“ oder „[]“ und einem Leerzeichen beginnen, werden Aufzählungen, nummerierte Listen und Checklisten zum Abhaken. Die Notiz bleibt reiner Text.": "Las líneas que empiezan por «-», «1.» o «[]» y un espacio se convierten en viñetas, listas numeradas y listas de comprobación para marcar. La nota sigue siendo texto sin formato."
 }

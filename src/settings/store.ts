@@ -191,6 +191,8 @@ export interface Settings {
   clipChips: boolean;
   /** Clipboard tool: a click on an entry also pastes it into the app that had the keyboard before the notch opened (clipboard.rs). Off by default: it changes what a click does. */
   clipPaste: boolean;
+  /** Note tool: lines that start with "- ", "1. " or "- [ ] " are drawn as bullets, numbers and checkboxes (ListNote in NotesView). Off by default: the note stays the plain text field. */
+  noteLists: boolean;
   /** Translate tool: the target language ("" = Crest's own) and whether the provider set in Ask may translate a pair with no model on this PC. Off by default: the text would leave the PC. */
   translate: { target: string; provider: boolean };
   /** Crest's bar in place of Windows' taskbar (Windows only, off by default): its zones, size, background and pinned apps (src/features/taskbar). */
@@ -271,6 +273,7 @@ const defaults: Settings = {
   setup: { done: false },
   clipChips: true,
   clipPaste: false,
+  noteLists: false,
   translate: { target: "", provider: false },
   taskbar: TASKBAR_DEFAULTS,
   screenTime: { on: false },

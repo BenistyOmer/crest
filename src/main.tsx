@@ -133,7 +133,7 @@ void languageReady.then(startPomeloWheel);
 // The notch isn't a web page: no browser context menu (except in text fields for
 // cut/paste) and in the app no browser shortcuts like reload or print.
 window.addEventListener("contextmenu", (e) => {
-  if (!(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) e.preventDefault();
+  if (!(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || (e.target instanceof HTMLElement && e.target.isContentEditable))) e.preventDefault();
 });
 if (isNative) {
   window.addEventListener("keydown", (e) => {

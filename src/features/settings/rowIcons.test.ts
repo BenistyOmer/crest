@@ -33,6 +33,7 @@ const FILES = [
   "features/pomelo/PomeloSettings.tsx",
   "features/clipboard/ClipboardSettings.tsx",
   "features/translate/TranslateSettings.tsx",
+  "features/notes/NotesSettings.tsx",
   "features/usage/UsageSettings.tsx",
   "features/portable/PortableNote.tsx",
   "features/meeting/HideFromSharingRow.tsx",

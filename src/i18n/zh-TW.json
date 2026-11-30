@@ -2427,5 +2427,10 @@
 "Leuchten in der geschlossenen Notch und blinzeln ab und zu": "在收合的瀏海中發亮，並偶爾眨眼",
 "Leuchten in der geschlossenen Notch, blinzeln ab und zu und schauen zum Mauszeiger": "在收合的瀏海中發亮、偶爾眨眼，並望向滑鼠游標",
 "Platz für die Notch freihalten": "為瀏海保留空間",
-"Maximierte Fenster enden an der geschlossenen Notch, am oberen oder unteren Rand. Der Streifen geht über die ganze Breite des Bildschirms; Spiele im Vollbild decken ihn weiter ab": "最大化視窗會在上方或下方的收合瀏海前結束。保留區會橫跨整個螢幕寬度；全螢幕遊戲仍會覆蓋它"
+"Maximierte Fenster enden an der geschlossenen Notch, am oberen oder unteren Rand. Der Streifen geht über die ganze Breite des Bildschirms; Spiele im Vollbild decken ihn weiter ab": "最大化視窗會在上方或下方的收合瀏海前結束。保留區會橫跨整個螢幕寬度；全螢幕遊戲仍會覆蓋它",
+"Aufzählung": "項目符號",
+"Nummerierte Liste": "編號",
+"Checkliste": "檢查清單",
+"Listen und Checklisten": "清單與檢查清單",
+"Zeilen, die mit „-“, „1.“ oder „[]“ und einem Leerzeichen beginnen, werden Aufzählungen, nummerierte Listen und Checklisten zum Abhaken. Die Notiz bleibt reiner Text.": "以「-」、「1.」或「[]」加一個空格開頭的行會變成項目符號清單、編號清單與可勾選的檢查清單。筆記仍是純文字。"
 }

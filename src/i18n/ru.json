@@ -2428,5 +2428,10 @@
   "Leuchten in der geschlossenen Notch und blinzeln ab und zu": "Светятся в закрытом вырезе и время от времени моргают",
   "Leuchten in der geschlossenen Notch, blinzeln ab und zu und schauen zum Mauszeiger": "Светятся в закрытом вырезе, время от времени моргают и смотрят на указатель",
   "Platz für die Notch freihalten": "Оставлять место для выреза",
-  "Maximierte Fenster enden an der geschlossenen Notch, am oberen oder unteren Rand. Der Streifen geht über die ganze Breite des Bildschirms; Spiele im Vollbild decken ihn weiter ab": "Развёрнутые окна заканчиваются у закрытого выреза, у верхнего или нижнего края. Полоса занимает всю ширину экрана; игры в полноэкранном режиме по-прежнему её закрывают"
+  "Maximierte Fenster enden an der geschlossenen Notch, am oberen oder unteren Rand. Der Streifen geht über die ganze Breite des Bildschirms; Spiele im Vollbild decken ihn weiter ab": "Развёрнутые окна заканчиваются у закрытого выреза, у верхнего или нижнего края. Полоса занимает всю ширину экрана; игры в полноэкранном режиме по-прежнему её закрывают",
+  "Aufzählung": "Маркированный список",
+  "Nummerierte Liste": "Нумерованный список",
+  "Checkliste": "Контрольный список",
+  "Listen und Checklisten": "Списки и контрольные списки",
+  "Zeilen, die mit „-“, „1.“ oder „[]“ und einem Leerzeichen beginnen, werden Aufzählungen, nummerierte Listen und Checklisten zum Abhaken. Die Notiz bleibt reiner Text.": "Строки, которые начинаются с «-», «1.» или «[]» и пробела, становятся маркированными, нумерованными и контрольными списками с отметками. Заметка остаётся обычным текстом."
 }
