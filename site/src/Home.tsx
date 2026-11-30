@@ -6,7 +6,7 @@ import { Waves } from "./Waves";
 import { News } from "./News";
 import { Catalog } from "./Catalog";
 import { DEMO_FULL, DEMO_ORIGIN } from "./demo";
-import { num, useStats } from "./live";
+import { num, useStats, weekTotal } from "./live";
 import { useWide } from "./wide";
 import { RELEASE } from "./release";
 import { Faq, Footer, Install, Make, Mark, Nav, Privacy, REPO, Rise } from "./Sections";
@@ -189,15 +189,16 @@ function Downloads() {
   );
 }
 
-/** How many computers run Crest today, from the daily count, linked to /stats/; nothing until there is a count to show. */
+/** How many computers ran Crest this week, the last seven daily counts added up (live.ts), linked to /stats/; nothing until there is a count to show. */
 function Live() {
   const s = useStats();
-  if (!s?.today.total) return null;
+  const week = s ? weekTotal(s.days) : 0;
+  if (!week) return null;
   return (
     <a className="hero-live" href="/stats/">
       <span className="hero-live-dot" aria-hidden="true" />
       <span>
-        <strong>{num(s.today.total)}</strong> computers run Crest today<span className="hero-live-then">, {num(s.yesterday)} yesterday</span>
+        <strong>{num(week)}</strong> computers ran Crest this week
       </span>
     </a>
   );

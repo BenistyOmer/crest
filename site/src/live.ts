@@ -25,3 +25,6 @@ export function useStats() {
 }
 
 export const num = (n: number) => n.toLocaleString("en-GB");
+
+/** The last seven days' counts added up, today included. Each day counts a computer once, so one that ran every day counts seven times. */
+export const weekTotal = (days: Stats["days"]): number => days.slice(-7).reduce((sum, d) => sum + d.n, 0);

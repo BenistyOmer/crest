@@ -723,14 +723,6 @@
 .hero-live strong {
   font-weight: 800;
 }
-.hero-live-then {
-  color: var(--label-2);
-}
-@media (max-width: 480px) {
-  .hero-live-then {
-    display: none;
-  }
-}
 .hero-live-dot {
   width: 8px;
   height: 8px;

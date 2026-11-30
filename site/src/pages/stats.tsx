@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { num, useStats } from "../live";
+import { num, useStats, weekTotal } from "../live";
 import { mount, Page } from "../Page";
 import { REPO, Rise } from "../Sections";
 import { ArrowUpRight } from "../icons";
@@ -81,14 +81,14 @@ function Today() {
   );
 }
 
-/** The two figures in the page's green head: today's live count (zero until anyone is counted) and the README's download total. */
+/** The two figures in the page's green head: this week's live count, the last seven days added up (zero until anyone is counted), and the README's download total. */
 function HeadFigures() {
   const s = useStats();
   const d = __SITE_DOWNLOADS__;
   return (
     <>
       <span className="head-fig">
-        <strong>{s === undefined ? "…" : num(s?.today.total ?? 0)}</strong> computers run Crest today, live
+        <strong>{s === undefined ? "…" : num(s ? weekTotal(s.days) : 0)}</strong> computers ran Crest this week, live
       </span>
       {d && (
         <span className="head-fig">
