@@ -759,13 +759,8 @@ fn sync(app: &AppHandle) {
     if hide {
         let _ = window.hide();
     } else {
-        // Without taking activation: shown by a rule or the hotkey, the notch must leave the keyboard, and the rules, on the app in
-        // front (#111). tao's show activates the window.
-        #[cfg(windows)]
-        if let Ok(hwnd) = window.hwnd() {
-            let _ = unsafe { windows::Win32::UI::WindowsAndMessaging::ShowWindow(hwnd, windows::Win32::UI::WindowsAndMessaging::SW_SHOWNOACTIVATE) };
-        }
-        #[cfg(not(windows))]
+        // Through tao, which keeps its own visible flag: a raw ShowWindow left it false, and tao's next flag change hid the notch
+        // for good (#130). Its activation no longer moves the rules, which never read the notch's own window (`ruled_front`, #111).
         let _ = window.show();
         restack(app);
         // Let the click-through state be set again after show() (the poll caches the old one).
@@ -1357,6 +1352,16 @@ mod tests {
     }
 
     #[cfg(windows)]
+    #[test]
+    fn the_rules_show_the_notch_through_tao_so_its_visible_flag_follows() {
+        // Shown by a raw ShowWindow, tao still thought the notch hidden, and its next flag change (click-through as the pointer
+        // moves, always on top) hid it for good, until Crest restarted (#130).
+        let code = include_str!("display.rs");
+        let sync = &code[code.find("fn sync(app: &AppHandle)").unwrap()..];
+        let sync = &sync[..sync.find("\n}").unwrap()];
+        assert!(sync.contains("let _ = window.show();") && !sync.contains("SW_SHOWNOACTIVATE"), "{sync}");
+    }
+
     #[test]
     fn the_bar_or_the_notch_in_front_leaves_the_rules_on_the_window_before_it() {
         let h = |n: isize| HWND(n as _);
