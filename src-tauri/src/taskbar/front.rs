@@ -131,9 +131,26 @@ fn held(start_open: bool, other: bool, crest: bool) -> bool {
 }
 
 /// A bar hides over a full-screen app in front of its monitor, except while Start shows on that monitor (`start_on`): Start
-/// brings Windows' taskbar up over a maximized window or a game, and the bar comes up with it.
-fn hides(full: bool, start_on: Option<isize>, monitor: isize) -> bool {
-    full && start_on != Some(monitor)
+/// brings Windows' taskbar up over a maximized window or a game, and the bar comes up with it. Once up it stays while it is
+/// being used (`kept`), or a click on it, which closes Start, would hide it before the click lands (#131).
+fn hides(full: bool, start_on: Option<isize>, monitor: isize, kept: bool) -> bool {
+    full && start_on != Some(monitor) && !kept
+}
+
+/// A bar that is up over a full-screen app (`up`) stays while the pointer is on it or one of Crest's windows (its menus and
+/// panels) is in front. One that was hidden is not brought back by the pointer alone, which reaches the bottom of a game too.
+fn kept(up: bool, pointer_on: bool, crest_front: bool) -> bool {
+    up && (pointer_on || crest_front)
+}
+
+/// The bars up over a full-screen app at the last poll, by label (`kept`).
+static UP_OVER_FULL: LazyLock<Mutex<Vec<String>>> = LazyLock::new(|| Mutex::new(Vec::new()));
+
+/// Whether the pointer is on this bar's window.
+fn pointer_on(bar: HWND) -> bool {
+    let (mut point, mut rect) = (POINT::default(), RECT::default());
+    let read = unsafe { GetCursorPos(&mut point).is_ok() && GetWindowRect(bar, &mut rect).is_ok() };
+    read && point.x >= rect.left && point.x < rect.right && point.y >= rect.top && point.y < rect.bottom
 }
 
 /// Another monitor shares part of this one's bottom edge: there the pointer passes on to it instead of stopping at the edge,
@@ -229,13 +246,21 @@ pub(crate) fn poll(app: &AppHandle, raw: HWND, foreground: HWND) {
     // Windows gives it the front, the pointer's, where the Start button or the key opened it.
     let start_on = start::open().then(|| if raw.is_invalid() { pointer_monitor() } else { Some(tasks::monitor_of(raw)) }).flatten();
     let mut rects = Vec::new();
+    let crest_front = !raw.is_invalid() && display::window_pid(raw) == own;
+    let mut up_over_full = UP_OVER_FULL.lock().unwrap();
     for (label, bar, m) in &bars {
         let ahead = front(fg, listed_on == *m, seen.desktop_on == Some(*m), &stacks[m]);
         let monitor = HMONITOR(*m as _);
         // The foreground counts with Windows' exclusive full screen, which speaks of it only; the window in front, if another, without.
         let full = (fg_on == *m && display::fills(foreground, monitor, exclusive))
             || ahead.is_some_and(|w| w != foreground.0 as isize && display::fills(HWND(w as _), monitor, false));
-        screens::set_fullscreen(app, label, hides(full, start_on, *m));
+        let keep = kept(up_over_full.contains(label), pointer_on(*bar), crest_front);
+        let hide = hides(full, start_on, *m, keep);
+        up_over_full.retain(|l| l != label);
+        if full && !hide {
+            up_over_full.push(label.clone());
+        }
+        screens::set_fullscreen(app, label, hide);
         if auto_hide {
             let rect = may_slide(active_only, fg, listed_on == *m).then(|| rect_for(ahead, *bar, *m, &monitors)).flatten();
             rects.push((label.clone(), rect));
@@ -384,10 +409,22 @@ mod tests {
 
     #[test]
     fn start_brings_the_bar_back_over_a_full_screen_app_on_its_monitor() {
-        assert!(hides(true, None, 1)); // a full-screen app in front: the bar hides
-        assert!(!hides(true, Some(1), 1)); // Start opens over it, a game too: the bar comes up, as Windows' taskbar does
-        assert!(hides(true, Some(2), 1)); // Start on another monitor: this bar stays hidden
-        assert!(!hides(false, None, 1));
+        assert!(hides(true, None, 1, false)); // a full-screen app in front: the bar hides
+        assert!(!hides(true, Some(1), 1, false)); // Start opens over it, a game too: the bar comes up, as Windows' taskbar does
+        assert!(hides(true, Some(2), 1, false)); // Start on another monitor: this bar stays hidden
+        assert!(!hides(false, None, 1, false));
+    }
+
+    #[test]
+    fn a_bar_up_over_a_full_screen_app_stays_while_it_is_being_used() {
+        // A click on the bar closes Start and the game is in front again: the bar stays while the pointer is on it, or one of
+        // Crest's menus or panels is in front, so the click lands (#131).
+        assert!(!hides(true, None, 1, true));
+        // Once it was hidden, nothing but Start brings it back over the game: the pointer at the bottom of a game does not.
+        assert!(kept(false, true, false) == false);
+        assert!(kept(true, true, false) && kept(true, false, true));
+        // Up, but the pointer left it and nothing of Crest's is in front: it hides again.
+        assert!(!kept(true, false, false));
     }
 
     #[test]
