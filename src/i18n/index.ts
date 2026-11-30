@@ -37,6 +37,16 @@ export function english(shown: string): string {
   return en[reverse.ids.get(shown) ?? shown] ?? "";
 }
 
+/**
+ * Each of `keys` in every one of Crest's languages, German (the key) and English included, for the bar's search, so a name typed in
+ * any of them is found whatever the interface's language. Loads the dictionaries not loaded yet and keeps only these keys, so the rest
+ * can go; a dictionary that fails to load is left out.
+ */
+export async function namesInEveryLanguage(keys: readonly string[]): Promise<Map<string, string[]>> {
+  const dicts = [en, ...(await Promise.all(Object.values(loaders).map((load) => load().catch((): Dict => ({})))))];
+  return new Map(keys.map((key) => [key, [...new Set([key, ...dicts.map((d) => d[key]).filter((s): s is string => !!s)])]]));
+}
+
 /** Locale for Intl (numbers, dates, weekdays). */
 export function locale(): string {
   return localeFor(language.get(), navigator.language);

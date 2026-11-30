@@ -176,6 +176,23 @@ pub fn set_passthrough(on: bool, state: State<'_, HitState>) {
     state.passthrough.store(on, Ordering::Relaxed);
 }
 
+/// The pointer anywhere on the desktop in the page's CSS px, as the poll below reads it, for the eyes in the closed notch (#91):
+/// the page asks about 16 times a second, only while they show. Physical px from the window's corner over this window's
+/// scale, so on another monitor at another scale the distance is off but the direction holds, which is all the eyes use.
+/// None on Linux, where Wayland hides the pointer from a client, and while the window is hidden.
+#[tauri::command(async)]
+pub fn notch_pointer(window: WebviewWindow, app: AppHandle) -> Option<(f64, f64)> {
+    if cfg!(target_os = "linux") || crate::display::is_hidden(&app) {
+        return None;
+    }
+    #[cfg(windows)]
+    let geometry = geometry(window.hwnd().ok()?.0 as isize);
+    #[cfg(not(windows))]
+    let geometry = geometry(&window);
+    let (dx, dy, scale) = geometry?;
+    Some(to_page(dx, dy, scale, app.state::<HitState>().zoom(), crate::text_scale::get()))
+}
+
 /// Kept open (the pin in the notch's header); with Behind on, kept open it rests under the windows again (display.rs `restack`).
 #[tauri::command]
 pub fn set_pinned(pinned: bool, window: WebviewWindow, state: State<'_, HitState>, app: AppHandle) {

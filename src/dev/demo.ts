@@ -105,7 +105,7 @@ export function startDemo() {
     weather: { name: "Amsterdam", lat: 52.37, lon: 4.89, auto: false },
     ask: { provider: "anthropic", configs: { ...s.ask.configs, anthropic: { model: "claude-opus-5-5", effort: "high", baseUrl: "" } } },
     usage: { ...s.usage, cursor: true },
-    github: { user: "andrealo20" },
+    github: { user: "andrealo20", repo: "" },
     leetcode: { user: "coder" },
     privacyDots: true,
     // Every tool in its own colour, the way the website shows them, and the timer in its pixel look.
@@ -133,6 +133,8 @@ export function startDemo() {
       order: ["equalizer", ...PART_IDS.filter((id) => id !== "equalizer")],
       parts: { ...s.closed.parts, timer: true, discord: true, rings: true, title: false, readings: true, equalizer: true, clock: true, github: false, calendar: false, script: true, downloads: true, weather: true },
       readings: { ...s.closed.readings, cpu: true, ram: true, gpu: true },
+      // ?eyes shows the eyes (#91), following the pointer over the page; the site's stage keeps its row as it is.
+      eyes: params.has("eyes"),
     },
   }));
   // Keys the tools look for, so the portfolio shows its accounts.

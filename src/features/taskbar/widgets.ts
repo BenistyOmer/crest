@@ -36,6 +36,23 @@ export const sysPrimaryOnly = (id: SysItem): boolean => PRIMARY_SYS.includes(sys
 export const privacyOnBar = (t: TaskbarSettings): boolean => t.enabled && Object.values(t.zones).some((items) => items.includes("sys:privacy"));
 /** Whether the Next to-do shortcut applies: on, with the Next to-do widget on the bar. */
 export const todoOnBar = (t: TaskbarSettings): boolean => t.enabled && Object.values(t.zones).some((items) => items.includes("todo"));
+/** What says "input method" at the end of Windows' names for one, and Microsoft's prefix on all of its own: neither tells two apart. */
+const METHOD_GENERIC = /(\s+(IME|Input Method|Input)|输入法|輸入法|入力|입력기)\s*$/i;
+const METHOD_VENDOR = /^(微软|微軟|Microsoft)\s*/i;
+
+/**
+ * The input method's name short enough for the input language's button (#99): a Latin one by its first word's first three letters,
+ * upper case ("Microsoft Pinyin" PIN), any other by its first two characters ("微信输入法" 微信).
+ * shortcut: two methods of one vendor still look alike (搜狗拼音 and 搜狗五笔 are both 搜狗); the full name is in the button's label.
+ */
+export function methodShort(name: string): string {
+  let s = name.trim();
+  s = s.replace(METHOD_GENERIC, "") || s;
+  s = s.replace(METHOD_VENDOR, "") || s;
+  const latin = /^[A-Za-z0-9]+/.exec(s);
+  return latin ? latin[0].slice(0, 3).toUpperCase() : Array.from(s.replace(/\s/g, "")).slice(0, 2).join("");
+}
+
 /** What the privacy button shows, in Windows' order. */
 export const privacyParts = (p: PrivacyState): ("mic" | "camera" | "location")[] => (["mic", "camera", "location"] as const).filter((k) => p[k]);
 /** What Add Windows button offers, in SYS_IDS' order: the buttons not on the bar. */

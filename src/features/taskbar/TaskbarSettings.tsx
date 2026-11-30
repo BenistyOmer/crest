@@ -21,7 +21,7 @@ import { normalizeFavorites } from "../launcher/apps";
 import { activeTheme, darkInk } from "../themes/store";
 import { GlassFps, GlassSlider } from "../themes/ThemeSettings";
 import { barLook, barVeil, themeVeils } from "./look";
-import { fitIcon, HEIGHT, ICON, moveItem, START_ICONS, stepFocus, stepItem, taskbarShown, TOOL_BUTTONS, TRANSPARENCY, WIDGET_SIZE, STATUS_STYLES, type BarItem, type AppsOn, type BarEdge, type BarShape, type Combine, type EmptyDouble, type MarkStyle, type StartIcon, type StatusStyle, type SysItem, type ToolItem, type Zone } from "./model";
+import { fitIcon, HEIGHT, ICON, moveItem, START_ICONS, stepFocus, stepItem, taskbarShown, TOOL_BUTTONS, TRANSPARENCY, WIDGET_SIZE, STATUS_STYLES, type BarItem, type AppsOn, type BarEdge, type BarShape, type Combine, type EmptyDouble, type MarkStyle, type StartIcon, type StatusIcons, type StatusStyle, type SysItem, type ToolItem, type Zone } from "./model";
 import { demoBarOffered, setTaskbar } from "./store";
 import { AddSys, AddTool, AddWidget, WidgetOptions } from "./WidgetRows";
 import { toolInfo } from "./toolInfo";
@@ -52,11 +52,13 @@ const SHAPE_LABEL: Record<BarShape, string> = { docked: "Angedockt", floating: "
 const COMBINE_LABEL: Record<Combine, string> = { always: "Immer", full: "Wenn die Taskleiste voll ist", never: "Nie" };
 const EMPTY_DOUBLE_LABEL: Record<EmptyDouble, string> = { none: "Nichts", desktop: "Desktop anzeigen", taskmgr: "Task-Manager" };
 const STATUS_STYLE_LABEL: Record<StatusStyle, string> = { apple: "iPhone und Mac", windows: "Windows 11", icons: "Crest-Symbole", cells: "Zellen" };
+/** Stato's three glyphs in Taskbar → General, each with its own style. */
+const STATUS_ICON_ROWS: [keyof StatusIcons, RowSymbol, string][] = [["net", "wifi", "WLAN"], ["sound", "volume_up", "Lautstärke"], ["battery", "battery_full", "Akku"]];
 const APPS_ON_LABEL: Record<AppsOn, string> = { all: "Allen Taskleisten", main: "Haupttaskleiste und Taskleiste mit dem Fenster", own: "Taskleiste mit dem Fenster" };
 
 /** Taskbar → General: the bar on or off, whether it slides away when a window touches it, what a double click beside its buttons does, and where the system icons it leaves out are. */
 export function TaskbarGeneral() {
-  const { enabled, autoHide, activeScreenOnly, shape, emptyDouble, flashing, wheelVolume, batteryPercent, statusStyle, allScreens, appsOn, clockAll, winKeys } = settings.use().taskbar;
+  const { enabled, autoHide, activeScreenOnly, hideMotion, shape, emptyDouble, flashing, wheelVolume, batteryPercent, statusIcons, allScreens, appsOn, clockAll, winKeys } = settings.use().taskbar;
   // Bars that stay up with auto-hide on (Rust front.rs `stays_up`), read as the page opens and when the switch changes.
   const [blocked, setBlocked] = useState(0);
   useEffect(() => void taskbar.slideBlocked().then(setBlocked, () => {}), [autoHide]);
@@ -122,6 +124,21 @@ export function TaskbarGeneral() {
           <Switch label={t("Nur auf dem Bildschirm, auf dem du arbeitest")} checked={activeScreenOnly} onChange={(on) => setTaskbar({ activeScreenOnly: on })} />
         </Row>
       )}
+      {autoHide && (
+        <Row icon="blur_linear" label={t("Ausblenden und Einblenden")}>
+          <Segmented
+            id="taskbar-hide-motion"
+            size="sm"
+            label={t("Ausblenden und Einblenden")}
+            value={hideMotion}
+            onChange={(hideMotion) => setTaskbar({ hideMotion })}
+            options={[
+              { value: "slide", label: t("Gleiten") },
+              { value: "fade", label: t("Gleiten und verblassen") },
+            ]}
+          />
+        </Row>
+      )}
       <Row
         icon="keyboard"
         label={t("Windows-Tasten auf der Leiste")}
@@ -166,14 +183,16 @@ export function TaskbarGeneral() {
       <Row icon="battery_full" label={t("Akkustand in Prozent")} hint={t("Neben dem Akku in Status und in der Version Klassisch des Akku-Widgets")}>
         <Switch label={t("Akkustand in Prozent")} checked={batteryPercent} onChange={(on) => setTaskbar({ batteryPercent: on })} />
       </Row>
-      <Row icon="wifi" label={t("Symbole in Status")} hint={t("WLAN, Lautstärke und Akku")}>
-        <Select
-          width="w-44"
-          value={statusStyle}
-          options={STATUS_STYLES.map((v) => ({ value: v, label: t(STATUS_STYLE_LABEL[v]) }))}
-          onChange={(statusStyle) => setTaskbar({ statusStyle })}
-        />
-      </Row>
+      {STATUS_ICON_ROWS.map(([key, icon, label]) => (
+        <Row key={key} icon={icon} label={t(label)} hint={t("Symbole in Status")}>
+          <Select
+            width="w-44"
+            value={statusIcons[key]}
+            options={STATUS_STYLES.map((v) => ({ value: v, label: t(STATUS_STYLE_LABEL[v]) }))}
+            onChange={(style) => setTaskbar({ statusIcons: { ...statusIcons, [key]: style } })}
+          />
+        </Row>
+      ))}
       <Row icon="mouse" label={<span className="whitespace-normal">{t("Doppelklick auf eine freie Stelle")}</span>}>
         <Select
           width="w-44"
@@ -409,7 +428,7 @@ export function TaskbarApps() {
  * Colours, theme and the glass's sliders are the ones of Notch → Themes.
  */
 export function TaskbarLook() {
-  const { shape, height, iconSize, widgetSize, surface, transparency, glass, glassLook, autoHide, position, marks, startIcon, keepClear } = settings.use().taskbar;
+  const { shape, height, iconSize, widgetSize, surface, transparency, glass, glassLook, autoHide, position, marks, startIcon, keepClear, magnify } = settings.use().taskbar;
   // The bar keeps a strip of the work area: docked, or another shape with Keep room for the bar (#108).
   const reserving = shape === "docked" || keepClear;
   // Brand names stay as they are, as the Style row's button writes them.
@@ -475,6 +494,9 @@ export function TaskbarLook() {
             { value: "line", label: t("Linie") },
           ]}
         />
+      </Row>
+      <Row icon="zoom_in" label={t("Symbole unter dem Zeiger vergrößern")} hint={t("Ausgeschaltet heben sich die Symbole nur ein wenig an, wie wenn das System Animationen ausschaltet")}>
+        <Switch label={t("Symbole unter dem Zeiger vergrößern")} checked={magnify} onChange={(on) => setTaskbar({ magnify: on })} />
       </Row>
       {/* One child: Group draws a divider between its children. */}
       <div className="pb-3">

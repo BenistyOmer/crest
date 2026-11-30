@@ -251,9 +251,150 @@ async fn from_api(client: &reqwest::Client, user: &str, token: &str) -> Result<C
     Ok(Contributions { user: user.to_string(), total: calendar.total_contributions, days, source: "api", fetched_at: now_ms() })
 }
 
+// The overview of the bar's GitHub widget (version Overview): the stars, open pull requests and open issues of one repo or of all
+// the user's own. Two REST requests a read, cached a little under the frontend's 5 minute poll: with the token they count against
+// its 5000 an hour, without it against the 60 an hour GitHub gives an address (and 10 a minute for search).
+const OVERVIEW_CACHE: Duration = Duration::from_secs(290);
+
+#[derive(Clone, Serialize, PartialEq, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Overview {
+    stars: u32,
+    prs: u32,
+    issues: u32,
+    fetched_at: u64,
+}
+
+#[derive(Default)]
+pub struct OverviewState(Mutex<Option<(String, Instant, Overview)>>);
+
+#[derive(Deserialize)]
+struct RepoCounts {
+    stargazers_count: u32,
+    open_issues_count: u32,
+}
+
+#[derive(Deserialize)]
+struct SearchCount {
+    total_count: u32,
+}
+
+/// `owner/name`: a valid login, then a repo name of letters, digits, `-`, `_` and `.`, never `.`, `..` or ending in `.git`.
+fn valid_repo(repo: &str) -> bool {
+    let Some((owner, name)) = repo.split_once('/') else { return false };
+    valid_user(owner)
+        && (1..=100).contains(&name.len())
+        && name.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
+        && name != "."
+        && name != ".."
+        && !name.ends_with(".git")
+}
+
+/// The repo the overview reads: a bare name is one of `user`'s own (`crest` is `user/crest`), `owner/name` stays as it is.
+fn full_repo(user: &str, repo: &str) -> String {
+    if repo.is_empty() || repo.contains('/') || user.is_empty() { repo.to_string() } else { format!("{user}/{repo}") }
+}
+
+/// Stars, open PRs and open issues: GitHub counts a repo's open PRs among its open issues, so the PRs found by search come off.
+fn tally(repos: &[RepoCounts], prs: u32) -> (u32, u32, u32) {
+    let stars = repos.iter().map(|r| r.stargazers_count).sum();
+    let open: u32 = repos.iter().map(|r| r.open_issues_count).sum();
+    (stars, prs, open.saturating_sub(prs))
+}
+
+async fn read_json<T: serde::de::DeserializeOwned>(request: reqwest::RequestBuilder) -> Result<T, String> {
+    let r = request.send().await.map_err(net_error)?;
+    if r.status() == reqwest::StatusCode::UNAUTHORIZED {
+        return Err("token-rejected".into());
+    }
+    if !r.status().is_success() {
+        return Err(status_error(r.status()));
+    }
+    r.json().await.map_err(|_| "parse".to_string())
+}
+
+/// The overview of `repo` (`owner/name`, or a bare name for one of `user`'s own), or with `repo` empty of all of `user`'s own repos.
+#[tauri::command]
+pub async fn github_overview(user: String, repo: String, force: bool, state: State<'_, OverviewState>) -> Result<Overview, String> {
+    let user = user.trim().to_string();
+    let repo = full_repo(&user, repo.trim());
+    let scope = if repo.is_empty() {
+        if user.is_empty() {
+            return Err("no-user".into());
+        }
+        if !valid_user(&user) {
+            return Err("not-found".into());
+        }
+        format!("user:{user}")
+    } else {
+        if !valid_repo(&repo) {
+            return Err("not-found".into());
+        }
+        format!("repo:{repo}")
+    };
+    if let Some((cached, at, data)) = state.0.lock().unwrap().as_ref() {
+        let max_age = if force { MIN_FORCED } else { OVERVIEW_CACHE };
+        if cached.eq_ignore_ascii_case(&scope) && at.elapsed() < max_age {
+            return Ok(data.clone());
+        }
+    }
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(12))
+        .user_agent("Crest")
+        .build()
+        .map_err(|_| "failed".to_string())?;
+    let token = crate::secrets::read("github.token");
+    let get = |url: String| {
+        let request = client.get(url).header("Accept", "application/vnd.github+json");
+        match &token {
+            Some(t) => request.bearer_auth(t),
+            None => request,
+        }
+    };
+    // shortcut: the first 100 of the user's repos; follow the Link header for anyone with more.
+    let repos: Vec<RepoCounts> = if repo.is_empty() {
+        read_json(get(format!("https://api.github.com/users/{user}/repos?per_page=100&type=owner"))).await?
+    } else {
+        vec![read_json(get(format!("https://api.github.com/repos/{repo}"))).await?]
+    };
+    let prs: SearchCount = read_json(get(format!("https://api.github.com/search/issues?q={scope}+is:pr+is:open&per_page=1"))).await?;
+    let (stars, prs, issues) = tally(&repos, prs.total_count);
+    let data = Overview { stars, prs, issues, fetched_at: now_ms() };
+    *state.0.lock().unwrap() = Some((scope, Instant::now(), data.clone()));
+    Ok(data)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn checks_repo_names() {
+        assert!(valid_repo("andrealo20/crest"));
+        assert!(valid_repo("a-b/c.d_e-1"));
+        for bad in ["", "crest", "a/b/c", "../crest", "a/..", "a/ b", "a/b?x=1", "a/", "/b", "a/.git"] {
+            assert!(!valid_repo(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn a_bare_repo_name_is_one_of_the_users_own() {
+        assert_eq!(full_repo("andrealo20", "crest"), "andrealo20/crest");
+        assert_eq!(full_repo("andrealo20", "tauri-apps/tauri"), "tauri-apps/tauri");
+        assert_eq!(full_repo("", "crest"), "crest");
+        assert_eq!(full_repo("andrealo20", ""), "");
+    }
+
+    #[test]
+    fn tallies_stars_and_splits_open_issues_from_prs() {
+        let r = |stargazers_count, open_issues_count| RepoCounts { stargazers_count, open_issues_count };
+        // GitHub counts open PRs among a repo's open issues.
+        assert_eq!(tally(&[r(120, 9)], 3), (120, 3, 6));
+        assert_eq!(tally(&[r(120, 9), r(5, 2), r(0, 0)], 4), (125, 4, 7));
+        // A search fresher than the repos' counts never makes the issues negative.
+        assert_eq!(tally(&[r(1, 1)], 3), (1, 3, 0));
+        assert_eq!(tally(&[], 0), (0, 0, 0));
+    }
 
     fn day(date: &str, count: u32, level: u8) -> Day {
         Day { date: date.into(), count, level }

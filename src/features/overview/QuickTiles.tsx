@@ -9,6 +9,8 @@ import { outputIcon } from "./outputs";
 import { useHue } from "../themes/hues";
 import { t } from "../../i18n";
 import { sliderKey } from "../../ui/sliderKey";
+import { settings } from "../../settings/store";
+import { wheelBrightness } from "./brightness";
 
 /*
  * Overview's volume, output and brightness rows, shared with the bar's quick panel. Each view keeps its own layout and size;
@@ -190,7 +192,10 @@ export function BrightnessTile({ level, busy, hold, onLevel }: { level: number; 
         onPointerMove={(e) => e.currentTarget.hasPointerCapture(e.pointerId) && set(at(e.clientX))}
         onPointerUp={() => (busy.current = false)}
         onPointerCancel={() => (busy.current = false)}
-        onWheel={(e) => set(level + (e.deltaY < 0 ? 2 : -2))}
+        onWheel={(e) => {
+          const to = wheelBrightness(level, e.deltaY, settings.get().display.brightnessStep);
+          if (to !== level) set(to);
+        }}
         onKeyDown={(e) => {
           const to = sliderKey(e.key, level, 5, 0, 100);
           if (to === undefined) return;

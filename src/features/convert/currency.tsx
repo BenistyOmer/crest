@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
+import { Reorder, useDragControls } from "motion/react";
 import { createStore } from "../../lib/store";
-import { Plus, X } from "../../ui/iconset";
+import { CaretDown, CaretUp, DotsSixVertical, Plus, X } from "../../ui/iconset";
+import { springs } from "../../design/motion";
+import { MoveButton } from "../launcher/FavoriteList";
+import { moveZone } from "../clocks/zones";
 import { Select } from "../../ui/controls";
 import { locale, t } from "../../i18n";
 import { requestExtra } from "../../notch/size";
@@ -14,7 +18,8 @@ import { amountText, parseAmount } from "./parse";
 /*
  * Currencies at the central banks' reference rates (Frankfurter, the portfolio's source; Rust caches them for a minute). They are
  * asked for in the portfolio's base currency, so both share one cache, and any two others cross through that base. One amount on
- * top, in as many currencies as are listed under it (#87); a row's currency goes to the top with its value.
+ * top, in as many currencies as are listed under it (#87); a row's currency goes to the top with its value. The rows are put in order
+ * by their handle, or by the arrows from the keyboard (#103), and keep it (moreTargets).
  */
 
 // Per language, so a language change shows the new names.
@@ -103,40 +108,35 @@ export function CurrencyPanel() {
         {/* A listed currency picked here swaps places with the amount's, as a click on its row does, keeping the typed amount. */}
         <Select value={from} options={options} onChange={(c) => save(targets.includes(c) ? toTop(from, targets, c) : { from: c, targets })} width="w-44" />
       </div>
-      <ul className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-width:none]" style={{ gap: ROW_GAP }}>
-        {targets.map((c) => {
+      <Reorder.Group
+        as="ul"
+        axis="y"
+        layoutScroll
+        values={targets}
+        onReorder={(order: string[]) => save({ from, targets: order })}
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-width:none]"
+        style={{ gap: ROW_GAP }}
+      >
+        {targets.map((c, i) => {
           const result = convert(c);
           return (
-            <li key={c} className="flex shrink-0 items-center rounded-[10px] bg-fill-1" style={{ height: ROW }}>
-              <button
-                aria-label={t("{name} nach oben", { name: c })}
-                title={t("{name} nach oben", { name: c })}
-                // The amount follows: the other rows keep their values.
-                onClick={() => {
-                  if (result !== null) setInput(amountText(result, locale()));
-                  save(toTop(from, targets, c));
-                }}
-                className="pressable flex h-full min-w-0 flex-1 items-center justify-between gap-3 rounded-[10px] ps-3 pe-2 text-start"
-              >
-                <span className="tabular truncate text-[17px] leading-6 font-semibold text-label">
-                  {result === null ? "–" : result.toLocaleString(locale(), { style: "currency", currency: c })}
-                </span>
-                <span className="truncate text-caption text-label-3">{label(c)}</span>
-              </button>
-              {targets.length > 1 && (
-                <button
-                  aria-label={t("{name} entfernen", { name: c })}
-                  title={t("{name} entfernen", { name: c })}
-                  onClick={() => save({ from, targets: removeTarget(targets, c) })}
-                  className="pressable pressable-fill me-1 flex size-6 shrink-0 items-center justify-center rounded-full text-label-3 hover:text-label-2"
-                >
-                  <X size={11} weight="bold" />
-                </button>
-              )}
-            </li>
+            <CurrencyRow
+              key={c}
+              code={c}
+              result={result}
+              first={i === 0}
+              last={i === targets.length - 1}
+              // The amount follows: the other rows keep their values.
+              onTop={() => {
+                if (result !== null) setInput(amountText(result, locale()));
+                save(toTop(from, targets, c));
+              }}
+              onMove={(by) => save({ from, targets: moveZone(targets, c, by) })}
+              onRemove={targets.length > 1 ? () => save({ from, targets: removeTarget(targets, c) }) : undefined}
+            />
           );
         })}
-      </ul>
+      </Reorder.Group>
       <div className="flex items-center justify-between gap-2">
         <div className="truncate text-caption text-label-3">
           {day ? t("Referenzkurse vom {date}", { date: day }) : offline ? t("Keine Verbindung") : t("Kurse werden geladen …")}
@@ -164,5 +164,63 @@ export function CurrencyPanel() {
         )}
       </div>
     </div>
+  );
+}
+
+/** A listed currency. A click brings it to the top; only its handle drags, so a click on the row never starts a drag. */
+function CurrencyRow(props: { code: string; result: number | null; first: boolean; last: boolean; onTop: () => void; onMove: (by: -1 | 1) => void; onRemove?: () => void }) {
+  const { code: c, result } = props;
+  const drag = useDragControls();
+  const [dragging, setDragging] = useState(false);
+  return (
+    <Reorder.Item
+      value={c}
+      dragListener={false}
+      dragControls={drag}
+      transition={springs.snappy}
+      onDragStart={() => setDragging(true)}
+      onDragEnd={() => setDragging(false)}
+      whileDrag={{ scale: 1.02 }}
+      className={`group relative flex shrink-0 items-center rounded-[10px] ${dragging ? "z-10 bg-elevated shadow-[0_6px_18px_rgb(0_0_0/0.45)] material:shadow-level4 m3-dragged" : "bg-fill-1"}`}
+      style={{ height: ROW }}
+    >
+      <span
+        aria-hidden
+        onPointerDown={(e) => drag.start(e)}
+        className="flex h-full shrink-0 cursor-grab touch-none items-center ps-1.5 text-label-4 transition-colors group-hover:text-label-3 active:cursor-grabbing"
+      >
+        <DotsSixVertical size={13} weight="bold" />
+      </span>
+      <button
+        aria-label={t("{name} nach oben", { name: c })}
+        title={t("{name} nach oben", { name: c })}
+        onClick={props.onTop}
+        className="pressable flex h-full min-w-0 flex-1 items-center justify-between gap-3 rounded-[10px] ps-1.5 pe-2 text-start"
+      >
+        <span className="tabular truncate text-[17px] leading-6 font-semibold text-label">
+          {result === null ? "–" : result.toLocaleString(locale(), { style: "currency", currency: c })}
+        </span>
+        <span className="truncate text-caption text-label-3">{label(c)}</span>
+      </button>
+      {/* The keyboard's way to reorder, shown on hover and on focus as the Clocks rows' arrows are. */}
+      <div className="flex shrink-0 items-center opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+        <MoveButton label={t("Nach oben")} disabled={props.first} onClick={() => props.onMove(-1)}>
+          <CaretUp size={12} weight="bold" />
+        </MoveButton>
+        <MoveButton label={t("Nach unten")} disabled={props.last} onClick={() => props.onMove(1)}>
+          <CaretDown size={12} weight="bold" />
+        </MoveButton>
+      </div>
+      {props.onRemove && (
+        <button
+          aria-label={t("{name} entfernen", { name: c })}
+          title={t("{name} entfernen", { name: c })}
+          onClick={props.onRemove}
+          className="pressable pressable-fill me-1 flex size-6 shrink-0 items-center justify-center rounded-full text-label-3 hover:text-label-2"
+        >
+          <X size={11} weight="bold" />
+        </button>
+      )}
+    </Reorder.Item>
   );
 }

@@ -1,9 +1,10 @@
 import { askNotch } from "../../lib/tauriTransport";
 import { isNotchWindow } from "../../lib/windowKind";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { createStore } from "../../lib/store";
 import { rowVisible } from "../../notch/row/visibility";
-import { fetchGithub, type GithubContributions } from "../../platform/services";
+import { fetchGithub, fetchGithubOverview, type GithubContributions } from "../../platform/services";
+import { OVERVIEW_POLL_MS, overviewScope } from "./overview";
 import { settings } from "../../settings/store";
 import { onBarShows } from "../taskbar/barPanels";
 
@@ -101,4 +102,32 @@ export function useGithubViewer() {
     viewers.set((n) => n + 1);
     return () => viewers.set((n) => n - 1);
   }, []);
+}
+
+/**
+ * The GitHub widget's Overview, in the notch while the widget shows it: read at once and every 5 minutes (OVERVIEW_POLL_MS), again
+ * when the repo or the user changes. A passing error (offline, rate limited) keeps the last counts; a wrong repo, user or token drops them.
+ */
+export function useGithubOverview(): { stars: number; prs: number; issues: number } | null {
+  const g = settings.use().github;
+  const scope = overviewScope(g);
+  const [data, setData] = useState<{ stars: number; prs: number; issues: number } | null>(null);
+  useEffect(() => {
+    setData(null);
+    if (!scope) return;
+    let live = true;
+    const { user, repo } = settings.get().github;
+    const read = () =>
+      fetchGithubOverview(user.trim(), repo.trim(), false).then(
+        ({ stars, prs, issues }) => live && setData({ stars, prs, issues }),
+        (e) => live && (e === "not-found" || e === "no-user" || e === "token-rejected") && setData(null),
+      );
+    void read();
+    const id = setInterval(() => void read(), OVERVIEW_POLL_MS);
+    return () => {
+      live = false;
+      clearInterval(id);
+    };
+  }, [scope]);
+  return data;
 }

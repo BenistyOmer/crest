@@ -15,6 +15,9 @@
 //! or a bar's monitor, height or edge changed. An answer equal to the one last set is not set again, whatever rect Windows set
 //! for it, so maximized windows resize once, and a strip set too often in a short time is set no more for 60 s or until its bar
 //! changes (`Held`).
+//!
+//! The same appbars keep the notch's strips (notch_strip.rs, #63) on a thread of their own: `Appbars::keep` is what both share, each
+//! thread with its own registrations.
 
 use std::cell::RefCell;
 use std::path::Path;
@@ -31,8 +34,8 @@ use windows::Win32::UI::Shell::{
     SHAppBarMessage, ABE_BOTTOM, ABE_TOP, ABM_NEW, ABM_QUERYPOS, ABM_REMOVE, ABM_SETPOS, ABN_POSCHANGED, ABN_STATECHANGE, APPBARDATA,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, KillTimer, RegisterClassW, SetTimer, SetWindowPos, SWP_NOACTIVATE, SWP_NOZORDER,
-    WM_APP, WM_TIMER, WNDCLASSW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP,
+    CreateWindowExW, DefWindowProcW, DestroyWindow, GetWindowLongPtrW, KillTimer, RegisterClassW, SetTimer, SetWindowLongPtrW, SetWindowPos,
+    GWLP_USERDATA, SWP_NOACTIVATE, SWP_NOZORDER, WM_APP, WM_TIMER, WNDCLASSW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP,
 };
 
 use super::{bar, explorer, front, screens, tasks};
@@ -40,9 +43,9 @@ use crate::display;
 
 /// `REAPPBAR`'s flags. `ASK`: look again; `RENEW`: Explorer restarted, every kept appbar registers again; `FORCE`: Windows
 /// moved the appbars, every strip is asked for again.
-pub(super) const ASK: usize = 1;
-pub(super) const RENEW: usize = 2;
-pub(super) const FORCE: usize = 4;
+pub(crate) const ASK: usize = 1;
+pub(crate) const RENEW: usize = 2;
+pub(crate) const FORCE: usize = 4;
 /// A bar's strip set this many times within `BURST` is set no more for `PAUSE` or until the bar changes (`Held`). Its
 /// registration and each appbar coming or going on its edge set it once, seconds apart, and a new monitor, height or edge
 /// counts from zero again; appbars answering each other set it many times a second, and the fifth is not set.
@@ -60,39 +63,76 @@ static CLASS: Once = Once::new();
 /// What the notch last applied: the bar is docked, its height in CSS px, and it stands on the top edge.
 static WISH: Mutex<(bool, f64, bool)> = Mutex::new((false, 0.0, false));
 
-/// The strip each reserving bar stands on, by bar label, physical px. Held only to read or write.
-static STRIPS: Mutex<Vec<(String, RECT)>> = Mutex::new(Vec::new());
+/// The reserving bars' appbars, on the taskbar thread.
+static BARS: Appbars = Appbars::new(false, bars_moved);
 
-fn strips_lock() -> MutexGuard<'static, Vec<(String, RECT)>> {
-    STRIPS.lock().unwrap_or_else(|e| e.into_inner())
+fn bars_moved() {
+    super::post_to_thread(super::REAPPBAR, ASK | FORCE);
 }
 
 /// The strip `label`'s bar reserves, if it reserves one.
 pub(crate) fn strip(label: &str) -> Option<RECT> {
-    strips_lock().iter().find(|(l, _)| l == label).map(|&(_, r)| r)
+    BARS.lock().iter().find(|(l, _)| l == label).map(|&(_, r)| r)
 }
 
 /// Every reserved strip.
 pub(crate) fn strips() -> Vec<RECT> {
-    strips_lock().iter().map(|&(_, r)| r).collect()
+    BARS.strips()
 }
 
 /// Whether any bar reserves its strip.
 pub(crate) fn active() -> bool {
-    !strips_lock().is_empty()
+    !BARS.lock().is_empty()
 }
 
 /// No strip is reserved any more: the taskbar thread has ended (mod.rs `stop`), and its helpers with it.
 pub(super) fn clear() {
-    strips_lock().clear();
+    BARS.clear();
 }
 
-/// `label`'s strip, or none, published before the appbar call that moves the work area: a place or a notch refresh while
-/// the call is in progress (its broadcast can come inside it) then reads the strip with the new work area, not the old one.
-fn publish(label: &str, strip: Option<RECT>) {
-    let mut strips = strips_lock();
-    strips.retain(|(l, _)| l != label);
-    strips.extend(strip.map(|s| (label.to_owned(), s)));
+/// One appbar a set wants: its key (a bar's label, the notch's monitor), its monitor and its band in physical px.
+pub(crate) struct Want {
+    pub(crate) key: String,
+    pub(crate) monitor: RECT,
+    pub(crate) band: i32,
+}
+
+/// A set of appbars: the reserving bars' (here) or the notch's strips (notch_strip.rs). Each set lives on one thread, which keeps its
+/// registrations (`REGS`), so one never sees the other's.
+pub(crate) struct Appbars {
+    /// The strip each appbar stands on, by key, physical px. Held only to read or write.
+    strips: Mutex<Vec<(String, RECT)>>,
+    /// The band counts from the monitor's edge (`edge_band`), else from where Windows puts the appbar.
+    from_edge: bool,
+    /// Windows moved the appbars or a stopped strip's pause is over (`helper_proc`): posts a reconcile to the set's thread.
+    moved: fn(),
+}
+
+impl Appbars {
+    pub(crate) const fn new(from_edge: bool, moved: fn()) -> Self {
+        Appbars { strips: Mutex::new(Vec::new()), from_edge, moved }
+    }
+
+    fn lock(&self) -> MutexGuard<'_, Vec<(String, RECT)>> {
+        self.strips.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Every strip the set stands on.
+    pub(crate) fn strips(&self) -> Vec<RECT> {
+        self.lock().iter().map(|&(_, r)| r).collect()
+    }
+
+    pub(crate) fn clear(&self) {
+        self.lock().clear();
+    }
+
+    /// `key`'s strip, or none, published before the appbar call that moves the work area: a place or a notch refresh while
+    /// the call is in progress (its broadcast can come inside it) then reads the strip with the new work area, not the old one.
+    fn publish(&self, key: &str, strip: Option<RECT>) {
+        let mut strips = self.lock();
+        strips.retain(|(l, _)| l != key);
+        strips.extend(strip.map(|s| (key.to_owned(), s)));
+    }
 }
 
 /// The notch applied the bar (bar.rs `taskbar_apply`): whether it keeps a strip (`docked`: docked, or Keep room for the bar on), the
@@ -105,18 +145,34 @@ pub(crate) fn wish(docked: bool, band_css: f64, top: bool) {
 /// The appbars are brought in line on the taskbar thread, if it runs. Any thread: it only posts.
 pub(crate) fn refresh() {
     super::post_to_thread(super::REAPPBAR, ASK);
+    // The bars came, went, moved edge or grew: a notch strip on a bar's edge steps aside or comes back (notch_strip.rs).
+    crate::notch_strip::refresh();
+}
+
+/// The monitor of every bar there is, whether it reserves a strip or not.
+pub(crate) fn bar_monitors() -> Vec<RECT> {
+    screens::all().into_iter().filter_map(|(_, hwnd)| display::monitor_rect(HMONITOR(tasks::monitor_of(HWND(hwnd as _)) as _)).map(|(m, _)| m)).collect()
+}
+
+/// The flags a reconcile runs with: `flags` and what an earlier one still `owed`. And what it owes after: an Explorer restart's
+/// RENEW that found the calls not reaching Explorer yet, while it holds registrations to renew, waits for a reconcile that reaches it.
+pub(crate) fn with_owed(flags: usize, owed: usize, reachable: bool, held: bool) -> (usize, usize) {
+    let flags = flags | owed;
+    (flags, if flags & RENEW != 0 && !reachable && held { RENEW } else { 0 })
 }
 
 thread_local! {
+    /// The RENEW still owed on this thread (`with_owed`).
+    static OWED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     /// The registered helpers, on the taskbar thread. Taken out while `reconcile` works, never borrowed across an appbar call.
     static REGS: RefCell<Vec<Reg>> = const { RefCell::new(Vec::new()) };
 }
 
-/// One bar's registration.
+/// One appbar's registration.
 struct Reg {
-    label: String,
+    key: String,
     helper: HWND,
-    /// The bar's monitor, height in px and edge when its strip was last asked for.
+    /// Its monitor, band in px and edge when its strip was last asked for.
     monitor: RECT,
     band: i32,
     top: bool,
@@ -185,111 +241,138 @@ fn reconcile_locked(app: &AppHandle, flags: usize, hiding: bool) {
         })
         .collect();
     one_per_monitor(&mut bars);
-    let path = explorer::appbars_path();
-    // A record gone while helpers are held was removed by a restore (another process's, or this one's Off), with them.
-    let listed = path.as_deref().is_some_and(Path::exists);
-    let before = strips_lock().clone();
-    let mut regs = REGS.take();
-    let held = regs.len();
-    regs.retain(|reg| {
-        let gone = !bars.iter().any(|(l, ..)| *l == reg.label);
-        let remove = !listed || (gone && reachable) || step(wanted, true, reachable) == Step::Remove;
-        if remove {
-            // Never while another program's Shell_TrayWnd is first: the removal would reach it.
-            if reachable {
-                publish(&reg.label, None);
-                call(reg.helper, ABM_REMOVE, RECT::default(), top);
-            }
-            let _ = unsafe { DestroyWindow(reg.helper) };
-        }
-        !remove
-    });
-    let mut dirty = regs.len() != held;
-    let mut fresh: Vec<Reg> = Vec::new();
-    for (label, monitor, band) in &bars {
-        if regs.iter().any(|r| r.label == *label) || step(wanted, false, reachable) != Step::Register {
-            continue;
-        }
-        if let Some(helper) = helper(strip_for(*monitor, *band, top)) {
-            fresh.push(Reg { label: label.clone(), helper, monitor: *monitor, band: *band, top, held: Held::default() });
-        }
+    // Not wanted: no bar keeps its registration.
+    let wants: Vec<Want> = bars.into_iter().filter(|_| wanted).map(|(key, monitor, band)| Want { key, monitor, band }).collect();
+    // The bars stand on their strips, and the notch reads the monitors again; a notch strip on the bar's edge steps aside or back.
+    if BARS.keep(explorer::appbars_path().as_deref(), &wants, top, flags, reachable) {
+        bar::work_area_changed(app);
+        crate::notch_strip::refresh();
     }
-    // The record first, with every helper, so no registration is ever missing from it.
-    if !fresh.is_empty() {
-        let all: Vec<isize> = regs.iter().chain(&fresh).map(|r| r.helper.0 as isize).collect();
-        let written = match path.as_deref() {
-            Some(p) => crate::write_atomic(p, format_hwnds(&all).as_bytes()).map_err(|e| e.to_string()),
-            None => Err("no folder for it".to_owned()),
-        };
-        if let Err(e) = written {
-            eprintln!("taskbar: appbars record not written, no strip reserved: {e}");
-            for reg in fresh.drain(..) {
+}
+
+impl Appbars {
+    /// Brings this thread's registrations in line with `wanted` on the `top` (else bottom) edge, with `REAPPBAR`'s `flags`, under
+    /// explorer's lock. `record` lists every registration, written before each one. `reachable`: the calls reach Explorer; while
+    /// they do not, nothing is registered or removed. True when a strip changed.
+    pub(crate) fn keep(&self, record: Option<&Path>, wanted: &[Want], top: bool, flags: usize, reachable: bool) -> bool {
+        // A record gone while helpers are held was removed by a restore (another process's, or this one's Off), with them.
+        let listed = record.is_some_and(Path::exists);
+        let before = self.lock().clone();
+        let mut regs = REGS.take();
+        let held = regs.len();
+        let (flags, owed) = with_owed(flags, OWED.take(), reachable, held > 0);
+        OWED.set(owed);
+        regs.retain(|reg| {
+            let present = wanted.iter().any(|w| w.key == reg.key);
+            let remove = !listed || step(present, true, reachable) == Step::Remove;
+            if remove {
+                // Never while another program's Shell_TrayWnd is first: the removal would reach it.
+                if reachable {
+                    self.publish(&reg.key, None);
+                    call(reg.helper, ABM_REMOVE, RECT::default(), top);
+                }
                 let _ = unsafe { DestroyWindow(reg.helper) };
             }
+            !remove
+        });
+        let mut dirty = regs.len() != held;
+        let mut fresh: Vec<Reg> = Vec::new();
+        for w in wanted {
+            if regs.iter().any(|r| r.key == w.key) || step(true, false, reachable) != Step::Register {
+                continue;
+            }
+            if let Some(helper) = helper(strip_for(w.monitor, w.band, top), self.moved) {
+                fresh.push(Reg { key: w.key.clone(), helper, monitor: w.monitor, band: w.band, top, held: Held::default() });
+            }
         }
-    }
-    fresh.retain(|reg| {
-        let registered = call(reg.helper, ABM_NEW, RECT::default(), top).0 != 0;
-        if !registered {
+        // The record first, with every helper, so no registration is ever missing from it.
+        if !fresh.is_empty() {
+            let all: Vec<isize> = regs.iter().chain(&fresh).map(|r| r.helper.0 as isize).collect();
+            let written = match record {
+                Some(p) => crate::write_atomic(p, format_hwnds(&all).as_bytes()).map_err(|e| e.to_string()),
+                None => Err("no folder for it".to_owned()),
+            };
+            if let Err(e) = written {
+                eprintln!("appbar: record not written, no strip reserved: {e}");
+                for reg in fresh.drain(..) {
+                    let _ = unsafe { DestroyWindow(reg.helper) };
+                }
+            }
+        }
+        fresh.retain(|reg| {
+            let registered = call(reg.helper, ABM_NEW, RECT::default(), top).0 != 0;
+            if !registered {
+                let _ = unsafe { DestroyWindow(reg.helper) };
+                dirty = true;
+            }
+            registered
+        });
+        let kept = regs.len();
+        regs.extend(fresh);
+        // Registrations Windows leaves no room for (`edge_band` 0): removed below, never set to an empty strip.
+        let mut empty: Vec<usize> = Vec::new();
+        for (i, reg) in regs.iter_mut().enumerate() {
+            let Some(&Want { monitor, band, .. }) = wanted.iter().find(|w| w.key == reg.key) else { continue };
+            // A restarted Explorer registers a kept helper again; FALSE means it was still registered. TRUE: it has no strip
+            // there yet, so it is set as a new one.
+            let renewed = flags & RENEW != 0 && reachable && i < kept && call(reg.helper, ABM_NEW, RECT::default(), top).0 != 0;
+            let new = i >= kept || renewed;
+            let moved = reg.monitor != monitor || reg.band != band || reg.top != top;
+            // Renewed, Explorer knows no strip for it: set as a new one's.
+            if renewed {
+                reg.held = Held::default();
+            } else if moved {
+                reg.held.changed();
+            }
+            // A new edge is asked for on the kept registration: Windows moves an appbar to the edge its ABM_SETPOS names.
+            if !reachable || !(new || moved || flags & (FORCE | RENEW) != 0) {
+                continue;
+            }
+            let answer = call(reg.helper, ABM_QUERYPOS, strip_for(monitor, band, top), top).1;
+            let height = if self.from_edge { edge_band(answer, monitor, band, top) } else { band };
+            if height <= 0 {
+                empty.push(i);
+                continue;
+            }
+            let strip = settle(answer, height, top);
+            let (key, helper) = (&reg.key, reg.helper);
+            let stopped = reg.held.place(strip, Instant::now(), |strip| {
+                self.publish(key, Some(strip));
+                let s = call(helper, ABM_SETPOS, strip, top).1;
+                let _ = unsafe { SetWindowPos(helper, None, s.left, s.top, s.right - s.left, s.bottom - s.top, SWP_NOZORDER | SWP_NOACTIVATE) };
+                s
+            });
+            if stopped {
+                // A second past the pause, so the timer never lands inside it. DestroyWindow on the helper kills it.
+                let _ = unsafe { SetTimer(Some(reg.helper), PAUSE_TIMER, (PAUSE + Duration::from_secs(1)).as_millis() as u32, None) };
+                let (secs, pause, asked, set) = (BURST.as_secs(), PAUSE.as_secs(), reg.held.asked.unwrap_or_default(), reg.held.strip);
+                eprintln!(
+                    "appbar: {key}'s strip set {BURST_SETS} times in {secs} s, no more for {pause} s or until it changes: \
+                     ABM_QUERYPOS {answer:?}, settled {strip:?}, the last ABM_SETPOS of {asked:?} set {set:?}"
+                );
+            }
+            reg.monitor = monitor;
+            reg.band = band;
+            reg.top = top;
+        }
+        for i in empty.into_iter().rev() {
+            let reg = regs.remove(i);
+            self.publish(&reg.key, None);
+            call(reg.helper, ABM_REMOVE, RECT::default(), top);
             let _ = unsafe { DestroyWindow(reg.helper) };
             dirty = true;
         }
-        registered
-    });
-    let kept = regs.len();
-    regs.extend(fresh);
-    for (i, reg) in regs.iter_mut().enumerate() {
-        let Some(&(_, monitor, band)) = bars.iter().find(|(l, ..)| *l == reg.label) else { continue };
-        // A restarted Explorer registers a kept helper again; FALSE means it was still registered. TRUE: it has no strip
-        // there yet, so it is set as a new one.
-        let renewed = flags & RENEW != 0 && reachable && i < kept && call(reg.helper, ABM_NEW, RECT::default(), top).0 != 0;
-        let new = i >= kept || renewed;
-        let moved = reg.monitor != monitor || reg.band != band || reg.top != top;
-        // Renewed, Explorer knows no strip for it: set as a new one's.
-        if renewed {
-            reg.held = Held::default();
-        } else if moved {
-            reg.held.changed();
+        // After removals the record holds the helpers left, or goes with the last.
+        if let (true, Some(p)) = (dirty, record) {
+            let left: Vec<isize> = regs.iter().map(|r| r.helper.0 as isize).collect();
+            let _ = if left.is_empty() { std::fs::remove_file(p) } else { crate::write_atomic(p, format_hwnds(&left).as_bytes()) };
         }
-        // A new edge is asked for on the kept registration: Windows moves an appbar to the edge its ABM_SETPOS names.
-        if !reachable || !(new || moved || flags & (FORCE | RENEW) != 0) {
-            continue;
-        }
-        let answer = call(reg.helper, ABM_QUERYPOS, strip_for(monitor, band, top), top).1;
-        let strip = settle(answer, band, top);
-        let (label, helper) = (&reg.label, reg.helper);
-        let stopped = reg.held.place(strip, Instant::now(), |strip| {
-            publish(label, Some(strip));
-            let s = call(helper, ABM_SETPOS, strip, top).1;
-            let _ = unsafe { SetWindowPos(helper, None, s.left, s.top, s.right - s.left, s.bottom - s.top, SWP_NOZORDER | SWP_NOACTIVATE) };
-            s
-        });
-        if stopped {
-            // A second past the pause, so the timer never lands inside it. DestroyWindow on the helper kills it.
-            let _ = unsafe { SetTimer(Some(reg.helper), PAUSE_TIMER, (PAUSE + Duration::from_secs(1)).as_millis() as u32, None) };
-            let (secs, pause, asked, set) = (BURST.as_secs(), PAUSE.as_secs(), reg.held.asked.unwrap_or_default(), reg.held.strip);
-            eprintln!(
-                "taskbar: {label}'s strip set {BURST_SETS} times in {secs} s, no more for {pause} s or until the bar changes: \
-                 ABM_QUERYPOS {answer:?}, settled {strip:?}, the last ABM_SETPOS of {asked:?} set {set:?}"
-            );
-        }
-        reg.monitor = monitor;
-        reg.band = band;
-        reg.top = top;
-    }
-    // After removals the record holds the helpers left, or goes with the last.
-    if let (true, Some(p)) = (dirty, path.as_deref()) {
-        let left: Vec<isize> = regs.iter().map(|r| r.helper.0 as isize).collect();
-        let _ = if left.is_empty() { std::fs::remove_file(p) } else { crate::write_atomic(p, format_hwnds(&left).as_bytes()) };
-    }
-    let now: Vec<(String, RECT)> = regs.iter().map(|r| (r.label.clone(), r.held.strip)).collect();
-    REGS.set(regs);
-    // Against the strips at the start, so the writes `publish` made above still count as a change.
-    let changed = before != now;
-    *strips_lock() = now;
-    // The bars stand on their strips, and the notch reads the monitors again.
-    if changed {
-        bar::work_area_changed(app);
+        let now: Vec<(String, RECT)> = regs.iter().map(|r| (r.key.clone(), r.held.strip)).collect();
+        REGS.set(regs);
+        // Against the strips at the start, so the writes `publish` made above still count as a change.
+        let changed = before != now;
+        *self.lock() = now;
+        changed
     }
 }
 
@@ -308,7 +391,8 @@ fn call(helper: HWND, message: u32, rc: RECT, top: bool) -> (usize, RECT) {
 }
 
 /// A helper window at `strip`: never shown, no taskbar button, never activated. A hidden window reserves (the C1 probe).
-fn helper(strip: RECT) -> Option<HWND> {
+/// `moved` is its set's (`helper_proc`).
+fn helper(strip: RECT, moved: fn()) -> Option<HWND> {
     unsafe {
         let instance = GetModuleHandleW(None).ok()?;
         CLASS.call_once(|| {
@@ -319,23 +403,35 @@ fn helper(strip: RECT) -> Option<HWND> {
         });
         let (width, height) = (strip.right - strip.left, strip.bottom - strip.top);
         let style = WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
-        CreateWindowExW(style, w!("CrestAppbar"), w!(""), WS_POPUP, strip.left, strip.top, width, height, None, None, Some(instance.into()), None)
+        let hwnd = CreateWindowExW(style, w!("CrestAppbar"), w!(""), WS_POPUP, strip.left, strip.top, width, height, None, None, Some(instance.into()), None)
             .inspect_err(|e| eprintln!("taskbar: appbar window failed: {e}"))
-            .ok()
+            .ok()?;
+        SetWindowLongPtrW(hwnd, GWLP_USERDATA, moved as usize as isize);
+        Some(hwnd)
+    }
+}
+
+/// Runs the `moved` of the helper's set, which posts to that set's thread.
+fn moved(hwnd: HWND) {
+    let f = unsafe { GetWindowLongPtrW(hwnd, GWLP_USERDATA) };
+    if f != 0 {
+        // Only `helper` writes it, with a `fn()`.
+        unsafe { std::mem::transmute::<isize, fn()>(f)() };
     }
 }
 
 /// Windows moved the appbars or changed its taskbar's state, or a stopped bar's pause is over: every strip is asked for again,
-/// posted. A full-screen app is ignored: front.rs already hides a bar over one.
+/// posted to the helper's own thread. A full-screen app (ABN_FULLSCREENAPP) is ignored: it covers every appbar anyway, front.rs
+/// already hides a bar over one, and the notch has its own rules for it (display.rs).
 unsafe extern "system" fn helper_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if msg == WM_TIMER && wparam.0 == PAUSE_TIMER {
         let _ = unsafe { KillTimer(Some(hwnd), PAUSE_TIMER) };
-        super::post_to_thread(super::REAPPBAR, ASK | FORCE);
+        moved(hwnd);
         return LRESULT(0);
     }
     if msg == CALLBACK {
         if matches!(wparam.0 as u32, ABN_POSCHANGED | ABN_STATECHANGE) {
-            super::post_to_thread(super::REAPPBAR, ASK | FORCE);
+            moved(hwnd);
         }
         return LRESULT(0);
     }
@@ -394,6 +490,12 @@ pub(crate) fn settle(answer: RECT, band: i32, top: bool) -> RECT {
     if top { RECT { bottom: answer.top + band, ..answer } } else { RECT { top: answer.bottom - band, ..answer } }
 }
 
+/// The height left of a strip reaching `band` px in from the monitor's edge once Windows has moved it in past the appbars already
+/// there (Windows' taskbar): it ends where it would have ended, and is empty when they reach as far.
+pub(crate) fn edge_band(answer: RECT, monitor: RECT, band: i32, top: bool) -> i32 {
+    (if top { monitor.top + band - answer.top } else { answer.bottom - (monitor.bottom - band) }).max(0)
+}
+
 /// The record's text: one decimal handle per line.
 pub(crate) fn format_hwnds(hwnds: &[isize]) -> String {
     hwnds.iter().map(|h| format!("{h}\n")).collect()
@@ -444,6 +546,29 @@ mod tests {
         assert_eq!(strip_for(r(-1920, 0, 0, 1080), 44, false), r(-1920, 1036, 0, 1080)); // a monitor left of the primary
         assert_eq!(settle(r(64, 1036, 1920, 1080), 44, false), r(64, 1036, 1920, 1080)); // narrowed by a side appbar
         assert_eq!(settle(r(0, 900, 1920, 1036), 44, false), r(0, 992, 1920, 1036)); // above another bottom appbar: Windows' bottom, the bar's height
+    }
+
+    #[test]
+    fn a_strip_counted_from_the_edge_ends_where_it_would_without_the_taskbar() {
+        let r = |left, top, right, bottom| RECT { left, top, right, bottom };
+        let monitor = r(0, 0, 1920, 1080);
+        assert_eq!(edge_band(r(0, 0, 1920, 78), monitor, 78, true), 78); // nothing on the top edge yet
+        assert_eq!(edge_band(r(0, 48, 1920, 126), monitor, 78, true), 30); // under a 48 px taskbar: the rest down to 78
+        assert_eq!(settle(r(0, 48, 1920, 126), 30, true), r(0, 48, 1920, 78));
+        assert_eq!(edge_band(r(0, 100, 1920, 178), monitor, 78, true), 0); // other appbars reach further: nothing left to keep
+        assert_eq!(edge_band(r(0, 954, 1920, 1032), monitor, 78, false), 30); // over a 48 px taskbar at the bottom
+        assert_eq!(edge_band(r(0, 1080, 1920, 1140), r(0, 1080, 1920, 2160), 60, true), 60); // a monitor below the primary
+    }
+
+    #[test]
+    fn an_explorer_restart_heard_before_explorer_answers_renews_once_it_does() {
+        // TaskbarCreated while the calls do not reach Explorer yet: the renew waits, with registrations to renew.
+        assert_eq!(with_owed(ASK | RENEW, 0, false, true), (ASK | RENEW, RENEW));
+        // the next reconcile, for whatever reason, renews
+        assert_eq!(with_owed(ASK, RENEW, false, true), (ASK | RENEW, RENEW)); // still not reachable: still owed
+        assert_eq!(with_owed(ASK, RENEW, true, true), (ASK | RENEW, 0));
+        assert_eq!(with_owed(ASK | RENEW, 0, false, false), (ASK | RENEW, 0)); // nothing registered, nothing to renew
+        assert_eq!(with_owed(ASK, 0, false, true), (ASK, 0));
     }
 
     #[test]

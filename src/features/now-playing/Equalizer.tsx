@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useReducedMotion } from "motion/react";
+import { useStill } from "../../design/still";
 import { audioLevelsAvailable, subscribeLevels, subscribeSpectrum } from "../../platform/audio";
 import { FRAME_MS, due, moved, napMs, rests } from "./pacing";
 import { wavePath } from "./shapes";
@@ -13,7 +13,7 @@ import { wavePath } from "./shapes";
  * - Silence on track change or seek: gentle "breathing" instead of dropping to zero.
  * - In the browser or without levels: the same soft motion, synthetic.
  * - Paused: bars glide to a calm, even height.
- * - Reduced motion: no capture and no loop, the bars just stand at a middle height while playing.
+ * - Reduced motion, unless Keep animations is on (design/still.ts): no capture and no loop, the bars just stand at a middle height while playing.
  * Values go straight to `transform` (no React render per frame) and are smoothed per
  * frame over time: fast attack, slower release, like an analog meter. The four bars draw
  * about 30 frames a second, Spectrum and Wave about 60 (pacing.ts); a move too small to
@@ -58,7 +58,7 @@ export function Equalizer({ playing, height = 12, tint = "bg-accent", look = "ba
   const playingRef = useRef(playing);
   const levels = useRef<{ values: readonly number[]; at: number } | null>(null);
   const wake = useRef<() => void>(() => {});
-  const still = !!useReducedMotion();
+  const still = useStill();
 
   // Apply pause with a slight delay (flicker on seek), start immediately.
   useEffect(() => {

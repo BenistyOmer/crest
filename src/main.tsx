@@ -8,7 +8,7 @@ import { noWinApis, isNative } from "./platform/native";
 import { startDropListener } from "./platform/drop";
 import { clipboard } from "./platform/clipboard";
 import { settings } from "./settings/store";
-import { applyDisplay, placementKey } from "./notch/drag";
+import { applyDisplay, placementKey, roomStrips } from "./notch/drag";
 import { closedLive } from "./notch/ClosedResize";
 import { focusMode, startFocusMode } from "./notch/focus";
 import { monitor, monitors, reloadMonitor, startMonitorWatch } from "./notch/monitor";
@@ -91,7 +91,7 @@ let lastScale = 100;
 const syncDisplay = () => {
   const { display, gaming, behavior } = settings.get();
   const rules = JSON.stringify([behavior.rules, behavior.apps, behavior.scale, behavior.behind]);
-  const key = `${rules}|${display.monitor}|${display.monitorMode}|${display.offset}|${placementKey()}|${gaming.mode}`;
+  const key = `${rules}|${display.monitor}|${display.monitorMode}|${display.offset}|${placementKey()}|${gaming.mode}|${JSON.stringify(roomStrips())}`;
   if (key === lastDisplay) return;
   lastDisplay = key;
   // The monitor's size in CSS px changes with the panel scale: until it is read again (once Rust has the new one, same command queue)

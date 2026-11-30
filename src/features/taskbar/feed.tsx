@@ -19,7 +19,7 @@ import { build, taskbar } from "../../platform/services";
 import { settings } from "../../settings/store";
 import { useDiscordCall } from "../discord/store";
 import { downloads } from "../downloads/store";
-import { useGithubViewer } from "../github/store";
+import { useGithubOverview, useGithubViewer } from "../github/store";
 import { useLeetcodeViewer } from "../leetcode/store";
 import { history, scriptParts } from "../notices/store";
 import { RELEASE_CAPTURE_MS } from "../now-playing/Equalizer";
@@ -35,6 +35,7 @@ import { anyBarTool, barPanels, onBarShows } from "./barPanels";
 import { EMPTY_FEED, barFeed, feedStores, noticeCount, panelOpen, panelStores } from "./barStores";
 import { BluetoothSource, TempsSource } from "./deviceSources";
 import { CryptoSource, CurrencySource } from "./marketSources";
+import { CloudflareSource, RevenueSource } from "./serviceSources";
 import { variantOf } from "./model";
 import { BAR_TOOLS } from "./panelModel";
 import { useSlice } from "./slice";
@@ -187,9 +188,19 @@ function DiscordSource() {
   return null;
 }
 
+/** Today's contributions, or with the Overview version the stars, PRs and issues: each source runs only for the version shown. */
 function GithubSource() {
+  return variantOf(settings.use().taskbar.variants, "github") === "overview" ? <GithubOverviewSource /> : <GithubTodaySource />;
+}
+
+function GithubTodaySource() {
   useGithubViewer();
   useSlice("github", useGithubToday());
+  return null;
+}
+
+function GithubOverviewSource() {
+  useSlice("githubOverview", useGithubOverview());
   return null;
 }
 
@@ -257,6 +268,8 @@ const SOURCES: Partial<Record<PartId, () => ReactNode>> = {
   unread: UnreadSource,
   screentime: ScreenTimeSource,
   timeline: TimelineSource,
+  revenue: RevenueSource,
+  cloudflare: CloudflareSource,
 };
 
 /**

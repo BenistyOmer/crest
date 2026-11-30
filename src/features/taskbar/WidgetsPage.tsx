@@ -1,13 +1,15 @@
-import type { CSSProperties, KeyboardEvent } from "react";
+import { useEffect, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { AnimatePresence } from "motion/react";
-import { Plus, X } from "../../ui/iconset";
+import { Check, Plus, X } from "../../ui/iconset";
 import { t } from "../../i18n";
 import { fontEpoch } from "../../notch/row/measure";
+import { nav } from "../../notch/nav";
+import { secrets } from "../../platform/services";
 import { PART_IDS, type PartId } from "../../notch/row/parts";
 import { partInfo } from "../../notch/row/partInfo";
 import { settings, type Settings } from "../../settings/store";
 import type { RowSymbol } from "../../ui/materialNames";
-import { Group, Row, Segmented, Select, Switch } from "../../ui/controls";
+import { Button, Group, Row, Segmented, Select, Switch } from "../../ui/controls";
 import { clocks } from "../clocks/store";
 import { normalizeZones } from "../clocks/zones";
 import { liveSupport } from "../../notch/glass/live";
@@ -79,6 +81,8 @@ const VARIANT_LABEL: Record<string, string> = {
   cities: "Weltuhren",
   // Today, not "Tag": that key is the daytime of the weather in several languages.
   day: "Heute",
+  today: "Heute",
+  overview: "Übersicht",
   month: "Monat",
   year: "Jahr",
   details: "Details",
@@ -99,6 +103,10 @@ const VARIANT_LABEL: Record<string, string> = {
   ahead: "Nächste Stunden",
   thumb: "Vorschau",
   keys: "Vorschau und Tasten",
+  mrr: "MRR",
+  visits: "Besuche",
+  traffic: "Datenverkehr",
+  workers: "Workers",
 };
 /** Each widget's row symbol under Material: the Material name of its partInfo icon, as the Content and Items lists draw it; the brand logos have none and keep a symbol of their own. */
 const SYMBOL: Record<PartId, RowSymbol> = {
@@ -134,6 +142,8 @@ const SYMBOL: Record<PartId, RowSymbol> = {
   screentime: "hourglass_top",
   timeline: "wb_twilight",
   wallpaper: "image",
+  revenue: "attach_money",
+  cloudflare: "cloud",
 };
 /** Each Windows button's row symbol under Material: the Material glyph of its own icon (SysItems.tsx SYS_INFO). */
 const SYS_SYMBOL: Record<SysId, RowSymbol> = {
@@ -212,8 +222,8 @@ function SearchBoxRow({ s }: { s: Settings }) {
           <SearchBoxFace k={1} />
         </span>
       </div>
-      <Row icon="auto_awesome" label={t("Leuchtender Rand der Suche")}>
-        <Switch label={t("Leuchtender Rand der Suche")} checked={s.taskbar.searchGlow} onChange={(on) => setTaskbar({ searchGlow: on })} />
+      <Row icon="auto_awesome" label={t("Farbige Pixel im Suchfeld")}>
+        <Switch label={t("Farbige Pixel im Suchfeld")} checked={s.taskbar.searchGlow} onChange={(on) => setTaskbar({ searchGlow: on })} />
       </Row>
     </div>
   );
@@ -320,6 +330,13 @@ function Versions({ id, s, zones }: { id: PartId; s: Settings; zones: readonly s
       ))}
     </div>
   );
+  if (id === "revenue" || id === "cloudflare")
+    return (
+      <>
+        {radios}
+        <KeyGuide service={id === "revenue" ? "stripe" : "cloudflare"} />
+      </>
+    );
   return id === "crypto" ? (
     <>
       {radios}
@@ -327,6 +344,63 @@ function Versions({ id, s, zones }: { id: PartId; s: Settings; zones: readonly s
     </>
   ) : (
     radios
+  );
+}
+
+/** Each service's key: its name in Crest's store and the three steps, where to make it, what it may read, where it goes in Crest. */
+const KEY_GUIDES = {
+  stripe: {
+    name: "Stripe",
+    secret: "stripe.key",
+    steps: [
+      "Öffne im Stripe-Dashboard Entwickler → API-Schlüssel und erstelle einen eingeschränkten Schlüssel",
+      "Gib ihm nur Leserechte für Balance und Subscriptions",
+      "Füge ihn in Crest unter Einstellungen → Verbindungen → Stripe ein",
+    ],
+  },
+  cloudflare: {
+    name: "Cloudflare",
+    secret: "cloudflare.token",
+    steps: [
+      "Öffne im Cloudflare-Dashboard Mein Profil → API-Tokens und erstelle einen eigenen Token",
+      "Gib ihm nur Leserechte: Zone Read und Analytics Read, für Workers auch Account Analytics Read",
+      "Füge ihn in Crest unter Einstellungen → Verbindungen → Cloudflare ein und wähle die Website",
+    ],
+  },
+} as const;
+
+/**
+ * Under Revenue's and Cloudflare's versions: how to make the key the widget reads and where it goes in Crest, with the way there,
+ * and once it is saved, that it is.
+ */
+function KeyGuide({ service }: { service: keyof typeof KEY_GUIDES }) {
+  const guide = KEY_GUIDES[service];
+  const [stored, setStored] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void secrets.has(guide.secret).then((has) => live && setStored(has), () => {});
+    return () => {
+      live = false;
+    };
+  }, [guide.secret]);
+  return (
+    <div className="mx-3 mb-3 flex flex-col gap-2 rounded-[10px] bg-fill-2 p-3">
+      <p className="text-footnote font-medium text-label">{t("{name} verbinden", { name: guide.name })}</p>
+      <ol className="flex list-decimal flex-col gap-1 ps-4 text-caption text-label-2">
+        {guide.steps.map((step) => (
+          <li key={step}>{t(step)}</li>
+        ))}
+      </ol>
+      <div className="flex items-center gap-3">
+        <Button onClick={() => nav.set({ tabId: "settings", section: service })}>{t("Zu den Verbindungen")}</Button>
+        {stored && (
+          <span className="flex items-center gap-1 text-caption text-label-2">
+            <Check size={12} weight="bold" className="text-green" />
+            {t("Schlüssel gespeichert")}
+          </span>
+        )}
+      </div>
+    </div>
   );
 }
 

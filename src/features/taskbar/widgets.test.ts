@@ -4,7 +4,7 @@ import { PART_IDS, type PartId } from "../../notch/row/parts.ts";
 import { DEFAULT_OFF, TOOL_IDS } from "../../settings/tools.ts";
 import { TASKBAR_DEFAULTS, TOOL_BUTTONS, type BarItem, type Zone } from "./model.ts";
 import { statusPill } from "./statusModel.ts";
-import { SLIDE_KEEP_MS, addWidget, addableSys, addableTools, applyChoice, chosenChoice, privacyOnBar, privacyParts, clockHasSeconds, barPartsFor, barSources, barWidgets, hasWidgetMenu, isSys, isTool, isWidget, pillWidget, previewInk, removeWidget, shownZones, sourcesAfter, sysPrimaryOnly, todoOnBar, toolOf, toolShown, trashable, variantKey, weatherWanted, widgetChoices, widgetPanel, widgetScale, widgetTool, widgetWidth } from "./widgets.ts";
+import { SLIDE_KEEP_MS, addWidget, addableSys, addableTools, applyChoice, chosenChoice, privacyOnBar, privacyParts, clockHasSeconds, barPartsFor, barSources, barWidgets, hasWidgetMenu, isSys, isTool, isWidget, methodShort, pillWidget, previewInk, removeWidget, shownZones, sourcesAfter, sysPrimaryOnly, todoOnBar, toolOf, toolShown, trashable, variantKey, weatherWanted, widgetChoices, widgetPanel, widgetScale, widgetTool, widgetWidth } from "./widgets.ts";
 
 test("a widget's preview wears the bar's ink: Dark's under Liquid Glass + whatever the surface, the closed notch's on Notch, the theme's otherwise", () => {
   const dark = { "--color-label": "white", "--theme-accent": "blue" }, closed = { "--color-label": "white", "--accent": "red" };
@@ -14,11 +14,11 @@ test("a widget's preview wears the bar's ink: Dark's under Liquid Glass + whatev
   assert.equal(previewInk("crest", "theme", closed, dark), undefined);
 });
 
-test("a widget opens its tool; the clock, the disk widget, the time progress, the date, the crypto widget, the microphone, the stopwatch, Device batteries, Keep awake and Unread have none", () => {
+test("a widget opens its tool; the clock, the disk widget, the time progress, the date, the crypto widget, the microphone, the stopwatch, Device batteries, Keep awake, Unread, Revenue and Cloudflare have none", () => {
   // The clock's panel, the drives, the coin's week and the Bluetooth page are the bar's own panels; the microphone's click mutes, the
-  // stopwatch's starts and pauses, Keep awake's turns it on or off, Unread's opens an app.
-  const none: readonly PartId[] = ["clock", "disk", "progress", "date", "crypto", "mic", "stopwatch", "bluetooth", "keepawake", "unread"];
-  const tools: Record<Exclude<PartId, "clock" | "disk" | "progress" | "date" | "crypto" | "mic" | "stopwatch" | "bluetooth" | "keepawake" | "unread">, string> = {
+  // stopwatch's starts and pauses, Keep awake's turns it on or off, Unread's opens an app, Revenue's and Cloudflare's their dashboards.
+  const none: readonly PartId[] = ["clock", "disk", "progress", "date", "crypto", "mic", "stopwatch", "bluetooth", "keepawake", "unread", "revenue", "cloudflare"];
+  const tools: Record<Exclude<PartId, "clock" | "disk" | "progress" | "date" | "crypto" | "mic" | "stopwatch" | "bluetooth" | "keepawake" | "unread" | "revenue" | "cloudflare">, string> = {
     title: "media", equalizer: "media", timer: "timer", rings: "usage", readings: "system", script: "notices", downloads: "shelf", weather: "weather", calendar: "calendar", discord: "discord", github: "github", leetcode: "leetcode",
     processes: "system", battery: "system", todo: "todos", note: "notes", currency: "convert", world: "clocks",
     temps: "system", screentime: "screentime", timeline: "screentime", wallpaper: "wallpapers",
@@ -129,6 +129,23 @@ test("the privacy button polls only while on the bar, and shows the microphone, 
   assert.deepEqual(privacyParts({ mic: false, camera: false, screen: true, location: true }), ["location"]);
 });
 
+test("an input method's short name tells apart the ones that share a language (#99)", () => {
+  // Chinese names by their first two characters, without Microsoft's own prefix or the generic "input method".
+  assert.equal(methodShort("微软拼音"), "拼音");
+  assert.equal(methodShort("微软五笔"), "五笔");
+  assert.equal(methodShort("微信输入法"), "微信");
+  assert.equal(methodShort("搜狗拼音输入法"), "搜狗");
+  assert.equal(methodShort("中州韻"), "中州");
+  assert.equal(methodShort("QQ拼音输入法"), "QQ");
+  // Latin names by their first word's first three letters, upper case as the language over it.
+  assert.equal(methodShort("Microsoft Pinyin"), "PIN");
+  assert.equal(methodShort("WeChat Input"), "WEC");
+  assert.equal(methodShort("Microsoft IME"), "MIC");
+  assert.equal(methodShort("Microsoft 입력기"), "MIC");
+  assert.equal(methodShort(" Rime "), "RIM");
+  assert.equal(methodShort(""), "");
+});
+
 test("Stato can be added back like the tray", () => {
   const zones: Record<Zone, BarItem[]> = { left: [], center: ["start", "apps"], right: ["clock", "crest"] };
   assert.deepEqual(addWidget(zones, "status", "right").right, ["clock", "status", "crest"]);
@@ -207,6 +224,8 @@ test("the clock's versions: time and date, time alone, analog, flip, segments, t
   assert.deepEqual(versions("screentime"), ["total", "apps", "hourly"]);
   assert.deepEqual(versions("timeline"), ["fullday", "ahead"]);
   assert.deepEqual(versions("wallpaper"), ["thumb", "keys"]);
+  assert.deepEqual(versions("revenue"), ["today", "month", "mrr"]);
+  assert.deepEqual(versions("cloudflare"), ["visits", "traffic", "workers"]);
   assert.deepEqual(widgetChoices("equalizer", true), [{ variant: null }]);
 });
 

@@ -7,7 +7,7 @@ import { systemDark } from "../../../notch/glass/media";
 import { systemControls, taskbar, type Hotspot } from "../../../platform/services";
 import { privacy } from "../../privacy/store";
 import { inputLang, startInput } from "../input";
-import { privacyParts, widgetWidth } from "../widgets";
+import { methodShort, privacyParts, widgetWidth } from "../widgets";
 import { recycleName, type SysId } from "../model";
 import { barShown, recycleBin } from "../store";
 import { HOTSPOT_EVERY, HOVER_GAP, deskIconsName, deskIconsNote, ejectName, hotspotName, hotspotNote, hotspotOpens } from "../toggles";
@@ -162,16 +162,20 @@ export function SearchBoxFace({ k }: { k: number }) {
 
 /**
  * The input language, as Windows' indicator by the tray: the language over the region ("ITA" over "IT"), nothing while Windows has
- * one keyboard layout and it is not Chinese, Japanese or Korean. It follows the window in front (taskbar/input.rs); a click opens Windows' switcher, as Win+Space.
+ * one keyboard layout and it is not Chinese, Japanese or Korean. An input method other than a plain layout takes the region's place
+ * by its short name ("ZHO" over "微信"), and its full name goes in the button's name and label: Microsoft Pinyin, WeChat Input, Rime
+ * and Sogou share one layout (#99). It follows the window in front (taskbar/input.rs); a click opens Windows' switcher, as Win+Space.
  */
 function InputButton({ item, dragged }: { item: Omit<ItemProps, "onClick" | "children">; dragged: (e: { detail: number }) => boolean }) {
   useEffect(() => startInput(), []);
   const lang = inputLang.use();
   if (!lang) return null;
+  const name = lang.method ? t("Eingabesprache: {lang}, {method}", { lang: lang.lang, method: lang.method }) : t("Eingabesprache: {lang}", { lang: lang.lang });
   return (
     <Item
       {...item}
-      name={t("Eingabesprache: {lang}", { lang: lang.lang })}
+      name={name}
+      {...(lang.method && { hoverLabel: name })}
       magnify={undefined}
       onClick={(e) => {
         if (dragged(e)) return;
@@ -181,7 +185,7 @@ function InputButton({ item, dragged }: { item: Omit<ItemProps, "onClick" | "chi
     >
       <span aria-hidden className="block">
         <span className={LINE}>{lang.lang}</span>
-        <span className={LINE}>{lang.region}</span>
+        <span className={LINE}>{lang.method ? methodShort(lang.method) : lang.region}</span>
       </span>
     </Item>
   );

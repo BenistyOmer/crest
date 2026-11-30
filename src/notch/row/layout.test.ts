@@ -85,6 +85,11 @@ test("plan row", () => {
   assert.deepEqual(planRow(items, 700, 1).parts.map((x) => x.window?.count), [undefined, undefined, 4, 6, undefined, undefined]);
   assert.deepEqual(planRow(items, 400, 1).dropped, []);
 });
+test("the eyes make room before any other part", () => {
+  const items: RowItem[] = [{ id: "cover", kind: "fixed", width: 20 }, { id: "eyes", kind: "fixed", width: 25 }, { id: "equalizer", kind: "fixed", width: 16 }, { id: "timer", kind: "fixed", width: 66 }];
+  assert.deepEqual(planRow(items, 120, 1).dropped, ["eyes"]);
+  assert.deepEqual(planRow(items, 200, 1).dropped, []);
+});
 test("plan visible drops a carousel with no whole item and its gap", () => {
   const items: RowItem[] = [{ id: "timer", kind: "fixed", width: 600 }, { id: "rings", kind: "carousel", items: [12, 12], gap: 8 }];
   assert.equal(planRow(items, 610, 1).parts[1].window?.count, 0);

@@ -90,6 +90,8 @@ import { SystemSettings } from "../system/SystemSettings";
 import { LauncherSettings } from "../launcher/LauncherSettings";
 import { FilesSettings } from "../files/FilesSettings";
 import { GithubSettings } from "../github/GithubSettings";
+import { RevenueSettings } from "../revenue/RevenueSettings";
+import { CloudflareSettings } from "../cloudflare/CloudflareSettings";
 import { LeetcodeSettings } from "../leetcode/LeetcodeSettings";
 import { CalendarSettings } from "../calendar/CalendarSettings";
 import { NoticesSettings } from "../notices/NoticesSettings";
@@ -108,6 +110,7 @@ import { privacy, togglePresentation, usePresenting } from "../privacy/store";
 import { english, language, LANGUAGE_NAMES, LANGUAGES, t, tBackend, type LanguageSetting } from "../../i18n";
 import { ChangelogList } from "../whatsnew/ChangelogList";
 import { isMac, noWinApis, isLinux } from "../../platform/native";
+import { BRIGHTNESS_STEPS, normalizeBrightnessStep } from "../overview/brightness";
 import { ThemeSettings } from "../themes/ThemeSettings";
 import { HideFromSharingRow } from "../meeting/HideFromSharingRow";
 import { hueVar, useIconColors, type Hue } from "../themes/hues";
@@ -241,6 +244,8 @@ const sectionPage: Record<string, PageId> = {
   translate: "tools",
   files: "tools",
   github: "accounts",
+  stripe: "accounts",
+  cloudflare: "accounts",
   leetcode: "accounts",
   calendar: "accounts",
   notices: "notices",
@@ -805,6 +810,9 @@ function PageContent({ page }: { page: PageId }) {
           {findTab("discord") && <Discord />}
           <TradingSettings />
           <GithubSettings />
+          {/* Their widgets are the Windows bar's alone. */}
+          {!noWinApis && <RevenueSettings />}
+          {!noWinApis && <CloudflareSettings />}
           <LeetcodeSettings />
           <CalendarSettings />
           <KeysNote />
@@ -1273,6 +1281,24 @@ function Display() {
           />
         </Row>
       )}
+      {/* Linux has no brightness backend (brightness.rs, macos/brightness.rs). With one screen the switch shows only while on, so it can go off. */}
+      {!isLinux && (monitors.length > 1 || d.brightnessAll) && (
+        <Row icon="brightness_5" label={t("Gleiche Helligkeit auf allen Bildschirmen")} hint={noWinApis ? undefined : t("Der Helligkeitsregler stellt jeden Bildschirm ein: externe Monitore über DDC/CI, den Laptop-Bildschirm über Windows")}>
+          <Switch label={t("Gleiche Helligkeit auf allen Bildschirmen")} checked={d.brightnessAll} onChange={(brightnessAll) => updateSettings((cur) => ({ display: { ...cur.display, brightnessAll } }))} />
+        </Row>
+      )}
+      {!isLinux && (
+        <Row icon="mouse" label={t("Mausrad am Helligkeitsregler")} hint={t("So weit bewegt eine Raste die Helligkeit")}>
+          <Segmented
+            label={t("Mausrad am Helligkeitsregler")}
+            id="brightness-step"
+            size="sm"
+            value={String(d.brightnessStep)}
+            onChange={(v) => updateSettings((cur) => ({ display: { ...cur.display, brightnessStep: normalizeBrightnessStep(Number(v)) } }))}
+            options={BRIGHTNESS_STEPS.map((n) => ({ value: String(n), label: `${n} %` }))}
+          />
+        </Row>
+      )}
       <EdgeSettings />
       {(d.offset !== 0 || d.y !== 5) && (
         <Row icon="open_with" label={t("Position")} hint={t("Notch an der Kopfzeile oder geschlossen ziehen, um sie zu verschieben")}>
@@ -1283,10 +1309,30 @@ function Display() {
           </Button>
         </Row>
       )}
+      {/* A Windows appbar (src-tauri/src/notch_strip.rs); a Mac and Linux have none. */}
+      {!noWinApis && (
+        <Row icon="fit_screen" label={t("Platz für die Notch freihalten")} hint={t("Maximierte Fenster enden an der geschlossenen Notch, am oberen oder unteren Rand. Der Streifen geht über die ganze Breite des Bildschirms; Spiele im Vollbild decken ihn weiter ab")}>
+          <Switch label={t("Platz für die Notch freihalten")} checked={s.behavior.keepRoom} onChange={(keepRoom) => updateSettings((cur) => ({ behavior: { ...cur.behavior, keepRoom } }))} />
+        </Row>
+      )}
       <ClosedStyle />
       <SizeSettings />
       <ClosedParts />
       <PetSettingsRows />
+      {/* Inside the closed row (src/notch/eyes): the line and the side column have no room for them. */}
+      <Row
+        icon="visibility"
+        label={t("Augen in der Notch")}
+        hint={
+          s.display.idleStyle === "line" || across(s.dock.edge)
+            ? t("Braucht Notch oder Kapsel oben oder unten: auf der Linie und an der Seite ist kein Platz für die Augen")
+            : isLinux
+              ? t("Leuchten in der geschlossenen Notch und blinzeln ab und zu")
+              : t("Leuchten in der geschlossenen Notch, blinzeln ab und zu und schauen zum Mauszeiger")
+        }
+      >
+        <Switch label={t("Augen in der Notch")} checked={s.closed.eyes} onChange={(eyes) => updateSettings((cur) => ({ closed: { ...cur.closed, eyes } }))} />
+      </Row>
       <Row icon="linear_scale" label={t("Fortschritt auf der Linie")} hint={t("Zeigt, wie weit das Lied ist, solange Musik läuft")}>
         <Switch label={t("Fortschritt auf der Linie")} checked={s.closed.lineProgress} onChange={(lineProgress) => updateSettings((cur) => ({ closed: { ...cur.closed, lineProgress } }))} />
       </Row>
@@ -1307,6 +1353,9 @@ function Display() {
           ))}
         </>
       )}
+      <Row icon="graphic_eq" label={t("Animationen immer zeigen")} hint={t("Equalizer und laufende Titel bewegen sich, auch wenn das System Animationen ausschaltet")}>
+        <Switch label={t("Animationen immer zeigen")} checked={d.keepMotion} onChange={(keepMotion) => updateSettings((cur) => ({ display: { ...cur.display, keepMotion } }))} />
+      </Row>
       {/* Click-through needs the pointer polled, which Linux does not (linux/input.rs). */}
       {!isLinux && (
         <>

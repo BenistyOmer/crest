@@ -14,6 +14,7 @@ import { hourStart } from "./hours";
 import { windArrow } from "./wind";
 import { design } from "../../design/design";
 import { MaterialWeather } from "./MaterialWeather";
+import { MapToggle, RainMapView } from "./RainMap";
 
 /*
  * Weather via Open-Meteo (data and location detection: ./store.ts).
@@ -32,6 +33,8 @@ export function WeatherView() {
   const data = useForecast();
   const [searching, setSearching] = useState(false);
   const [detectFailed, setDetectFailed] = useState(false);
+  // The rain map in place of the hours and the week, until switched back; not kept across a restart.
+  const [rain, setRain] = useState(false);
   const material = design.use() === "material";
 
   // First start without a location: detect via IP; if that fails, show the search. Only the notch looks it up and searches: without a
@@ -68,10 +71,22 @@ export function WeatherView() {
           <motion.div key="data" className="flex h-full gap-2" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: content.enter }}>
             {/* The search asks Open-Meteo and the IP lookup: from the bar the place changes in the settings window. */}
             <Now data={data} name={place.name} detail={place.detail} auto={!!place.auto} onChangePlace={() => (isNotchWindow ? setSearching(true) : navigate("settings", "weather"))} />
-            {/* A size container: Hours (66 px) steps aside below 226 px, what it and the seven days (152 px) need. */}
-            <div className="flex min-w-0 flex-1 flex-col gap-2 [container-type:size]">
-              <Hours data={data} />
-              <Week data={data} />
+            <div className="flex min-w-0 flex-1 gap-2">
+              <AnimatePresence mode="wait" initial={false}>
+                {rain ? (
+                  <motion.div key="rain" className="flex min-w-0 flex-1" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: content.enter }} exit={{ opacity: 0, transition: content.exit }}>
+                    <RainMapView />
+                  </motion.div>
+                ) : (
+                  // A size container: Hours (66 px) steps aside below 226 px, what it and the seven days (152 px) need.
+                  <motion.div key="forecast" className="flex min-w-0 flex-1 flex-col gap-2 [container-type:size]" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: content.enter }} exit={{ opacity: 0, transition: content.exit }}>
+                    <Hours data={data} />
+                    <Week data={data} />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+              {/* Only the notch reads the map from Open-Meteo. */}
+              <MapToggle on={rain} onChange={setRain} className="size-7 bg-fill-1 aria-pressed:bg-fill-3" />
             </div>
           </motion.div>
         )}

@@ -1,16 +1,16 @@
-/* The search panel's glow (SearchGlow.tsx): one turn of its colours every 9 s, on the compositor; still for reduced motion. */
-.search-glow-turn {
-  animation: search-glow-turn 9s linear infinite;
+/* The search box's pixels (SearchGlow.tsx): the waves of light rise by half their layer every 4 s, on the compositor; still for reduced motion. */
+.search-glow-rise {
+  animation: search-glow-rise 4s linear infinite;
 }
 
-@keyframes search-glow-turn {
+@keyframes search-glow-rise {
   to {
-    rotate: 1turn;
+    translate: 0 -50%;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .search-glow-turn {
+  .search-glow-rise {
     animation: none;
   }
 }

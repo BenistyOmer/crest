@@ -195,6 +195,8 @@ pub(crate) fn stop() {
     let _ = thread.join();
     // The helpers went with the thread; Windows' work area no longer lacks their strips.
     reserve::clear();
+    // A notch strip that stepped aside for a bar's on the same edge comes back.
+    crate::notch_strip::refresh();
     start::end(true);
     pins::unwatch();
     tasks::clear();

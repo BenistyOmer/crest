@@ -68,11 +68,21 @@ export const GROUP_LIMIT: Record<HitKind, number> = { answer: 1, app: 5, tool: 3
 /** The rows in group order, each group cut to its limit, in the order its source gave them. */
 export const arrange = (hits: Hit[]): Hit[] => ORDER.flatMap((kind) => hits.filter((h) => h.kind === kind).slice(0, GROUP_LIMIT[kind]));
 
+/** What is on this PC or in Crest: a sure one of these is what Enter runs. */
+const LOCAL: ReadonlySet<HitKind> = new Set(["answer", "app", "tool", "setting", "widget", "file"]);
+
 /**
- * The row Enter runs as the list appears: the first, never Capisci, which spends the user's tokens only when chosen, nor the
- * Settings' search, nor a weak guess, so with nothing sure Enter still opens the path or searches the web as the box always did. -1 for none.
+ * The row Enter runs as the list appears: the best sure row on this PC; with none, Capisci when the AI is on (the user's own key or
+ * local model), as lumabar's search goes to its AI; else, never the Settings' search nor a weak guess, the path or the web search the
+ * box always ran. -1 for none.
  */
-export const firstSelected = (hits: Hit[]): number => hits.findIndex((h) => h.kind !== "understand" && h.kind !== "settings" && !h.weak);
+export function firstSelected(hits: Hit[]): number {
+  const local = hits.findIndex((h) => LOCAL.has(h.kind) && !h.weak);
+  if (local >= 0) return local;
+  const ai = hits.findIndex((h) => h.kind === "understand" && h.action.do === "understand");
+  if (ai >= 0) return ai;
+  return hits.findIndex((h) => h.kind !== "understand" && h.kind !== "settings" && !h.weak);
+}
 
 /** The selected row once the list changed (files arrive late): the same row while it is there, so Enter runs what was picked. */
 export function keepSelected(key: string | null, hits: Hit[]): number {

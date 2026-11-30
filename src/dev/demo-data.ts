@@ -1,5 +1,6 @@
 import type { Found } from "../features/now-playing/lrc";
 import type { Forecast, Place } from "../features/weather/store";
+import { MAP_COLS, MAP_ROWS, type RainMap } from "../features/weather/rain";
 import { t } from "../i18n";
 import { hasFixedWords } from "./asked";
 
@@ -161,6 +162,22 @@ export function demoForecast(lat: number, lon: number): Forecast {
     daily,
     hourly,
   };
+}
+
+/** Today's rain map for any place: sea to the west, and a shower band crossing from west to east that is heaviest in the afternoon. */
+export function demoRainMap(): RainMap {
+  const now = new Date();
+  const times = Array.from({ length: 24 }, (_, h) => hour(new Date(now.getFullYear(), now.getMonth(), now.getDate(), h)));
+  const cells = Array.from({ length: MAP_COLS * MAP_ROWS }, (_, i) => {
+    const r = Math.floor(i / MAP_COLS), c = i % MAP_COLS;
+    const mm = times.map((_, h) => {
+      const x = (h - 6) / 1.4, y = 4 + Math.sin(h / 4) * 2;
+      const peak = 2 + 12 * Math.sin((Math.PI * h) / 24) ** 2;
+      return Math.round(peak * Math.exp(-((c - x) ** 2) / 3 - ((r - y) ** 2) / 6) * 10) / 10;
+    });
+    return { sea: c + r * 0.35 < 2.6, mm };
+  });
+  return { times, offset: -now.getTimezoneOffset() * 60, cells };
 }
 
 // ---------- Capture ----------

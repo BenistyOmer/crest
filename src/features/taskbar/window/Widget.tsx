@@ -8,7 +8,7 @@ import { partInfo } from "../../../notch/row/partInfo";
 import type { PartId } from "../../../notch/row/parts";
 import { DISCORD_WIDTH, DiscordPart } from "../../../notch/row/parts/DiscordPart";
 import { DownloadsPart, downloadsCaption, downloadsWidth } from "../../../notch/row/parts/DownloadsPart";
-import { GithubPart, githubWidth } from "../../../notch/row/parts/GithubPart";
+import { GithubOverviewPart, GithubPart, githubOverviewWidth, githubWidth } from "../../../notch/row/parts/GithubPart";
 import { LeetcodePart, leetcodeWidth } from "../../../notch/row/parts/LeetcodePart";
 import { NextEventPart, nextEventWidth } from "../../../notch/row/parts/NextEventPart";
 import { READING_GAP, ReadingView, readingWidth } from "../../../notch/row/parts/Readings";
@@ -39,6 +39,7 @@ import { dayPart, useDay, type DayOwn } from "./DayFaces";
 import { Item, useHovered, type ItemProps } from "./Item";
 import { ReadingBars, ReadingLine, barsWidth, lineWidth } from "./ReadingFaces";
 import { marketPart } from "./MarketFaces";
+import { servicePart } from "./ServiceFaces";
 import { micPart, trackPart, useTrack } from "./MediaFaces";
 import { productivityPart, useOwn, type Own } from "./ProductivityFaces";
 import { bluetoothPart, netPart, systemPart } from "./SystemFaces";
@@ -173,6 +174,8 @@ function part(id: PartId, ctx: WidgetContext): Body | null {
     case "discord":
       return f.call && { node: <DiscordPart call={f.call} paused={paused} />, width: DISCORD_WIDTH };
     case "github":
+      if (variantOf(variants, "github") === "overview")
+        return f.githubOverview && { node: <GithubOverviewPart {...f.githubOverview} />, width: githubOverviewWidth(f.githubOverview) };
       return f.github && { node: <GithubPart count={f.github.count} level={f.github.level} />, width: githubWidth(f.github.count) };
     case "leetcode":
       return f.leetcode && { node: <LeetcodePart count={f.leetcode.count} level={f.leetcode.level} />, width: leetcodeWidth(f.leetcode.count) };
@@ -205,6 +208,9 @@ function part(id: PartId, ctx: WidgetContext): Body | null {
     case "currency":
     case "crypto":
       return marketPart(id, ctx);
+    case "revenue":
+    case "cloudflare":
+      return servicePart(id, ctx);
     case "unread":
       return unreadPart(ctx);
     case "screentime":
@@ -252,7 +258,7 @@ const SLICES: Record<PartId, (keyof BarFeed)[]> = {
   calendar: ["next"],
   downloads: ["downloads"],
   discord: ["call"],
-  github: ["github"],
+  github: ["github", "githubOverview"],
   leetcode: ["leetcode"],
   script: ["script"],
   disk: ["disks"],
@@ -274,6 +280,8 @@ const SLICES: Record<PartId, (keyof BarFeed)[]> = {
   screentime: ["screenTime"],
   timeline: ["timeline"],
   wallpaper: [],
+  revenue: ["revenue"],
+  cloudflare: ["cloudflare"],
 };
 
 /**

@@ -45,10 +45,10 @@ export function Status(props: {
   const sound = soundGlyph(s.sound);
   const battery = batteryGlyph(s.power);
   const size = glyphSize(props.size);
-  const style = taskbar.statusStyle;
+  const style = taskbar.statusIcons;
   const parts: [string, ReactNode][] = [];
-  if (net) parts.push(["net", style === "apple" ? <NetGlyph glyph={net} size={size} /> : <StyledNet style={style} glyph={net} size={size} />]);
-  if (sound) parts.push(["sound", style === "apple" ? <SpeakerGlyph glyph={sound} size={size} /> : <StyledSound style={style} glyph={sound} size={size} />]);
+  if (net) parts.push(["net", style.net === "apple" ? <NetGlyph glyph={net} size={size} /> : <StyledNet style={style.net} glyph={net} size={size} />]);
+  if (sound) parts.push(["sound", style.sound === "apple" ? <SpeakerGlyph glyph={sound} size={size} /> : <StyledSound style={style.sound} glyph={sound} size={size} />]);
   // The charge written after the battery while its switch is on; a width that changes only from 9 to 10 and 99 to 100.
   const figure = battery && taskbar.batteryPercent && s.power?.percent != null ? `${s.power.percent}%` : null;
   const figureW = figure ? measureTabular(figure.replace(/\d/g, "8")) + FIGURE_GAP : 0;
@@ -57,10 +57,10 @@ export function Status(props: {
     parts.push([
       "battery",
       <span className="flex items-center" style={{ gap: FIGURE_GAP }}>
-        {style === "apple" ? (
+        {style.battery === "apple" ? (
           <BatteryGlyph percent={s.power.percent} charging={s.power.charging} tint={tint} size={size} />
         ) : (
-          <StyledBattery style={style} power={s.power} tint={tint} size={size} />
+          <StyledBattery style={style.battery} power={s.power} tint={tint} size={size} />
         )}
         {figure && <span className="tabular text-footnote font-medium">{figure}</span>}
       </span>,
@@ -75,7 +75,7 @@ export function Status(props: {
       {...props.item("status", name)}
       kind="status"
       tile={tile}
-      width={statusWidth(props.size, parts.length, battery !== null, pill && props.height, batteryRatio(style)) + figureW}
+      width={statusWidth(props.size, parts.length, battery !== null, pill && props.height, batteryRatio(style.battery)) + figureW}
       layer={pill?.height}
       expanded={props.expanded}
       onClick={props.onClick}

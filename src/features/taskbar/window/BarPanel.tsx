@@ -28,7 +28,6 @@ import { TrayPanel } from "./TrayPanel";
 import { CryptoPanel } from "./CryptoPanel";
 import { RECYCLE_WARNING_ID, RecyclePanel } from "./RecyclePanel";
 import { DisksPanel, diskScan, panelDisks } from "./DisksPanel";
-import { SearchGlow } from "./SearchGlow";
 import { SearchPanel } from "./SearchPanel";
 import { levelRows } from "../disks";
 
@@ -135,7 +134,7 @@ function Panel({
   const ref = useRef<HTMLDivElement>(null);
   // Only the glass reads the shape's top as it springs, and the panel has no glass: it stays put.
   const top = useMotionValue(0);
-  const { behavior, taskbar: barSettings } = settings.use();
+  const { behavior } = settings.use();
   const zoom = behavior.scale / 100;
   const edge = useBarEdge();
 
@@ -289,7 +288,6 @@ function Panel({
           Material puts a panel above the bar at level 3; the notch's open panel stays at level 4. */}
       <div className="material:[--shadow-panel:var(--shadow-level3)]" data-theme-ink={surface.ink ? "" : undefined} style={{ zoom, ...(surface.ink && { ...surface.ink, color: "var(--color-label)" }) }}>
         <NotchShape geometry={geometry} transition={shapeSpring} elevated top={top} hangs={false}>
-          <AnimatePresence>{shown && open.content.kind === "search" && barSettings.searchGlow && <SearchGlow key="glow" />}</AnimatePresence>
           <motion.div
             className="absolute inset-0"
             initial={{ opacity: 0 }}

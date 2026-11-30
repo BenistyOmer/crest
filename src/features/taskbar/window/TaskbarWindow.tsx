@@ -9,8 +9,9 @@ import { partInfo } from "../../../notch/row/partInfo";
 import type { PartId } from "../../../notch/row/parts";
 import { isNative } from "../../../platform/native";
 import { postFiles } from "../../../platform/drop";
-import { launcher, systemControls, taskbar } from "../../../platform/services";
+import { launcher, openCloudflareDashboard, openStripeDashboard, systemControls, taskbar } from "../../../platform/services";
 import { settings } from "../../../settings/store";
+import { dashboardZone } from "../../cloudflare/cloudflare";
 import { CrestMark } from "../../../ui/CrestMark";
 import { AppIcon } from "../../launcher/AppIcon";
 import { useIcons } from "../../launcher/store";
@@ -22,7 +23,7 @@ import { stepWallpaper } from "../../wallpapers/store";
 import { stopwatchActions, timerTab } from "../../timer/store";
 import { PREVIEW_CLOSE, PREVIEW_DELAY, bridge, zones as hitZones, type Rect } from "../autoHide";
 import { COMPACT_PAD, DRAG_REST, shiftMenu, WHEEL_STEP, appKey, appState, barArrow, barButtons, buttonAt, clickAction, cycleKey, numberKey, compactIcon, fitIcon, indicator, insertPinned, labelSpan, launchId, trayIcon, wheelSteps, windowBadge, windowButtons, type BarButton, type BarEdge, type BarItem, type BarKey, type BarShape, type Click, type ClickMods, type Zone } from "../model";
-import { barGap, groupBoxes, hitBoxes, itemGap, labelRise, tilePlaces, type Box } from "../look";
+import { barGap, cornerButtons, groupBoxes, hitBoxes, itemGap, labelRise, tilePlaces, type Box } from "../look";
 import { barMargin, slideBy, toEdge } from "../position";
 import { BarEdgeContext, barEdgeNow } from "./barEdge";
 import { StartMark } from "./StartMark";
@@ -299,7 +300,8 @@ export function TaskbarWindow() {
     if (folderGone) closePanel();
   }, [folderGone]);
   // Start, the apps, "…", Crest and Windows' buttons grow as a dock's icons, by the pitch of the apps in use; widgets and tray icons only lift.
-  const mag = reduced ? undefined : { pointer, unit: (narrow ? compactIcon(size) + COMPACT_PAD : size + 16) + between, rise: labelRise(size, height) };
+  // Switched off in the settings, they lift as they do with reduced motion (#110).
+  const mag = reduced || !s.taskbar.magnify ? undefined : { pointer, unit: (narrow ? compactIcon(size) + COMPACT_PAD : size + 16) + between, rise: labelRise(size, height) };
   // The tiles' boxes move without the bar resizing when a button comes or goes, or the icons change size (a tile is size + 16 wide).
   // An open menu or panel holds the bar up, and so does an app asking for attention.
   const layout = `${laid.map((b) => b.key)}|${JSON.stringify(zones)}|${size}|${trayVisible.map((i) => i.key)}|${fit.mode}:${fit.visible}:${fit.trayBack}:${fit.hide}|${glyphs}`;
@@ -308,6 +310,7 @@ export function TaskbarWindow() {
     attention: buttons.some((b) => indicator(b, active, flashing) === "attention"),
     dragging,
   });
+  useCorners(bar, shape);
   // Down, Rust tells this bar, and the notch for the primary's, that it is hidden (bar.rs taskbar_slid): the widgets and their sources
   // rest as when it hides. Once per change, and once on load, which clears a slide the page left behind before a reload.
   useEffect(() => void taskbar.slid(down), [down]);
@@ -319,11 +322,23 @@ export function TaskbarWindow() {
     },
     [placePreview],
   );
+  // With Slide and fade the shape also fades out as it goes and in as it comes back, on the slide's own spring so both end together;
+  // its glass follows the same values, so the two read as one (#110).
+  const fadeHide = s.taskbar.hideMotion === "fade";
+  const slideY = useMotionValue(0), slideOpacity = useMotionValue(1);
+  // Whether the shape has finished fading out: until then, under Slide and fade, the glass stays to fade with it.
+  const [faded, setFaded] = useState(false);
   // Slid off the screen, the bar runs no glass, as when it hides.
-  const look = useBarSurface(boxes, down);
+  const look = useBarSurface(boxes, down && (!fadeHide || faded));
   const appDesign = design.use();
   // The shape slides out of its still box by its height and the gap at the edge, off the screen (useAutoHide).
-  const slide = { initial: false, animate: { y: down ? slideBy(edge, height + gap) : 0 }, transition: springs.snappy } as const;
+  const slide = {
+    initial: false,
+    animate: { y: down ? slideBy(edge, height + gap) : 0, opacity: down && fadeHide ? 0 : 1 },
+    transition: springs.snappy,
+    style: { y: slideY, opacity: slideOpacity },
+    onAnimationComplete: () => setFaded(slideOpacity.get() === 0),
+  } as const;
   // In the order the tiles are drawn and measured: past LOOK.maxTiles the glass does not draw them, and they keep the veil. The tray
   // and Stato draw their tiles in their own render, and again alone, so they get places reserved here (tilePlaces).
   const take = tilePlaces();
@@ -541,6 +556,12 @@ export function TaskbarWindow() {
     } else if (key || id === "mic") return runFaceKey(key ?? "mic", (text) => setError({ key: id, text }));
     if (id === "stopwatch") return stopwatchActions.toggle();
     if (id === "keepawake") return awakeOn(awake.get(), Date.now()) ? stopAwake() : startAwake(null);
+    // Revenue and Cloudflare open their dashboards in the browser; Cloudflare's only once a zone is picked.
+    if (id === "revenue") return openStripeDashboard();
+    if (id === "cloudflare") {
+      const at = dashboardZone(settings.get().cloudflare);
+      return void (at && openCloudflareDashboard(at.account, at.zone));
+    }
     const own = widgetPanel(id);
     if (own) {
       // Not on the click that closes it, or the closing panel would turn into the drives, or to its Bluetooth page, as it fades. The
@@ -550,7 +571,7 @@ export function TaskbarWindow() {
       return togglePanel({ kind: own }, spanOf(button));
     }
     const tool = widgetTool(id);
-    // Every widget without a tool has a panel of its own (widgets.test.ts).
+    // Every widget without a tool has a panel or a click of its own (widgets.test.ts).
     if (tool === null) return;
     if (id === "timer") timerTab.set("timer");
     if (id === "currency") convertMode.set("currency");
@@ -998,7 +1019,7 @@ export function TaskbarWindow() {
     >
       {/* On the closed notch's black, and always under Liquid Glass +, the bar and its menus keep the closed notch's ink whatever the theme (useBarSurface), and its zones keep their sides in any language. */}
       <div data-theme-ink dir="ltr" className="contents" style={look.ink}>
-        {look.glass && <BarGlass {...look.glass} />}
+        {look.glass && <BarGlass {...look.glass} style={fadeHide ? slide.style : undefined} />}
         {/* The shape's place stays still, so its box is the band at rest while the shape slides out of it (useHitZone measures this box). */}
         <div
           ref={bar}
@@ -1056,7 +1077,7 @@ export function TaskbarWindow() {
               // Each side at least as wide as what it holds: a full side moves the centre aside rather than covering it, and the apps
               // go behind "…" only when the bar is full (fit.ts counts each side once).
               className="relative grid grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] px-1 text-label"
-              style={{ height, borderRadius: look.radius, background: tiles ? undefined : look.background }}
+              style={{ ...slide.style, height, borderRadius: look.radius, background: tiles ? undefined : look.background }}
             >
               {ZONES.map(([zone, justify]) => (
                 // A side zone holding the apps grows to them and moves the centre aside; the fit leaves the other side its room.
@@ -1245,6 +1266,34 @@ const boxOf = (el: Element): Box => {
   const r = el.getBoundingClientRect();
   return { x: r.x, y: r.y, w: r.width, h: r.height };
 };
+
+/**
+ * Marks the docked bar's end buttons (look.ts cornerButtons, data-corner in global.css), so the screen's corners click them as
+ * Windows' Start (#99). Marked again whenever the bar's buttons change, also those a button draws by itself (the input language,
+ * the privacy indicators), which no render here announces.
+ */
+function useCorners(ref: RefObject<HTMLDivElement | null>, shape: BarShape) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const clear = () => el.querySelectorAll("[data-corner]").forEach((b) => b.removeAttribute("data-corner"));
+    const mark = () => {
+      clear();
+      const shown = (zone: string) => [...el.querySelectorAll<HTMLElement>(`[data-zone="${zone}"] button`)].filter((b) => b.offsetWidth > 0);
+      const ends = cornerButtons(shape, shown("left"), shown("right"));
+      ends.left?.setAttribute("data-corner", "left");
+      ends.right?.setAttribute("data-corner", "right");
+    };
+    mark();
+    // Only buttons coming and going: the attributes set here are not watched, so marking never wakes itself.
+    const observer = new MutationObserver(mark);
+    observer.observe(el, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      clear();
+    };
+  }, [ref, shape]);
+}
 
 /**
  * Tells Rust where the page takes the pointer (autoHide.ts zones): the bar (or the capsule) and the gap under it, so a click in the gap

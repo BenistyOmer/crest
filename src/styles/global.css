@@ -166,6 +166,21 @@ body {
     opacity: 0;
   }
 
+  /* A docked bar's end buttons reach out over its padding to the screen's corners (TaskbarWindow useCorners, #99), so a click
+     with the pointer pushed into the corner lands on them. Wider than the padding: past the window there is no pointer. */
+  [data-corner]::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    width: 8px;
+  }
+  [data-corner="left"]::before {
+    right: 100%;
+  }
+  [data-corner="right"]::before {
+    left: 100%;
+  }
+
   /* The bar's items: their own span, lit by the bar's hovered state, never :hover. The bar's window lets the pointer through off its
      zones and the page sees no pointerleave there, so :hover would stay on the last button; Rust clears hovered instead. */
   [data-design="material"] .m3-layer {

@@ -116,10 +116,11 @@ export function niceMax(values: readonly number[]): number {
   return [p, 2 * p, 5 * p].find((n) => n >= top) ?? 10 * p;
 }
 
-// The graph's points, one run per stretch without a gap: right = now, and the newest point one step past w, where the scroll brings it in.
-function runs(values: number[], max: number, w: number, h: number, slots: number): [x: string, y: string][][] {
+// The graph's points, one run per stretch without a gap: right = now, and the newest point `lead` steps past w (the values one read
+// adds, one per second it is apart), where the scroll brings it in.
+function runs(values: number[], max: number, w: number, h: number, slots: number, lead: number): [x: string, y: string][][] {
   const step = w / (slots - 2);
-  const offset = slots - values.length;
+  const offset = slots - 1 + lead - values.length;
   const out: [string, string][][] = [];
   let run: [string, string][] | null = null;
   values.forEach((v, i) => {
@@ -131,16 +132,16 @@ function runs(values: number[], max: number, w: number, h: number, slots: number
 }
 
 /** The history line in a w x h box; the pen lifts over a sample with no value. */
-export function trendLine(values: number[], max: number, w: number, h: number, slots: number): string {
-  return runs(values, max, w, h, slots)
+export function trendLine(values: number[], max: number, w: number, h: number, slots: number, lead = 1): string {
+  return runs(values, max, w, h, slots, lead)
     .map((run) => run.map(([x, y], i) => `${i ? "L" : "M"}${x},${y}`).join(""))
     .join("");
 }
 
 /** The area under the history line, each run closed down to the base. */
-export function trendArea(values: number[], max: number, w: number, h: number, slots: number): string {
+export function trendArea(values: number[], max: number, w: number, h: number, slots: number, lead = 1): string {
   const base = h.toFixed(1);
-  return runs(values, max, w, h, slots)
+  return runs(values, max, w, h, slots, lead)
     .map((run) => `M${run[0][0]},${base}${run.map(([x, y]) => `L${x},${y}`).join("")}L${run[run.length - 1][0]},${base}Z`)
     .join("");
 }
