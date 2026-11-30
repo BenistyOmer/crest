@@ -2,7 +2,7 @@ import { createStore, type Store } from "../../lib/store";
 import { isNative } from "../../platform/native";
 import { taskbar } from "../../platform/services";
 import type { TrayState } from "./model";
-import type { Decor } from "./decorModel";
+import type { AppBadge, Decor } from "./decorModel";
 import { plainWhite } from "./trayModel";
 
 /** In the bar's window: the tray's icons as Rust last listed them, none while it does not run. */
@@ -19,6 +19,8 @@ export const trayFolded = createStore(false);
 /** In every bar's window: the badges and progress apps report to the taskbar, by window id (taskband.rs), and their pictures. */
 export const barDecor = createStore<Record<number, Decor>>({});
 export const decorPictures = createStore<Record<string, string>>({});
+/** In every bar's window: the badges Store apps send, by lower-case AppUserModelID (badges.rs). */
+export const barBadges = createStore<Record<string, AppBadge>>({});
 
 /** Asks Rust for the pictures `wanted` lacks, once per key at a time, and drops those no longer wanted; returns the step to run on each change. */
 function followPictures(wanted: () => Set<string>, pictures: Store<Record<string, string>>, fetch: (keys: string[]) => Promise<Record<string, string | null>>): () => void {
@@ -109,7 +111,7 @@ async function pixels(url: string): Promise<Uint8ClampedArray | null> {
   }
 }
 
-/** Follows the badges and progress Rust sends every bar, with their pictures, for the page's life. Not in the browser. */
+/** Follows the badges and progress Rust sends every bar, with their pictures, and the Store apps' badges, for the page's life. Not in the browser. */
 export function startDecor() {
   if (!isNative) return;
   let fresh = false;
@@ -123,4 +125,12 @@ export function startDecor() {
   }, () => {});
   const fetch = followPictures(() => new Set(Object.values(barDecor.get()).flatMap((d) => d.overlay ?? [])), decorPictures, taskbar.decorImages);
   barDecor.subscribe(fetch);
+  let freshBadges = false;
+  taskbar.onBadges((badges) => {
+    freshBadges = true;
+    barBadges.set(badges);
+  });
+  void taskbar.badges().then((badges) => {
+    if (!freshBadges) barBadges.set(badges);
+  }, () => {});
 }

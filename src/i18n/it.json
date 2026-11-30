@@ -2433,5 +2433,6 @@
   "Nummerierte Liste": "Elenco numerato",
   "Checkliste": "Elenco di controllo",
   "Listen und Checklisten": "Elenchi ed elenchi di controllo",
-  "Zeilen, die mit „-“, „1.“ oder „[]“ und einem Leerzeichen beginnen, werden Aufzählungen, nummerierte Listen und Checklisten zum Abhaken. Die Notiz bleibt reiner Text.": "Le righe che iniziano con «-», «1.» o «[]» e uno spazio diventano elenchi puntati, elenchi numerati ed elenchi di controllo da spuntare. La nota resta testo semplice."
+  "Zeilen, die mit „-“, „1.“ oder „[]“ und einem Leerzeichen beginnen, werden Aufzählungen, nummerierte Listen und Checklisten zum Abhaken. Die Notiz bleibt reiner Text.": "Le righe che iniziano con «-», «1.» o «[]» e uno spazio diventano elenchi puntati, elenchi numerati ed elenchi di controllo da spuntare. La nota resta testo semplice.",
+  "Abzeichen der App": "Badge dell'app"
 }

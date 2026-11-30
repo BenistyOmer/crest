@@ -2433,5 +2433,6 @@
   "Nummerierte Liste": "Нумерованный список",
   "Checkliste": "Контрольный список",
   "Listen und Checklisten": "Списки и контрольные списки",
-  "Zeilen, die mit „-“, „1.“ oder „[]“ und einem Leerzeichen beginnen, werden Aufzählungen, nummerierte Listen und Checklisten zum Abhaken. Die Notiz bleibt reiner Text.": "Строки, которые начинаются с «-», «1.» или «[]» и пробела, становятся маркированными, нумерованными и контрольными списками с отметками. Заметка остаётся обычным текстом."
+  "Zeilen, die mit „-“, „1.“ oder „[]“ und einem Leerzeichen beginnen, werden Aufzählungen, nummerierte Listen und Checklisten zum Abhaken. Die Notiz bleibt reiner Text.": "Строки, которые начинаются с «-», «1.» или «[]» и пробела, становятся маркированными, нумерованными и контрольными списками с отметками. Заметка остаётся обычным текстом.",
+  "Abzeichen der App": "Значок приложения"
 }
