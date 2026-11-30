@@ -5,7 +5,7 @@
  */
 
 /** The interface languages, in the order the setting lists them. */
-export const LANGUAGES = ["en", "zh-CN", "es", "hi", "ar", "fr", "pt-BR", "ru", "ja", "de", "it"] as const;
+export const LANGUAGES = ["en", "zh-CN", "zh-TW", "es", "hi", "ar", "fr", "pt-BR", "ru", "ja", "de", "it"] as const;
 export type Language = (typeof LANGUAGES)[number];
 export type LanguageSetting = "system" | Language;
 export type Dict = Record<string, string>;
@@ -14,6 +14,7 @@ export type Dict = Record<string, string>;
 export const LANGUAGE_NAMES: Record<Language, string> = {
   en: "English",
   "zh-CN": "简体中文",
+  "zh-TW": "繁體中文",
   es: "Español",
   hi: "हिन्दी",
   ar: "العربية",
@@ -29,6 +30,7 @@ export const LANGUAGE_NAMES: Record<Language, string> = {
 const LOCALES: Record<Language, string> = {
   en: "en-GB",
   "zh-CN": "zh-CN",
+  "zh-TW": "zh-TW",
   es: "es-ES",
   hi: "hi-IN",
   ar: "ar",
@@ -50,7 +52,11 @@ export function languageOf(tag: string): Language | null {
   } catch {
     return null;
   }
-  if (loc.language === "zh") return loc.script === "Hans" ? "zh-CN" : null;
+  if (loc.language === "zh") {
+    if (loc.script === "Hans") return "zh-CN";
+    if (loc.script === "Hant") return "zh-TW";
+    return null;
+  }
   if (loc.language === "pt") return "pt-BR";
   return isLanguage(loc.language) ? loc.language : null;
 }

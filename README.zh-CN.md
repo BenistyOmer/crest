@@ -22,6 +22,7 @@
 </p>
 
 <p align="center">
+  <a href="README.zh-TW.md"><img src="https://img.shields.io/badge/README-%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-4CA0E0?style=flat" alt="繁體中文 README" /></a>
   <a href="README.md"><img src="https://img.shields.io/badge/README-English-7B61FF?style=flat" alt="English README" /></a>
 </p>
 
