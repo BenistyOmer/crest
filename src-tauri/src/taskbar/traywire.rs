@@ -255,6 +255,15 @@ pub(crate) fn reshare(b: &[u8], handle: u64, pid: u32) -> Vec<u8> {
     b
 }
 
+/// An icon payload (dwData 1) whose `NIM_ADD` is now `NIM_MODIFY`, everything else as it was.
+pub(crate) fn as_modify(b: &[u8]) -> Vec<u8> {
+    let mut b = b.to_vec();
+    if let Some(op) = b.get_mut(4..8) {
+        op.copy_from_slice(&1u32.to_le_bytes());
+    }
+    b
+}
+
 /// Whether the spy passes a message on to Explorer: copy data, activation, commands and the user range; never registered
 /// messages (0xC000 and up) nor ordinary window traffic such as timers and paints.
 pub(crate) fn forwards(msg: u32) -> bool {
@@ -320,6 +329,18 @@ mod tests {
         let mut b = icon_bytes(1, NIF_TIP.0);
         set_tip(&mut b, "a\r\nb\rc");
         assert_eq!(icon(parse(1, &b)).1.tip.as_deref(), Some("a\nbc"));
+    }
+
+    #[test]
+    fn an_add_turned_into_a_change_keeps_everything_else() {
+        let mut b = icon_bytes(0, NIF_MESSAGE.0 | NIF_TIP.0);
+        put(&mut b, 8 + 16, 0x401);
+        set_tip(&mut b, "Graphics");
+        let changed = as_modify(&b);
+        let (op, d) = icon(parse(1, &changed));
+        assert_eq!(op, IconOp::Modify);
+        assert_eq!(d, icon(parse(1, &b)).1);
+        assert_eq!((&changed[..4], &changed[8..]), (&b[..4], &b[8..]));
     }
 
     #[test]
