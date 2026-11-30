@@ -59,7 +59,7 @@ import {
   trayIcon,
   trayOnBar,
   batteryOnBar,
-  batteryWidgetShows,
+  barShowsBattery,
   trayWanted,
   variantOf,
   windowBadge,
@@ -573,12 +573,19 @@ test("each of Stato's icons has its own style, iPhone/Mac unless a known one was
   assert.deepEqual(normalizeTaskbar({ statusIcons: "x" }).statusIcons, apple);
 });
 
-test("the battery shows only in its widget while that widget is on a bar that shows, the closed notch's readings included", () => {
-  const zones = { left: ["battery"], center: ["start", "apps"], right: ["status"] } as typeof TASKBAR_DEFAULTS.zones;
-  assert.equal(batteryWidgetShows({ ...TASKBAR_DEFAULTS, enabled: true, zones }), true);
+test("the battery shows once on a bar that shows, in its widget or else in Stato, and the Hardware widget and the notch leave theirs out", () => {
+  const widget = { left: ["battery"], center: ["start", "apps"], right: ["status"] } as typeof TASKBAR_DEFAULTS.zones;
+  const stato = { left: [], center: ["start", "apps"], right: ["readings", "status"] } as typeof TASKBAR_DEFAULTS.zones;
+  const neither = { left: [], center: ["start", "apps"], right: ["readings", "clock"] } as typeof TASKBAR_DEFAULTS.zones;
+  assert.equal(barShowsBattery({ ...TASKBAR_DEFAULTS, enabled: true, zones: widget }), true);
+  // Stato alone carries it: the default bar has Stato.
+  assert.equal(barShowsBattery({ ...TASKBAR_DEFAULTS, enabled: true, zones: stato }), true);
+  assert.equal(barShowsBattery({ ...TASKBAR_DEFAULTS, enabled: true }), true);
+  // No Stato and no Battery widget: the Hardware widget and the notch keep the battery, the one place left.
+  assert.equal(barShowsBattery({ ...TASKBAR_DEFAULTS, enabled: true, zones: neither }), false);
   // The bar off: the notch keeps its battery.
-  assert.equal(batteryWidgetShows({ ...TASKBAR_DEFAULTS, enabled: false, zones }), false);
-  assert.equal(batteryWidgetShows({ ...TASKBAR_DEFAULTS, enabled: true }), false);
+  assert.equal(barShowsBattery({ ...TASKBAR_DEFAULTS, enabled: false, zones: widget }), false);
+  assert.equal(barShowsBattery({ ...TASKBAR_DEFAULTS, enabled: false, zones: stato }), false);
 });
 
 test("the bar offers every tool but the seven whose widget opens the same panel, and Find on screen last", () => {

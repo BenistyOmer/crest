@@ -8,7 +8,7 @@ import { system } from "../../../features/system/store";
 import { tempLevel } from "../../../features/system/temps";
 import { settings } from "../../../settings/store";
 import { activeTheme } from "../../../features/themes/store";
-import { batteryWidgetShows } from "../../../features/taskbar/model";
+import { barShowsBattery } from "../../../features/taskbar/model";
 import type { ClosedSettings } from "../parts";
 import { CAPTION_FONT, measureTabular, measureText } from "../measure";
 
@@ -54,8 +54,8 @@ export function useReadings(closed: ClosedSettings, gaming: boolean): Reading[] 
   useFpsPolling(gaming);
   const f = fps.use();
   const st = system.use();
-  // With the Battery widget on the bar the battery shows there alone, in the notch and the Hardware widget alike (model.ts).
-  const widget = batteryWidgetShows(settings.use().taskbar);
+  // While the bar shows the battery (its widget, or else Stato) it shows there alone, out of the notch and the Hardware widget (model.ts).
+  const widget = barShowsBattery(settings.use().taskbar);
   const stats = st.stats;
   if (stats?.gpu != null) gpuSeen = true;
   if (!gaming && (!closed.parts.readings || !stats)) return [];

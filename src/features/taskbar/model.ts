@@ -392,10 +392,12 @@ export const trayOnBar = (zones: Record<Zone, BarItem[]>): boolean => ZONES.some
 export const batteryOnBar = (zones: Record<Zone, BarItem[]>): boolean => ZONES.some((z) => zones[z].includes("battery"));
 
 /**
- * Whether the Battery widget shows on a bar that is on: the battery then shows there alone, Stato, the Hardware widget and the
- * closed notch's readings leave theirs out. The charger's and the low battery's alerts still show.
+ * Whether a bar that is on shows the battery: in the Battery widget, or else in Stato (Status.tsx leaves Stato's out beside the
+ * widget). The battery then shows there alone: the Hardware widget and the closed notch's readings leave theirs out. With the bar
+ * off the notch keeps it, and the charger's and the low battery's alerts still show.
  */
-export const batteryWidgetShows = (t: Pick<TaskbarSettings, "enabled" | "zones">): boolean => t.enabled && batteryOnBar(t.zones);
+export const barShowsBattery = (t: Pick<TaskbarSettings, "enabled" | "zones">): boolean =>
+  t.enabled && (batteryOnBar(t.zones) || ZONES.some((z) => t.zones[z].includes("status")));
 
 /** Whether the spy that records the tray's icons runs: while the bar is on and a zone holds the tray; otherwise Explorer keeps the tray alone. */
 export const trayWanted = (t: TaskbarSettings): boolean => t.enabled && trayOnBar(t.zones);
