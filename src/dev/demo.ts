@@ -111,6 +111,8 @@ export function startDemo() {
     // Every tool in its own colour, the way the website shows them, and the timer in its pixel look.
     themes: { ...s.themes, iconColors: true },
     timer: { ...s.timer, look: "pixel" },
+    // Overview's Recycle Bin row, off in the app, with the sample bin of services.ts.
+    productivity: { ...s.productivity, overview: { ...s.productivity.overview, recycle: true } },
     notices: { ...s.notices, enabled: true, windows: true, cli: true },
     calendar: {
       ...s.calendar,

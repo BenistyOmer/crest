@@ -1,7 +1,8 @@
 //! The Recycle Bin's button on the bar: how many items it holds, from Windows' own count, read again when the shell reports a
 //! change in the bin (one read 300 ms after the last of a burst, off the taskbar thread). Opening it goes through Explorer, and
 //! emptying it through Windows' own call once the user said yes in Crest's panel (RecyclePanel.tsx, its red button alone), so
-//! Windows does not ask a second time.
+//! Windows does not ask a second time. Overview's Recycle Bin row (#123) reads, opens and empties it through the same commands, and
+//! hears the new counts while a bar watches the bin.
 //!
 //! Emptying the bin elsewhere (Explorer, the desktop's menu) sends the bin's watch nothing, so the button kept its count and the
 //! panel the size from before. What Windows does change then is the bin's icon, full or empty, in the user's registry
@@ -84,12 +85,18 @@ fn take(last: &mut (u64, Option<Recycle>), seq: u64, now: Option<Recycle>) -> bo
 }
 
 fn refresh(app: &AppHandle) {
+    // Without a bar nothing watches the bin and the last count stays unset (`end`): a read asked then goes straight to Windows.
+    if !BAR_ON.load(Ordering::SeqCst) {
+        return;
+    }
     // Numbered before the count, which is what takes long.
     let seq = READS.fetch_add(1, Ordering::SeqCst) + 1;
     let now = query();
     let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
     if take(&mut last, seq, now) {
         let _ = app.emit_to(bar::LABEL, "taskbar://recycle", now);
+        // Overview's Recycle Bin row (#123) follows the bar's watch while it shows.
+        let _ = app.emit_to("notch", "taskbar://recycle", now);
     }
 }
 
@@ -230,10 +237,13 @@ fn recycle_action(s: &str) -> Option<Act> {
     }
 }
 
-/// Opens the bin in Explorer, or empties it through Windows' own call, which the red button of Crest's panel alone asks for.
+/// Opens the bin in Explorer, or empties it through Windows' own call, which the red button of Crest's panel alone asks for, or
+/// the one of Overview's Recycle Bin row once it asked the same (RecycleRow.tsx).
 #[tauri::command]
 pub async fn taskbar_recycle_do(window: WebviewWindow, app: AppHandle, action: String) -> Result<(), String> {
-    bar::from_bar(&window)?;
+    if window.label() != "notch" {
+        bar::from_bar(&window)?;
+    }
     match recycle_action(&action).ok_or("unknown")? {
         Act::Open => crate::open_url("shell:RecycleBinFolder"),
         Act::Empty => {
@@ -299,6 +309,20 @@ mod tests {
         assert!(begin[..begin.find("\n}").unwrap()].contains("watch_icon"));
         let watch = &code[code.find("fn watch_icon").unwrap()..];
         assert!(watch[..watch.find("\n}").unwrap()].contains("refresh(&app)"));
+    }
+
+    #[test]
+    fn overviews_row_reads_opens_and_empties_the_bin_too() {
+        // The notch, and no other window but a bar, may open or empty the bin; a new count reaches it while a bar watches.
+        let code = include_str!("recycle.rs");
+        let act = &code[code.find("pub async fn taskbar_recycle_do").unwrap()..];
+        let gate = &act[..act.find("match recycle_action").unwrap()];
+        assert!(gate.contains("if window.label() != \"notch\" {") && gate.contains("bar::from_bar(&window)?;"));
+        let refresh = &code[code.find("fn refresh(app").unwrap()..];
+        let refresh = &refresh[..refresh.find("\n}").unwrap()];
+        assert!(refresh.contains("emit_to(bar::LABEL, \"taskbar://recycle\"") && refresh.contains("emit_to(\"notch\", \"taskbar://recycle\""));
+        // Without a bar the last count stays unset, so the next bar's first ask reads the bin again.
+        assert!(refresh.find("BAR_ON").unwrap() < refresh.find("LAST.lock").unwrap());
     }
 
     #[test]

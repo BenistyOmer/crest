@@ -1,19 +1,24 @@
 // Overview's parts (OverviewView.tsx), each behind a switch in Settings > Tools, To-dos and Overview (#76), and the height they take. Pure.
 // The quote and the web search line keep their own settings (productivity.quotes, productivity.search).
 
-export const OVERVIEW_PARTS = ["clock", "weather", "activity", "focus", "awake", "volume", "brightness", "controls"] as const;
+export const OVERVIEW_PARTS = ["clock", "weather", "activity", "focus", "awake", "volume", "brightness", "controls", "recycle"] as const;
 export type OverviewPart = (typeof OVERVIEW_PARTS)[number];
 export type OverviewParts = Record<OverviewPart, boolean>;
 
-export const OVERVIEW_PARTS_DEFAULT: OverviewParts = { clock: true, weather: true, activity: true, focus: true, awake: true, volume: true, brightness: true, controls: true };
+/** The Recycle Bin's row (#123) is new and can empty the bin: off until switched on. */
+export const OVERVIEW_PARTS_DEFAULT: OverviewParts = { clock: true, weather: true, activity: true, focus: true, awake: true, volume: true, brightness: true, controls: true, recycle: false };
 
 /** The row of tiles, which a Mac does not show (no backend there yet). */
 export const TILES = ["focus", "awake", "volume"] as const satisfies readonly OverviewPart[];
+/** The parts a Mac or Linux never shows, nor lists in Settings: the tiles and the Recycle Bin (taskbar/recycle.rs is Windows' only). */
+export const WINDOWS_ONLY: readonly OverviewPart[] = [...TILES, "recycle"];
+/** The Recycle Bin's row (h-11) and the gap above it. */
+export const RECYCLE_ROW = 54;
 
 /** The parts that show whenever they are on, so one of them can keep Overview alone; brightness and the quick controls can be missing. */
 const steady = (mac: boolean): readonly OverviewPart[] => (mac ? ["clock", "weather", "activity"] : ["clock", "weather", "activity", ...TILES]);
 
-/** Saved parts repaired: a boolean stays, anything else shows; a file with none of the steady parts on keeps the clock. */
+/** Saved parts repaired: a boolean stays, anything else takes its default; a file with none of the steady parts on keeps the clock. */
 export function normalizeOverviewParts(saved: unknown, mac: boolean): OverviewParts {
   const s = saved && typeof saved === "object" && !Array.isArray(saved) ? (saved as Record<string, unknown>) : {};
   const out = { ...OVERVIEW_PARTS_DEFAULT };
@@ -32,10 +37,12 @@ export function setOverviewPart(parts: OverviewParts, id: OverviewPart, on: bool
  * Overview's default height with these parts: 252 with all of them, each row hidden giving back its height and the 10 px gap above
  * the next. The header row is 54 px with the standard clock (34 px, mt-1 and a 16 px footnote line; another clock look is 58 px, 4 px
  * over as before) and 42 px with the weather alone (its 22 px row, mt-1 and the footnote). Brightness and the quick controls are added
- * by OverviewView while they show, as the output list is. A Mac never shows the tiles, so their row is left out there.
+ * by OverviewView while they show, as the output list is. A Mac never shows the tiles, so their row is left out there. The Recycle
+ * Bin's row, off by default, shows whenever it is on (before its count is read too), so it is counted here, on Windows only.
  */
 export function overviewHeight(parts: OverviewParts, mac: boolean): number {
   let h = 252;
+  if (parts.recycle && !mac) h += RECYCLE_ROW;
   if (!parts.clock && !parts.weather) h -= 64;
   else if (!parts.clock) h -= 12;
   if (!parts.activity) h -= 54;
