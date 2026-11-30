@@ -145,7 +145,7 @@ function ReadingsSource() {
   const s = settings.use(), closed = s.closed;
   const v = variantOf(s.taskbar.variants, "readings");
   // The part forced on: the bar shows readings with the notch's part off; the network's line reads the network with NET off too.
-  // The battery goes while the Battery widget is on the bar (useReadings). No gaming: the bar hides over full-screen apps.
+  // The battery goes while the bar shows it in the Battery widget or Stato (useReadings). No gaming: the bar hides over full-screen apps.
   const readings = { ...closed.readings, net: closed.readings.net || v === "net" };
   useSlice("readings", useReadings({ ...closed, parts: { ...closed.parts, readings: true }, readings }, false));
   const { cpu, down, up } = system.use().history;

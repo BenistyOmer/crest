@@ -1663,15 +1663,15 @@ export const taskbar = {
   allDesktops: (on: boolean): Promise<void> => (isNative ? invoke("taskbar_all_desktops", { on }) : Promise.resolve()),
   /** Whether Rust lets a bar end an app (End task in the app menu). The notch only. */
   endTask: (on: boolean): Promise<void> => (isNative ? invoke("taskbar_end_task", { on }) : Promise.resolve()),
-  /** The Recycle Bin's count, null when Windows could not say; `fresh` reads the bin again first (recycle.rs). */
-  recycle: (fresh = false): Promise<RecycleBin | null> => (isNative ? invoke<RecycleBin | null>("taskbar_recycle", { fresh }) : Promise.resolve(null)),
-  /** A new count each time the shell reports a change in the bin; to the primary bar. */
+  /** The Recycle Bin's count, null when Windows could not say; `fresh` reads the bin again first (recycle.rs). A sample in the dev server. */
+  recycle: (fresh = false): Promise<RecycleBin | null> => (isNative ? invoke<RecycleBin | null>("taskbar_recycle", { fresh }) : Promise.resolve({ items: 23, bytes: 412_000_000 })),
+  /** A new count each time the shell reports a change in the bin, while a bar watches it; to the primary bar and the notch. */
   onRecycle(handler: (r: RecycleBin) => void): () => void {
     if (!isNative) return () => {};
     const off = getCurrentWebviewWindow().listen<RecycleBin>("taskbar://recycle", (e) => handler(e.payload));
     return () => void off.then((f) => f());
   },
-  /** Opens the bin in Explorer, or empties it after Windows' own confirmation. The bar only. */
+  /** Opens the bin in Explorer, or empties it without Windows asking again: the caller asked already. A bar or the notch. */
   recycleDo: (action: "open" | "empty"): Promise<void> => (isNative ? invoke("taskbar_recycle_do", { action }) : Promise.resolve()),
   /** The lettered drives and their free space (taskbar/disks.rs), read now; null in the browser and where it fails. */
   disks: (): Promise<DiskDrive[] | null> => (isNative ? invoke<DiskDrive[]>("taskbar_disks").catch(() => null) : Promise.resolve(null)),

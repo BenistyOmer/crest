@@ -33,6 +33,7 @@ import { CONTROLS_ROW, QuickControls, useQuick } from "./QuickControls";
 import { BRIGHTNESS_ROW, BrightnessTile, OutputList, VolumeTile, useBrightness, useOutputs } from "./QuickTiles";
 import { awake, startAwake, stopAwake } from "./store";
 import { TILES } from "./parts";
+import { RecycleRow, useRecycle } from "./RecycleRow";
 
 /*
  *   14:32                                    ☀ 18°
@@ -56,6 +57,9 @@ export function OverviewView() {
 
   // The open list grows the notch by its rows, like the player menu in Now Playing; the brightness row by its height and gap.
   const [quick, reloadQuick] = useQuick(parts.controls);
+  // Windows only (taskbar/recycle.rs); its row is counted in the tab's size (parts.ts overviewHeight), as it shows before the count is in.
+  const recycleOn = parts.recycle && !noWinApis;
+  const [bin, reloadBin] = useRecycle(recycleOn);
   // The list gets the rows left under the window's maximum (it scrolls past them).
   const others = (bright !== null ? BRIGHTNESS_ROW : 0) + (quick ? CONTROLS_ROW : 0);
   const rows = listOpen ? Math.max(1, Math.min(MIXER_MAX_ROWS, outputs.length, Math.floor((MAX_SIZE.h - findTab("overview")!.size.h - others - 14) / MIXER_ROW))) : 0;
@@ -87,6 +91,7 @@ export function OverviewView() {
       {listOpen && <OutputList outputs={outputs} rows={rows} onPick={pick} />}
       {bright !== null && <BrightnessTile level={bright} busy={busy} hold={hold} onLevel={setBright} />}
       {quick && <QuickControls state={quick} reload={reloadQuick} />}
+      {recycleOn && <RecycleRow bin={bin} reload={reloadBin} />}
       {quotes && <QuoteLine />}
       {search !== "off" && <SearchLine engine={search} />}
     </div>
