@@ -6,11 +6,11 @@ import { formatMinutes } from "./water";
 import { waterActions } from "./store";
 import { formatMl } from "./format";
 import { SEARCH_ENGINES, type SearchSetting } from "../overview/search";
-import { OVERVIEW_PARTS, TILES, setOverviewPart, type OverviewPart } from "../overview/parts";
+import { OVERVIEW_PARTS, WINDOWS_ONLY, setOverviewPart, type OverviewPart } from "../overview/parts";
 import { stopAwake } from "../overview/store";
 import { hueVar, useIconColors, type Hue } from "../themes/hues";
 import { noWinApis } from "../../platform/native";
-import { Clock, CloudSun, Coffee, Moon, Play, SlidersHorizontal, SpeakerHigh, Sun, type Icon } from "../../ui/iconset";
+import { Clock, CloudSun, Coffee, Moon, Play, SlidersHorizontal, SpeakerHigh, Sun, Trash, type Icon } from "../../ui/iconset";
 
 /** Each Overview part's name (a key for t()), icon and hue, in Overview's order. */
 const partInfo: Record<OverviewPart, { label: string; icon: Icon; hue: Hue }> = {
@@ -22,16 +22,17 @@ const partInfo: Record<OverviewPart, { label: string; icon: Icon; hue: Hue }> = 
   volume: { label: "Lautstärke", icon: SpeakerHigh, hue: "sky" },
   brightness: { label: "Helligkeit", icon: Sun, hue: "amber" },
   controls: { label: "Schnellsteuerung", icon: SlidersHorizontal, hue: "teal" },
+  recycle: { label: "Papierkorb", icon: Trash, hue: "red" },
 };
 
 /**
  * Overview's parts, each with its switch, as the closed row's (SettingsView ClosedParts) but in a fixed order. The last part that
- * always shows stays on (parts.ts setOverviewPart); a Mac shows no tiles, so their switches are left out there.
+ * always shows stays on (parts.ts setOverviewPart); a Mac shows no tiles nor the Recycle Bin, so their switches are left out there.
  */
 function OverviewParts() {
   const parts = settings.use().productivity.overview;
   const iconColors = useIconColors();
-  const shown = OVERVIEW_PARTS.filter((id) => !(noWinApis && (TILES as readonly OverviewPart[]).includes(id)));
+  const shown = OVERVIEW_PARTS.filter((id) => !(noWinApis && WINDOWS_ONLY.includes(id)));
   const set = (id: OverviewPart, on: boolean) => {
     // Read now, as the Dock's trash does: the switch that cannot go off writes nothing.
     const cur = settings.get().productivity.overview, next = setOverviewPart(cur, id, on, noWinApis);
