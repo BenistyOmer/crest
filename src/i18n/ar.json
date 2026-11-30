@@ -2428,5 +2428,10 @@
   "Leuchten in der geschlossenen Notch und blinzeln ab und zu": "تتوهج في النوتش المغلق وترمش من حين لآخر",
   "Leuchten in der geschlossenen Notch, blinzeln ab und zu und schauen zum Mauszeiger": "تتوهج في النوتش المغلق وترمش من حين لآخر وتنظر نحو المؤشر",
   "Platz für die Notch freihalten": "ترك مساحة للنوتش",
-  "Maximierte Fenster enden an der geschlossenen Notch, am oberen oder unteren Rand. Der Streifen geht über die ganze Breite des Bildschirms; Spiele im Vollbild decken ihn weiter ab": "تنتهي النوافذ المكبّرة عند النوتش المغلق، على الحافة العليا أو السفلى. يمتد الشريط على عرض الشاشة كله؛ وتبقى الألعاب بملء الشاشة تغطيه"
+  "Maximierte Fenster enden an der geschlossenen Notch, am oberen oder unteren Rand. Der Streifen geht über die ganze Breite des Bildschirms; Spiele im Vollbild decken ihn weiter ab": "تنتهي النوافذ المكبّرة عند النوتش المغلق، على الحافة العليا أو السفلى. يمتد الشريط على عرض الشاشة كله؛ وتبقى الألعاب بملء الشاشة تغطيه",
+  "Aufzählung": "تعداد نقطي",
+  "Nummerierte Liste": "ترقيم",
+  "Checkliste": "قائمة تحقق",
+  "Listen und Checklisten": "القوائم وقوائم التحقق",
+  "Zeilen, die mit „-“, „1.“ oder „[]“ und einem Leerzeichen beginnen, werden Aufzählungen, nummerierte Listen und Checklisten zum Abhaken. Die Notiz bleibt reiner Text.": "الأسطر التي تبدأ بـ «-» أو «1.» أو «[]» ثم مسافة تصبح قوائم نقطية وقوائم مرقّمة وقوائم تحقق يمكن وضع علامة عليها. تبقى الملاحظة نصًا عاديًا."
 }

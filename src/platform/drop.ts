@@ -73,7 +73,7 @@ export function usePasteFiles(onEmpty?: () => void) {
     // Demo: Ctrl+V brings the visitor's real clipboard (a copied file or screenshot) through the paste event.
     if (demo) {
       const onPaste = (e: ClipboardEvent) => {
-        if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+        if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || (e.target instanceof HTMLElement && e.target.isContentEditable)) return;
         const files = [...(e.clipboardData?.files ?? [])];
         e.preventDefault();
         if (files.length) drop.set({ dragging: false, dropped: files.map(demoPath) });
@@ -87,7 +87,7 @@ export function usePasteFiles(onEmpty?: () => void) {
     }
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey && e.key.toLowerCase() === "v")) return;
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || (e.target instanceof HTMLElement && e.target.isContentEditable)) return;
       e.preventDefault();
       void pasteFiles().then((ok) => !ok && onEmpty?.());
     };

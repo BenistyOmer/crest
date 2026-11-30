@@ -2428,5 +2428,10 @@
   "Leuchten in der geschlossenen Notch und blinzeln ab und zu": "बंद नॉच में चमकती हैं और कभी-कभी पलकें झपकाती हैं",
   "Leuchten in der geschlossenen Notch, blinzeln ab und zu und schauen zum Mauszeiger": "बंद नॉच में चमकती हैं, कभी-कभी पलकें झपकाती हैं और पॉइंटर की ओर देखती हैं",
   "Platz für die Notch freihalten": "नॉच के लिए जगह छोड़ें",
-  "Maximierte Fenster enden an der geschlossenen Notch, am oberen oder unteren Rand. Der Streifen geht über die ganze Breite des Bildschirms; Spiele im Vollbild decken ihn weiter ab": "बड़ी की गई विंडो बंद नॉच पर खत्म होती हैं, ऊपरी या निचले किनारे पर। पट्टी स्क्रीन की पूरी चौड़ाई में होती है; फ़ुल स्क्रीन गेम फिर भी उसे ढक लेते हैं"
+  "Maximierte Fenster enden an der geschlossenen Notch, am oberen oder unteren Rand. Der Streifen geht über die ganze Breite des Bildschirms; Spiele im Vollbild decken ihn weiter ab": "बड़ी की गई विंडो बंद नॉच पर खत्म होती हैं, ऊपरी या निचले किनारे पर। पट्टी स्क्रीन की पूरी चौड़ाई में होती है; फ़ुल स्क्रीन गेम फिर भी उसे ढक लेते हैं",
+  "Aufzählung": "बुलेट",
+  "Nummerierte Liste": "क्रमांकन",
+  "Checkliste": "चेकलिस्ट",
+  "Listen und Checklisten": "सूचियाँ और चेकलिस्ट",
+  "Zeilen, die mit „-“, „1.“ oder „[]“ und einem Leerzeichen beginnen, werden Aufzählungen, nummerierte Listen und Checklisten zum Abhaken. Die Notiz bleibt reiner Text.": "जो पंक्तियाँ \"-\", \"1.\" या \"[]\" और एक स्पेस से शुरू होती हैं, वे बुलेट सूची, क्रमांकित सूची और टिक करने वाली चेकलिस्ट बन जाती हैं। नोट सादा टेक्स्ट ही रहता है।"
 }
