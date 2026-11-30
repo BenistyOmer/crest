@@ -1,5 +1,41 @@
 [
   {
+    "version": "1.4.1",
+    "date": "2026-11-30",
+    "items": [
+      {
+        "en": "Weather gets a rain map: today's rain hour by hour on OpenStreetMap, 5, 15 or 30 km around your place, in the notch and the bar"
+      },
+      {
+        "en": "Eyes in the notch: two glowing eyes in the closed notch that blink and look towards the pointer. Off by default"
+      },
+      {
+        "en": "Keep room for the notch: maximized windows start below the closed notch. On Windows, off by default"
+      },
+      {
+        "en": "A Recycle Bin row in Overview, to see, open or empty it. On Windows"
+      },
+      {
+        "en": "The Converter's currencies in any order, a clicked city's sun and moon and every city's temperature in Clocks, and Hardware every 1, 2 or 3 seconds"
+      },
+      {
+        "en": "Same brightness on every screen, a step for the wheel on the brightness slider, and lists that continue as you type in the note"
+      },
+      {
+        "en": "Always show animations keeps the equalizer and long titles moving with Windows' animations off"
+      },
+      {
+        "en": "On the taskbar, a search with recent runs and names in any language, Revenue, Cloudflare and GitHub Overview widgets, four styles for the status icons, Slide and fade, and buttons that reach the corners. On Windows, not in the Microsoft Store version"
+      },
+      {
+        "en": "Crest in Traditional Chinese"
+      },
+      {
+        "en": "Fixes for the bars' clocks on other monitors, a flickering notch, minimized apps that did not come back and Ask's language"
+      }
+    ]
+  },
+  {
     "version": "1.4.0",
     "date": "2026-11-27",
     "items": [
