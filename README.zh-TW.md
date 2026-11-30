@@ -210,10 +210,10 @@ Crest 是 Windows 或 Mac 螢幕邊緣的一個瀏海區，將游標移上去、
 ## 安裝
 
 - **Microsoft Store：**[Crest Island](https://apps.microsoft.com/detail/9N2KXJ2924KS)，由 Microsoft 簽署並透過 Store 自動更新。Store 版本目前不含工作列與 Liquid Glass +。
-- **安裝程式：**從[最新版本](https://github.com/andrealo20/crest/releases/latest)下載 `Crest_x.y.z_x64-setup.exe`（Windows ARM 電腦請下載 `Crest_x.y.z_arm64-setup.exe`）並執行。只會安裝給目前使用者。安裝程式目前尚未簽署程式碼，首次啟動時 SmartScreen 可能會警告；請點選 **更多資訊 → 仍要執行**。
-- **免安裝版：**將 `Crest-x.y.z-Portable-x64.zip`（或 `-Portable-arm64.zip`）解壓縮到有寫入權限的位置，再執行 `Crest.exe` 即可，不會安裝任何內容。
-- **Mac（預覽版）：**Apple 晶片請下載 `Crest_x.y.z_aarch64.dmg`，Intel 請下載 `Crest_x.y.z_x64.dmg`，並將 Crest 拖曳到 Applications。App 尚未經 Apple 公證，因此 macOS 首次啟動時會阻擋；請開啟 **系統設定 → 隱私權與安全性 → 仍要打開**。1.2.1 以前的版本完全未簽署，macOS 會顯示 App 已損毀；請在終端機執行一次 `xattr -dr com.apple.quarantine /Applications/Crest.app`。暫存區、硬體、Discord、保險箱、終端機、啟動器、通知、擷取、錄音機、相機、外掛程式和工作列目前僅支援 Windows，在 Mac 上不會顯示。總覽中的專注、保持喚醒和音量圖磚、FPS、錄影指示燈，以及「跟隨游標」與「所有螢幕」模式也不支援；在畫面上搜尋在 Mac 上沒有快捷鍵。
-- **Linux（實驗性）：**目前沒有可下載版本，請依照 [CONTRIBUTING.md](CONTRIBUTING.md#linux) 的說明從原始碼建置。此移植版本由社群維護，已在 GNOME 搭配 Wayland（透過 XWayland）測試。不會檢查更新，且上述 Mac 說明中列出的 Windows 專用工具在 Linux 上也無法使用。
+- **安裝程式：** 從[最新版本](https://github.com/andrealo20/crest/releases/latest)下載 `Crest_x.y.z_x64-setup.exe`（Windows ARM 電腦請下載 `Crest_x.y.z_arm64-setup.exe`）並執行。只會安裝給目前使用者。安裝程式目前尚未簽署程式碼，首次啟動時 SmartScreen 可能會警告；請點選 **更多資訊 → 仍要執行**。
+- **免安裝版：** 將 `Crest-x.y.z-Portable-x64.zip`（或 `-Portable-arm64.zip`）解壓縮到有寫入權限的位置，再執行 `Crest.exe` 即可，不會安裝任何內容。
+- **Mac（預覽版）：** Apple 晶片請下載 `Crest_x.y.z_aarch64.dmg`，Intel 請下載 `Crest_x.y.z_x64.dmg`，並將 Crest 拖曳到 Applications。App 尚未經 Apple 公證，因此 macOS 首次啟動時會阻擋；請開啟 **系統設定 → 隱私權與安全性 → 仍要打開**。1.2.1 以前的版本完全未簽署，macOS 會顯示 App 已損毀；請在終端機執行一次 `xattr -dr com.apple.quarantine /Applications/Crest.app`。暫存區、硬體、Discord、保險箱、終端機、啟動器、通知、擷取、錄音機、相機、外掛程式和工作列目前僅支援 Windows，在 Mac 上不會顯示。總覽中的專注、保持喚醒和音量圖磚、FPS、錄影指示燈，以及「跟隨游標」與「所有螢幕」模式也不支援；在畫面上搜尋在 Mac 上沒有快捷鍵。
+- **Linux（實驗性）：** 目前沒有可下載版本，請依照 [CONTRIBUTING.md](CONTRIBUTING.md#linux) 的說明從原始碼建置。此移植版本由社群維護，已在 GNOME 搭配 Wayland（透過 XWayland）測試。不會檢查更新，且上述 Mac 說明中列出的 Windows 專用工具在 Linux 上也無法使用。
 
 每個版本都附有 `SHA256SUMS` 檔案，列出各下載檔的 SHA-256 雜湊值；可使用 `sha256sum -c SHA256SUMS --ignore-missing` 或 `Get-FileHash` 檢查。
 
