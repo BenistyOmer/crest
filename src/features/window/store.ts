@@ -1,7 +1,7 @@
 import { askNotch } from "../../lib/tauriTransport";
 import { isNotchWindow } from "../../lib/windowKind";
 import { createStore } from "../../lib/store";
-import { noWinApis } from "../../platform/native";
+import { noWinApis, isMac } from "../../platform/native";
 import { windowShell, type HotkeyState, type ScreenBehavior } from "../../platform/services";
 import { settings, updateSettings, type Settings } from "../../settings/store";
 import { hotkeysPaused } from "../launcher/shortcuts";
@@ -20,7 +20,7 @@ export function effectiveIdleStyle(idle: Settings["display"]["idleStyle"], behav
 }
 
 /** Each shortcut's state for the settings; "duplicate" = an earlier Crest shortcut has the combination. */
-export const hotkeyStatus = createStore<Record<HotkeyKind, HotkeyState | "duplicate">>({ open: "active", hide: "unset", resize: "unset", find: "unset", mic: "unset", search: "unset", todoDone: "unset" });
+export const hotkeyStatus = createStore<Record<HotkeyKind, HotkeyState | "duplicate">>({ open: "active", hide: "unset", resize: "unset", find: "unset", mic: "unset", search: "unset", todoDone: "unset", mixer: "unset" });
 /** The same for the tools' own shortcuts, by tool id; a tool that is off has none registered and no entry. */
 export const toolHotkeyStatus = createStore<Record<string, HotkeyState | "duplicate">>({});
 
@@ -47,9 +47,10 @@ export function takenByLauncher(s: Settings = settings.get()): string[] {
   return launcherKeys(on ? (s.launcher.favorites?.length ?? 0) : 0);
 }
 
-/** Crest's shortcuts as they can be registered: Find on screen and the taskbar's own shortcuts are Windows-only. */
+/** Crest's shortcuts as they can be registered: Find on screen and the taskbar's own shortcuts are Windows-only, the mixer is everywhere but a Mac. */
 export function usableHotkeys(s: Settings = settings.get()): Record<HotkeyKind, string> {
-  return noWinApis ? { ...s.behavior.hotkeys, find: "", search: "", todoDone: "" } : s.behavior.hotkeys;
+  const h = isMac ? { ...s.behavior.hotkeys, mixer: "" } : s.behavior.hotkeys;
+  return noWinApis ? { ...h, find: "", search: "", todoDone: "" } : h;
 }
 
 /** The tools' own shortcuts that can work now, `[tool id, shortcut]`: tools that are on, in dock order. */
@@ -65,7 +66,7 @@ function applyHotkeys() {
   // The bar's search only with the bar on, and resting over a full-screen app or in gaming mode as Alt+1..6 do: those keep Alt+Space.
   const barSearch = !noWinApis && s.taskbar.enabled && !hotkeysPaused(s.gaming.mode, fullscreen.get());
   const barTodo = !noWinApis && todoOnBar(s.taskbar);
-  const key = `${paused}|${h.open}|${h.hide}|${h.resize}|${h.find}|${h.mic}|${barSearch ? h.search : ""}|${barTodo ? h.todoDone : ""}|${launcher.join()}|${JSON.stringify(tools)}`;
+  const key = `${paused}|${h.open}|${h.hide}|${h.resize}|${h.find}|${h.mic}|${barSearch ? h.search : ""}|${barTodo ? h.todoDone : ""}|${h.mixer}|${launcher.join()}|${JSON.stringify(tools)}`;
   if (key === lastHotkeys) return;
   lastHotkeys = key;
   const clash = conflicts(h, launcher);
@@ -79,6 +80,7 @@ function applyHotkeys() {
     mic: send("mic"),
     search: barSearch ? send("search") : "",
     todoDone: barTodo ? send("todoDone") : "",
+    mixer: send("mixer"),
     tools: paused ? [] : tools.filter(([id]) => !toolClash[id]).map(([id, keys]) => ({ id, keys })),
     openLabel: label(h.open),
   };
@@ -89,7 +91,7 @@ function applyHotkeys() {
     .then((r) => {
       if (wasPaused) return;
       const status = (k: HotkeyKind) => (clash[k] ? "duplicate" : (r[k] ?? "unset"));
-      hotkeyStatus.set({ open: status("open"), hide: status("hide"), resize: status("resize"), find: status("find"), mic: status("mic"), search: status("search"), todoDone: status("todoDone") });
+      hotkeyStatus.set({ open: status("open"), hide: status("hide"), resize: status("resize"), find: status("find"), mic: status("mic"), search: status("search"), todoDone: status("todoDone"), mixer: status("mixer") });
       toolHotkeyStatus.set(Object.fromEntries(tools.map(([id]) => [id, toolClash[id] ? "duplicate" : (r.tools?.[id] ?? "unset")])));
     })
     .catch(() => {});
