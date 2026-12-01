@@ -348,6 +348,11 @@ fn follow(app: &AppHandle) {
 }
 
 /// The bar no longer counts as on: no draw or hotkey still on its way hides Windows' taskbar again.
+/// The bars slid away just now (auto-hide), for the window animation's buttons (genie/buttons.rs).
+pub(crate) fn slid_labels() -> Vec<String> {
+    slid().clone()
+}
+
 /// Whether the bar is on (`taskbar_apply`).
 pub(crate) fn enabled() -> bool {
     ENABLED.load(Ordering::SeqCst)

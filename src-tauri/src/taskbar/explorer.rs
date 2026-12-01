@@ -539,10 +539,11 @@ pub(crate) fn guard(pid: &str) -> i32 {
     if let Ok(pid) = pid.parse() {
         portable::wait_for_exit(pid);
     }
+    // Windows Crest left transparent mid-animation first: a restore below may wait on a stalled Explorer.
+    super::genie::triggers::show_left();
     let scan = lock();
     restore_locked(true);
     super::genie::sysanim::give_back();
-    super::genie::triggers::show_left();
     // The notch's strips too, at once rather than at Crest's next start.
     give_back_notch_locked();
     drop(scan);
@@ -795,5 +796,12 @@ mod tests {
     fn own_app_is_the_bundle_identifier() {
         let conf = include_str!("../../tauri.conf.json");
         assert!(conf.contains(&format!("\"identifier\": \"{}\"", crate::notices::OWN_APP)));
+    }
+
+    #[test]
+    fn the_guard_shows_hidden_windows_before_it_waits_on_explorer() {
+        let src = include_str!("explorer.rs");
+        let body = &src[src.find("pub(crate) fn guard(pid").unwrap()..src.find("pub(crate) fn guard_alive").unwrap()];
+        assert!(body.find("show_left()").unwrap() < body.find("restore_locked(true)").unwrap());
     }
 }

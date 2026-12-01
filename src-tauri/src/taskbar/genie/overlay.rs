@@ -33,17 +33,27 @@ fn queue() -> &'static Mutex<Sender<(Play, Done, u64)>> {
         let _ = std::thread::Builder::new().name("genie".into()).spawn(move || {
             for (play, done, gen) in rx {
                 let live = || GEN.load(Ordering::SeqCst) == gen;
-                let finished = live()
-                    && match super::current() {
-                        // Genie, else Scale where its strips cannot be drawn.
-                        Some(Look::Genie) => genie::animate(play, || !live()).unwrap_or_else(|play| scale::animate(play, || !live())),
-                        _ => scale::animate(play, || !live()),
-                    };
-                done(finished);
+                run_one(play, done, live(), |play| match super::current() {
+                    // Genie, else Scale where its strips cannot be drawn.
+                    Some(Look::Genie) => genie::animate(play, || !live()).unwrap_or_else(|play| scale::animate(play, || !live())),
+                    _ => scale::animate(play, || !live()),
+                });
             }
         });
         Mutex::new(tx)
     })
+}
+
+/// One queued play: animated while still `live`; otherwise skipped, but its `start` still runs (a minimize from the bar waits on
+/// it), then `done(false)`.
+fn run_one(mut play: Play, done: Done, live: bool, animate: impl FnOnce(Play) -> bool) {
+    if !live {
+        if let Some(start) = play.start.take() {
+            start();
+        }
+        return done(false);
+    }
+    done(animate(play));
 }
 
 /// Plays `p`, cancelling the one playing; `done` runs on the animation's thread.
@@ -90,5 +100,17 @@ mod tests {
             assert!(rx.recv().unwrap(), "{kind:?} did not finish");
             println!("{kind:?} took {:?}", start.elapsed());
         }
+    }
+
+    #[test]
+    fn a_play_no_longer_live_still_runs_its_start() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        use std::sync::Arc;
+        let (started, finished) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicBool::new(true)));
+        let (s, f) = (started.clone(), finished.clone());
+        let play = Play { source: 0, from: RECT::default(), to: RECT::default(), kind: Kind::Minimize, start: Some(Box::new(move || s.store(true, Ordering::SeqCst))) };
+        run_one(play, Box::new(move |done| f.store(done, Ordering::SeqCst)), false, |_| panic!("not animated"));
+        assert!(started.load(Ordering::SeqCst), "the bar's minimize must still be sent");
+        assert!(!finished.load(Ordering::SeqCst));
     }
 }

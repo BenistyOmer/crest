@@ -771,7 +771,9 @@ pub fn run() {
             taskbar::start::taskbar_shell,
             #[cfg(windows)]
             taskbar::preview::taskbar_preview,
+            #[cfg(windows)]
             taskbar::genie::buttons::taskbar_buttons,
+            #[cfg(windows)]
             taskbar::genie::taskbar_window_animation,
             #[cfg(windows)]
             taskbar::panel::taskbar_panel,
@@ -1664,5 +1666,15 @@ mod tests {
         // A plugin page or a website dropped as a link.
         assert!(!ok("http://crestplugin.localhost/hello/index.html"));
         assert!(!ok("https://example.com/") && !ok("file:///C:/Windows/") && !ok("http://tauri.localhost.example.com/"));
+    }
+
+    #[test]
+    fn the_window_animation_commands_exist_only_on_windows() {
+        // `mod taskbar` is Windows only: a handler entry without its cfg breaks the Mac and Linux builds.
+        let src = include_str!("lib.rs");
+        let lines: Vec<&str> = src.lines().map(str::trim).collect();
+        for (i, line) in lines.iter().enumerate().filter(|(_, l)| l.starts_with("taskbar::genie::")) {
+            assert_eq!(lines[i - 1], "#[cfg(windows)]", "{line}");
+        }
     }
 }

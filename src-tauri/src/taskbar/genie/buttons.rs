@@ -56,6 +56,11 @@ fn pick_key<'a>(boxes: &'a [ButtonBox], key: &str) -> Option<&'a ButtonBox> {
     boxes.iter().find(|b| b.key == key)
 }
 
+/// A bar's report counts unless the bar slid away (auto-hide): its page slides inside a window that stays. Pure.
+fn usable(label: &str, slid: &[String]) -> bool {
+    !slid.iter().any(|l| l == label)
+}
+
 /// Wholly on the monitor: a bar slid away or off its screen has no button to go to.
 fn on_monitor(r: RECT, m: RECT) -> bool {
     r.left >= m.left && r.top >= m.top && r.right <= m.right && r.bottom <= m.bottom && r.right > r.left && r.bottom > r.top
@@ -80,8 +85,9 @@ pub fn taskbar_buttons(window: WebviewWindow, boxes: Vec<ButtonBox>) -> Result<(
 /// Where the button `find` picks is now on the bar of `monitor`: None when that bar has no report, is hidden, or the button is
 /// not wholly on the monitor (slid away, scrolled out).
 fn locate(monitor: isize, find: impl Fn(&[ButtonBox]) -> Option<&ButtonBox>) -> Option<RECT> {
+    let slid = bar::slid_labels();
     let reports = REPORTS.lock().unwrap_or_else(|e| e.into_inner());
-    reports.iter().find_map(|(_, r)| {
+    reports.iter().filter(|(label, _)| usable(label, &slid)).find_map(|(_, r)| {
         let bar = HWND(r.bar as _);
         if !unsafe { IsWindowVisible(bar) }.as_bool() || unsafe { MonitorFromWindow(bar, MONITOR_DEFAULTTONEAREST) }.0 as isize != monitor {
             return None;
@@ -140,5 +146,12 @@ mod tests {
     fn too_many_boxes_are_cut_at_the_cap() {
         let many: Vec<ButtonBox> = (0..200).map(|i| b("x", &[i], i as f64)).collect();
         assert_eq!(sanitize(many).len(), MAX_BOXES);
+    }
+
+    #[test]
+    fn a_bar_slid_away_has_no_button() {
+        let slid = vec!["taskbar-1".to_string()];
+        assert!(usable("taskbar", &slid));
+        assert!(!usable("taskbar-1", &slid));
     }
 }
