@@ -63,6 +63,8 @@ export interface TaskbarSettings {
   activeScreenOnly: boolean;
   /** How the auto-hidden bar goes and comes back: it slides, or it slides and fades (#110). */
   hideMotion: "slide" | "fade";
+  /** Windows shrink into their button and grow out of it, as in macOS's Dock (src-tauri taskbar/genie); off turns Windows' own back on. */
+  windowAnimation: "off" | "scale" | "genie";
   /** Start, the apps and Windows' buttons grow as a dock's icons under the pointer; off, they only lift, as with reduced motion (#110). */
   magnify: boolean;
   zones: Record<Zone, BarItem[]>;
@@ -164,6 +166,7 @@ export const TASKBAR_DEFAULTS: TaskbarSettings = {
   autoHide: false,
   activeScreenOnly: false,
   hideMotion: "slide",
+  windowAnimation: "off",
   magnify: true,
   zones: { left: [], center: ["start", "apps"], right: ["weather", "tray", "status", "clock", "crest"] },
   height: 44,
@@ -325,6 +328,7 @@ export function normalizeTaskbar(v: unknown): TaskbarSettings {
     autoHide: s.autoHide === true,
     activeScreenOnly: s.activeScreenOnly === true,
     hideMotion: s.hideMotion === "fade" ? "fade" : "slide",
+    windowAnimation: s.windowAnimation === "scale" || s.windowAnimation === "genie" ? s.windowAnimation : "off",
     magnify: s.magnify !== false,
     zones,
     height: within(s.height, HEIGHT, d.height),

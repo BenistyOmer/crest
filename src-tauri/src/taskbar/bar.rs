@@ -348,6 +348,11 @@ fn follow(app: &AppHandle) {
 }
 
 /// The bar no longer counts as on: no draw or hotkey still on its way hides Windows' taskbar again.
+/// Whether the bar is on (`taskbar_apply`).
+pub(crate) fn enabled() -> bool {
+    ENABLED.load(Ordering::SeqCst)
+}
+
 pub(crate) fn switch_off() {
     ENABLED.store(false, Ordering::SeqCst);
     DRAWN.store(false, Ordering::SeqCst);

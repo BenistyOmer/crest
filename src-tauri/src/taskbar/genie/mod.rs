@@ -30,10 +30,44 @@ pub(crate) fn set_look(look: Option<Look>) {
     );
 }
 
+/// The setting's value (settings taskbar.windowAnimation) as a look; anything else is off.
+fn look(kind: &str) -> Option<Look> {
+    match kind {
+        "scale" => Some(Look::Scale),
+        "genie" => Some(Look::Genie),
+        _ => None,
+    }
+}
+
+/// The notch, after each bar change: the chosen look, "off" while the bar is off. Windows' own animation is off only while a look
+/// is chosen and the bar stands in for the taskbar (never in the Store build, which never turns the bar on).
+#[tauri::command]
+pub fn taskbar_window_animation(kind: String) {
+    set_look(look(&kind));
+    if current().is_some() && super::bar::enabled() {
+        sysanim::hold();
+    } else {
+        sysanim::give_back();
+    }
+}
+
 pub(crate) fn current() -> Option<Look> {
     match LOOK.load(Ordering::SeqCst) {
         1 => Some(Look::Scale),
         2 => Some(Look::Genie),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_setting_names_a_look_or_none() {
+        assert_eq!(look("genie"), Some(Look::Genie));
+        assert_eq!(look("scale"), Some(Look::Scale));
+        assert_eq!(look("off"), None);
+        assert_eq!(look("x"), None);
     }
 }

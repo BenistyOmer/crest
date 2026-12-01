@@ -77,11 +77,6 @@ pub fn taskbar_buttons(window: WebviewWindow, boxes: Vec<ButtonBox>) -> Result<(
     Ok(())
 }
 
-/// A bar window gone or hidden for good: its report goes too.
-pub(crate) fn forget(label: &str) {
-    REPORTS.lock().unwrap_or_else(|e| e.into_inner()).retain(|(l, _)| l != label);
-}
-
 /// Where the button `find` picks is now on the bar of `monitor`: None when that bar has no report, is hidden, or the button is
 /// not wholly on the monitor (slid away, scrolled out).
 fn locate(monitor: isize, find: impl Fn(&[ButtonBox]) -> Option<&ButtonBox>) -> Option<RECT> {

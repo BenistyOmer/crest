@@ -271,7 +271,7 @@ export function TaskbarWindow() {
   const sentBoxes = useRef("");
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      const boxes = buttonBoxes(shownButtons, (key) => appButtons.current.get(key)?.getBoundingClientRect() ?? null);
+      const boxes = s.taskbar.windowAnimation === "off" ? [] : buttonBoxes(shownButtons, (key) => appButtons.current.get(key)?.getBoundingClientRect() ?? null);
       const json = JSON.stringify(boxes);
       if (json === sentBoxes.current) return;
       sentBoxes.current = json;

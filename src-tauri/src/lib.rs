@@ -772,6 +772,7 @@ pub fn run() {
             #[cfg(windows)]
             taskbar::preview::taskbar_preview,
             taskbar::genie::buttons::taskbar_buttons,
+            taskbar::genie::taskbar_window_animation,
             #[cfg(windows)]
             taskbar::panel::taskbar_panel,
             #[cfg(windows)]
