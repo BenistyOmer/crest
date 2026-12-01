@@ -2,6 +2,8 @@
 //! restored and opened from the bar, played on a copy of the window in an overlay while the real window is out of sight.
 
 pub(crate) mod buttons;
+pub(crate) mod genie;
+pub(crate) mod mesh;
 pub(crate) mod motion;
 pub(crate) mod overlay;
 pub(crate) mod scale;

@@ -8,7 +8,7 @@ use std::sync::{Mutex, OnceLock};
 use windows::Win32::Foundation::RECT;
 
 use super::motion::Kind;
-use super::scale;
+use super::{genie, scale, Look};
 
 /// One animation: the window to copy (its handle as a number, so it can cross threads), from where to where, which way.
 pub(crate) struct Play {
@@ -33,7 +33,12 @@ fn queue() -> &'static Mutex<Sender<(Play, Done, u64)>> {
         let _ = std::thread::Builder::new().name("genie".into()).spawn(move || {
             for (play, done, gen) in rx {
                 let live = || GEN.load(Ordering::SeqCst) == gen;
-                let finished = live() && scale::animate(play, || !live());
+                let finished = live()
+                    && match super::current() {
+                        // Genie, else Scale where its strips cannot be drawn.
+                        Some(Look::Genie) => genie::animate(play, || !live()).unwrap_or_else(|play| scale::animate(play, || !live())),
+                        _ => scale::animate(play, || !live()),
+                    };
                 done(finished);
             }
         });

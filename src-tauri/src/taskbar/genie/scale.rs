@@ -27,7 +27,7 @@ const POPUP_EX: WINDOW_EX_STYLE = WINDOW_EX_STYLE(WS_EX_LAYERED.0 | WS_EX_TRANSP
 const CLASS: PCWSTR = w!("CrestGenie");
 static REGISTER: Once = Once::new();
 /// However the spring is set, an animation never runs longer.
-const LONGEST: Duration = Duration::from_millis(1500);
+pub(super) const LONGEST: Duration = Duration::from_millis(1500);
 
 /// One frame: where the copy is, its alpha, and whether the spring is at rest.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -59,7 +59,8 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
     }
 }
 
-fn popup(at: RECT) -> Option<HWND> {
+/// A popup of the animation at `at` with extended style `ex`, kept out of captures; None, with nothing left, when that fails.
+pub(super) fn popup(at: RECT, ex: WINDOW_EX_STYLE) -> Option<HWND> {
     unsafe {
         let instance = GetModuleHandleW(None).ok()?;
         REGISTER.call_once(|| {
@@ -67,7 +68,7 @@ fn popup(at: RECT) -> Option<HWND> {
             RegisterClassW(&class);
         });
         let (w, h) = (at.right - at.left, at.bottom - at.top);
-        let hwnd = CreateWindowExW(POPUP_EX, CLASS, w!(""), WS_POPUP, at.left, at.top, w, h, None, None, Some(instance.into()), None).ok()?;
+        let hwnd = CreateWindowExW(ex, CLASS, w!(""), WS_POPUP, at.left, at.top, w, h, None, None, Some(instance.into()), None).ok()?;
         // Where the copy cannot be kept out of captures, no copy at all.
         if SetLayeredWindowAttributes(hwnd, COLORREF(0), 255, LWA_ALPHA).is_err() || SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE).is_err() {
             let _ = DestroyWindow(hwnd);
@@ -77,7 +78,7 @@ fn popup(at: RECT) -> Option<HWND> {
     }
 }
 
-fn pump() {
+pub(super) fn pump() {
     let mut msg = MSG::default();
     while unsafe { PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE) }.as_bool() {
         unsafe {
@@ -96,7 +97,7 @@ pub(crate) fn animate(mut p: Play, cancelled: impl Fn() -> bool) -> bool {
             f();
         }
     };
-    let Some(hwnd) = popup(p.from) else {
+    let Some(hwnd) = popup(p.from, POPUP_EX) else {
         run_start();
         return false;
     };
