@@ -22,7 +22,8 @@ const MIN_SHARE = 0.8;
 export type QuickSize = "compact" | "standard" | "spacious";
 export const QUICK_FACTOR: Record<QuickSize, number> = { compact: 0.85, standard: 1, spacious: 1.2 };
 
-export type Edge = "left" | "right" | "bottom" | "bottom-left" | "bottom-right";
+/** The top ones belong to a panel above the bar, which grows upwards (ToolPanel.tsx). */
+export type Edge = "left" | "right" | "bottom" | "bottom-left" | "bottom-right" | "top" | "top-left" | "top-right";
 export type Direction = "left" | "right" | "up" | "down";
 
 export interface Limits {
@@ -78,9 +79,9 @@ export function currentQuick(defs: Record<string, ToolSize>, saved: Record<strin
 
 /** A drag at an edge, `dx`/`dy` the pointer's move. The panel stays centred, so a side edge moves the width twice as far. */
 export function dragSize(start: Size, edge: Edge, dx: number, dy: number, l: Limits): Size {
-  const right = edge === "right" || edge === "bottom-right", left = edge === "left" || edge === "bottom-left";
+  const right = edge.endsWith("right"), left = edge.endsWith("left");
   const w = start.w + (right ? 2 * dx : left ? -2 * dx : 0);
-  const h = start.h + (edge.startsWith("bottom") ? dy : 0);
+  const h = start.h + (edge.startsWith("bottom") ? dy : edge.startsWith("top") ? -dy : 0);
   return clampSize({ w, h }, l);
 }
 

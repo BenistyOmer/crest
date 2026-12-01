@@ -5,7 +5,11 @@ import { t } from "../../../i18n";
 import { createStore } from "../../../lib/store";
 import { HEADER_HEIGHT } from "../../../notch/geometry";
 import { SlotScope, ToolScope, activeTool, headerSlot } from "../../../notch/header";
-import { CLOCK_CALENDAR } from "../panelModel";
+import { sizeOverride } from "../../../notch/size";
+import { settings } from "../../../settings/store";
+import { ResizeHandles, useToolSize } from "../../window/panel";
+import { CLOCK_CALENDAR, TOOL_FALLBACK } from "../panelModel";
+import { useBarEdge } from "./barEdge";
 import { CoverBackdrop, coverBackdrop } from "../../now-playing/CoverBackdrop";
 import { inkTheme } from "../../themes/store";
 
@@ -37,9 +41,15 @@ export const TOOL_TITLE_ID = "bar-panel-tool-title";
  * the new tool's own buttons (HeaderActions), and crossfades the title and the view as the notch does. A cover a tool asks for
  * (CoverBackdrop) lies behind the header and the view, as behind the notch's panel.
  */
-export function ToolPanel({ tool }: { tool: string }) {
+export function ToolPanel({ tool, resizable }: { tool: string; resizable?: boolean }) {
   const tab = useTabs(true)?.findTab(tool);
   const id = tab?.id;
+  // Resizable as in the notch, from the sides the bar leaves free; not while the tool asks for a size of its own (sizeOverride).
+  const size = useToolSize(id ?? "", tab?.size ?? TOOL_FALLBACK);
+  const edges = settings.use().behavior.resizeEdges;
+  const override = sizeOverride.use();
+  const grips = edges && override?.tabId !== id;
+  const edge = useBarEdge();
   const backdrop = coverBackdrop.use() !== null;
   const ink = inkTheme.use();
   // The header's buttons follow the tool on screen (header.tsx).
@@ -53,6 +63,7 @@ export function ToolPanel({ tool }: { tool: string }) {
     <div className="relative isolate flex h-full flex-col" style={backdrop ? ink.vars : undefined}>
       {/* The bar's panel has no glass: the cover is drawn whole. */}
       <CoverBackdrop glass={false} />
+      {resizable && grips && <ResizeHandles id={tab.id} def={tab.size} size={size} shownW={size.w} from={edge} />}
       {/* The title's colour is body's, worked out from the theme's label: set again here so the cover's ink reaches it. */}
       <div className="flex shrink-0 items-center justify-between gap-3 ps-5 pe-3" style={{ height: HEADER_HEIGHT + 4, color: "var(--color-label)" }}>
         <div id={TOOL_TITLE_ID} className="relative min-w-0 flex-1">

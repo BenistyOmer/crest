@@ -10,7 +10,7 @@ import { held } from "../../../notch/useNotchState";
 import { isNative, onNativeBlur } from "../../../platform/native";
 import { taskbar } from "../../../platform/services";
 import { settings } from "../../../settings/store";
-import { useToolSize } from "../../window/panel";
+import { useResizing, useToolSize } from "../../window/panel";
 import { limits } from "../../window/panelSize";
 import { fitIcon, placeMenu } from "../model";
 import { closePanel, panel, panelHeld, quickLayout, quickPage, trayDrag, type OpenPanel, type PanelContent } from "../panel";
@@ -137,6 +137,8 @@ function Panel({
   const { behavior } = settings.use();
   const zoom = behavior.scale / 100;
   const edge = useBarEdge();
+  // A grip dragged outwards leaves the panel's box: the whole window takes the pointer meanwhile, as for a tray icon's drag.
+  const resizing = useResizing();
 
   // Read as the panel opens and on a resize.
   const [view, setView] = useState(() => measure(bar, edge));
@@ -162,7 +164,7 @@ function Panel({
   const left = placeMenu(anchor.x, anchor.w, w, view.width, PANEL_EDGE);
   const placed = present && size !== null;
   // Only whether a drag runs: the pointer's moves would draw the whole panel again.
-  const dragging = useSyncExternalStore(trayDrag.subscribe, () => trayDrag.get() !== null);
+  const dragging = useSyncExternalStore(trayDrag.subscribe, () => trayDrag.get() !== null) || resizing;
   const box = !placed ? null : dragging ? { x: 0, y: 0, w: view.width, h: view.height } : { x: left, y: popupY(edge, view.off + PANEL_GAP, h, view.height), w, h };
   // Null is reported once: a menu can take the slot while the panel fades, and a resize meanwhile must leave its box alone.
   useLayoutEffect(() => {
@@ -316,7 +318,7 @@ function Panel({
                   ) : open.content.kind === "folder" ? (
                     folder?.body
                   ) : open.content.kind === "tool" ? (
-                    <ToolPanel tool={open.content.tool} />
+                    <ToolPanel tool={open.content.tool} resizable />
                   ) : open.content.kind === "disks" ? (
                     <DisksPanel />
                   ) : open.content.kind === "search" ? (

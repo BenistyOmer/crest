@@ -45,6 +45,13 @@ test("dragging an edge keeps the panel centred", () => {
   assert.deepEqual(dragSize(def, "bottom-right", 500, -500, l), { w: 740, h: 200 });
 });
 
+test("a panel above the bar grows upwards: its top edge and corners take the height the other way", () => {
+  const l = limits(def);
+  assert.deepEqual(dragSize(def, "top", 30, -40, l), { w: 520, h: 290 });
+  assert.deepEqual(dragSize(def, "top-left", -20, -10, l), { w: 560, h: 260 });
+  assert.deepEqual(dragSize(def, "top-right", 10, 500, l), { w: 540, h: 200 });
+});
+
 test("the resize shortcut steps", () => {
   const l = limits(def);
   assert.deepEqual(stepSize(def, "right", l), { w: 540, h: 250 });

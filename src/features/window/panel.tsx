@@ -62,20 +62,33 @@ export function stepToolSize(id: string, def: Size, dir: Direction, shownW: numb
   save(id, fromShown(stepSize({ ...own, w: shownW }, dir, limits(def, monitorMetrics().height)), own, shownW));
 }
 
-const GRIPS: { edge: Edge; className: string; cursor: string }[] = [
-  { edge: "left", className: "left-0 top-9 bottom-8 w-1.5", cursor: "ew-resize" },
-  { edge: "right", className: "right-0 top-9 bottom-8 w-1.5", cursor: "ew-resize" },
-  { edge: "bottom", className: "bottom-0 left-8 right-8 h-1.5", cursor: "ns-resize" },
-  { edge: "bottom-left", className: "bottom-0 left-0 size-5", cursor: "nesw-resize" },
-  { edge: "bottom-right", className: "bottom-0 right-0 size-5", cursor: "nwse-resize" },
-];
+type Grip = { edge: Edge; className: string; cursor: string };
+
+/** By the side the panel is attached to: the notch's and a bar's at the top hang down, a panel on a bar at the bottom stands up from it. */
+const GRIPS: Record<"top" | "bottom", Grip[]> = {
+  top: [
+    { edge: "left", className: "left-0 top-9 bottom-8 w-1.5", cursor: "ew-resize" },
+    { edge: "right", className: "right-0 top-9 bottom-8 w-1.5", cursor: "ew-resize" },
+    { edge: "bottom", className: "bottom-0 left-8 right-8 h-1.5", cursor: "ns-resize" },
+    { edge: "bottom-left", className: "bottom-0 left-0 size-5", cursor: "nesw-resize" },
+    { edge: "bottom-right", className: "bottom-0 right-0 size-5", cursor: "nwse-resize" },
+  ],
+  bottom: [
+    { edge: "left", className: "left-0 top-8 bottom-8 w-1.5", cursor: "ew-resize" },
+    { edge: "right", className: "right-0 top-8 bottom-8 w-1.5", cursor: "ew-resize" },
+    { edge: "top", className: "top-0 left-8 right-8 h-1.5", cursor: "ns-resize" },
+    { edge: "top-left", className: "top-0 left-0 size-5", cursor: "nwse-resize" },
+    { edge: "top-right", className: "top-0 right-0 size-5", cursor: "nesw-resize" },
+  ],
+};
 
 /**
- * Grips at the open panel's side and bottom edges and bottom corners: dragging sets this tool's size (both sides
- * move, the panel stays centred), a double click goes back to the default. Held open while dragging. A drag starts from the width on
- * screen (`shownW`, which the tool bar can hold wider than the tool's `size`: fromShown).
+ * Grips at the open panel's free edges and corners, all but the side it is attached to (`from`): dragging sets this tool's size (both
+ * sides move, the panel stays centred), a double click goes back to the default. Held open while dragging. A drag starts from the
+ * width on screen (`shownW`, which the tool bar can hold wider than the tool's `size`: fromShown). The size is the tool's own, the
+ * same in the notch and in a bar's panel.
  */
-export function ResizeHandles({ id, def, size, shownW }: { id: string; def: Size; size: Size; shownW: number }) {
+export function ResizeHandles({ id, def, size, shownW, from = "top" }: { id: string; def: Size; size: Size; shownW: number; from?: "top" | "bottom" }) {
   // Ends a drag in progress; also on unmount (tab switch, panel closed), so the hold can't stick.
   const end = useRef<(() => void) | null>(null);
   useEffect(() => () => end.current?.(), []);
@@ -115,7 +128,7 @@ export function ResizeHandles({ id, def, size, shownW }: { id: string; def: Size
 
   return (
     <>
-      {GRIPS.map((g) => (
+      {GRIPS[from].map((g) => (
         <div
           key={g.edge}
           data-no-drag
