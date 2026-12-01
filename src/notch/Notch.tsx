@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 import { AnimatePresence, animate, frame, motion, useMotionValue, useReducedMotion, useTransform, type AnimationPlaybackControls, type MotionValue, type Transition } from "motion/react";
 import { GearSix, PushPin } from "../ui/iconset";
 import { content, fade as nameFade, springs } from "../design/motion";
+import { bare as bareNotch } from "./reveal";
 import { livePosition, useNowPlaying } from "../platform/media";
 import { isLinux, isMac, noWinApis, isNative, keyboardFocus, onNativeBlur, onNativeHover, onNativeHoverAt, onShortcut, onTrayOpen, setHitRect, setMemoryLow, setPassthrough } from "../platform/native";
 import { PrivacyDots, usePrivacyDots } from "../features/privacy/PrivacyDots";
@@ -80,6 +81,8 @@ const POINTED_MS = 1500;
 const MEMORY_LOW_AFTER_MS = 20_000;
 /** After a drag ends without files, the native drop's paths may still be on their way for this long. */
 const DROP_WAIT_MS = 500;
+/** The wrapper's opacity fade (`duration-200`): a bare notch's shape keeps an alert's size this long, so it never shrinks in sight. */
+const BARE_FADE_S = 0.2;
 /** A tool dragged off the open panel's tool bar (Dock), by its id, and the pointer, in client px; null while none is (DockDrop). */
 const toolDrag = createStore<{ id: string; x: number; y: number; pointerId: number } | null>(null);
 
@@ -338,7 +341,9 @@ export function Notch() {
   const tightHit = lineShape && !editing;
   // On a side edge the open panel reaches across the screen as far as the page is wide.
   const sticky = useStickyHitZone(status, side ? size.w : size.h, edge);
-  const transition = useTransitionFor(status, shape, exact);
+  // Hidden with nothing to show, the notch draws nothing (display.rs `sync` waits for that frame before hiding the window).
+  const bare = bareNotch(windowHidden, status, notice !== null);
+  const transition = useTransitionFor(status, shape, exact, bare);
   const topValue = useSpringTop(top, transition, drag.dragging);
   // The pet's nest stands beside the closed shape, its top a little below the shape's (topValue: as padding or margin, the shape's top).
   const pet = closedSettings.pet;
@@ -613,7 +618,7 @@ export function Notch() {
       // In the browser the notch moves inside the window; natively the whole window moves (display.rs).
       style={{
         ["--accent" as string]: accent,
-        opacity: focus && !line ? 0.5 : 1,
+        opacity: bare ? 0 : focus && !line ? 0.5 : 1,
         transform: frame ? [frame, slide].filter(Boolean).join(" ") : slide,
         ...(frame && { right: "auto", width: isNative ? windowLength(drag.dock) : side ? viewH : viewW, transformOrigin: "0 0" }),
         // In the browser the layer stands in for the window Rust zooms natively.
@@ -1274,10 +1279,14 @@ function useSpringTop(top: number, transition: Transition, dragging: boolean): M
   return value;
 }
 
-/** Picks the spring for the transition (open ≠ close ≠ morph); a status alert's HUD (`hud`) comes in as the notch opens and goes as it closes. */
-function useTransitionFor(status: NotchStatus, shape: NotchGeometry, hud: boolean): Transition {
+/**
+ * Picks the spring for the transition (open ≠ close ≠ morph); a status alert's HUD (`hud`) comes in as the notch opens and goes as it closes.
+ * A hidden notch (`bare`) has no shape to grow from: an alert takes its size at once, and when it ends the shape keeps it until it has faded.
+ */
+function useTransitionFor(status: NotchStatus, shape: NotchGeometry, hud: boolean, bare: boolean): Transition {
   const prev = useRef(status);
   const prevHud = useRef(hud);
+  const prevBare = useRef(bare);
   const key = `${shape.w}x${shape.h}x${shape.r}x${shape.ear}x${shape.rt}`;
   const prevKey = useRef(key);
 
@@ -1286,6 +1295,8 @@ function useTransitionFor(status: NotchStatus, shape: NotchGeometry, hud: boolea
   else if (status === "peek") t = springs.peek;
   else if (prev.current === "open") t = springs.close;
   else t = hud === prevHud.current ? springs.morph : hud ? springs.open : springs.close;
+  if (bare) t = { duration: 0, delay: BARE_FADE_S };
+  else if (prevBare.current) t = { duration: 0 };
 
   // Only switch when the shape actually changes, otherwise the running spring continues.
   const stable = useRef(t);
@@ -1294,6 +1305,7 @@ function useTransitionFor(status: NotchStatus, shape: NotchGeometry, hud: boolea
   useEffect(() => {
     prev.current = status;
     prevHud.current = hud;
+    prevBare.current = bare;
     prevKey.current = key;
   });
 

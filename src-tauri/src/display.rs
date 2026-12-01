@@ -26,9 +26,7 @@
 
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU8, Ordering};
 use std::sync::Mutex;
-#[cfg(windows)]
 use std::thread;
-#[cfg(windows)]
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -755,6 +753,15 @@ pub fn timer_opened(app: &AppHandle) {
     state.timer_grace.store(unsafe { GetForegroundWindow() }.0 as isize, Ordering::Relaxed);
 }
 
+/// How long `sync` waits before hiding the window: the page fades to nothing first (Notch.tsx `bare`). A hidden window keeps its last
+/// frame and shows it for an instant when it comes back (`display_alert`), so that frame must be empty, not the notch or the panel.
+const HIDE_AFTER: Duration = Duration::from_millis(250);
+
+/// Whether the wait ends in a hide: still meant hidden, and no alert brought it out meanwhile (`display_alert`). Pure.
+fn hide_still(hidden: bool, revealed: bool) -> bool {
+    hidden && !revealed
+}
+
 /// Shows or hides the window (and the floating timer with it) to match the hotkey and the rules; only acts on a change.
 fn sync(app: &AppHandle) {
     // The bar follows the hotkey on its own, whatever the notch does (taskbar/bar.rs).
@@ -774,7 +781,16 @@ fn sync(app: &AppHandle) {
     let _ = app.emit("notch://hidden", hide);
     let Some(window) = app.get_webview_window("notch") else { return };
     if hide {
-        let _ = window.hide();
+        // Click-through at once, hidden once the page has faded (`HIDE_AFTER`).
+        let _ = window.set_ignore_cursor_events(true);
+        let app = app.clone();
+        thread::spawn(move || {
+            thread::sleep(HIDE_AFTER);
+            let state = app.state::<DisplayState>();
+            if hide_still(state.hidden.load(Ordering::Relaxed), state.revealed.load(Ordering::Relaxed)) {
+                let _ = window.hide();
+            }
+        });
     } else {
         // Through tao, which keeps its own visible flag: a raw ShowWindow left it false, and tao's next flag change hid the notch
         // for good (#130). Its activation no longer moves the rules, which never read the notch's own window (`ruled_front`, #111).
@@ -1368,6 +1384,19 @@ mod tests {
         assert!(within(rect(-2, -2, 1922, 1034), work), "give or take 2 px");
         assert!(!within(rect(0, 0, 1920, 1080), work));
         assert!(within(rect(0, 0, 1920, 1080), rect(0, 0, 1920, 1080)), "auto-hide: the work area is the monitor");
+    }
+
+    #[test]
+    fn the_window_hides_after_its_page_fades_unless_shown_or_revealed_meanwhile() {
+        // The hidden window keeps its last frame and shows it for an instant at the next alert: the notch, before the notice (#137).
+        assert!(hide_still(true, false));
+        assert!(!hide_still(false, false), "shown again meanwhile");
+        assert!(!hide_still(true, true), "an alert brought it out meanwhile");
+        let code = include_str!("display.rs");
+        let sync = &code[code.find("fn sync(app: &AppHandle)").unwrap()..];
+        let sync = &sync[..sync.find("
+}").unwrap()];
+        assert!(sync.contains("thread::sleep(HIDE_AFTER)") && sync.contains("hide_still("), "{sync}");
     }
 
     #[cfg(windows)]

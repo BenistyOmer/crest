@@ -15,3 +15,11 @@ export function withReason(reasons: ReadonlySet<string>, reason: string, on: boo
 export function alertsReveal(b: { island: boolean; islandAlerts: boolean }, barOn: boolean): boolean {
   return islandOff(b, barOn) && b.islandAlerts;
 }
+
+/**
+ * Whether the notch draws nothing: hidden by Rust (a rule, the hotkey, the notch off) and out only for an alert, with none showing. Its
+ * window keeps the last frame it drew while hidden and shows it for an instant at the next reveal, so that frame must be empty. Pure.
+ */
+export function bare(hidden: boolean, status: string, notice: boolean): boolean {
+  return hidden && status === "closed" && !notice;
+}
