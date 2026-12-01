@@ -1496,6 +1496,8 @@
  "Voreinstellung, Aussehen und Öffnen noch einmal wählen": "Заново выбрать предустановку, вид и способ открытия",
  "Erneut starten": "Запустить снова",
  "Wie Crest geschlossen aussieht und an welchem Rand.": "Как выглядит закрытый Crest и у какого края он находится.",
+ "Crest kann auch die Taskleiste von Windows ersetzen, mit seinen Werkzeugen darin.": "Crest может заменить и панель задач Windows, со своими инструментами в ней.",
+ "Mitteilungen in Crest, auch statt der Banner von Windows.": "Уведомления в Crest, в том числе вместо баннеров Windows.",
  "Öffnen mit dem Tastenkürzel, oder mit dem Zeiger auf der Notch.": "Открывайте сочетанием клавиш или наведением указателя на вырез.",
  "Überspringen": "Пропустить",
  "Schritt {n} von {m}": "Шаг {n} из {m}",

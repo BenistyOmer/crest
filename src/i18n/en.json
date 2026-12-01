@@ -1496,6 +1496,8 @@
  "Voreinstellung, Aussehen und Öffnen noch einmal wählen": "Pick a preset, the look and how it opens again",
  "Erneut starten": "Run again",
  "Wie Crest geschlossen aussieht und an welchem Rand.": "How Crest looks when closed, and which edge it sits on.",
+ "Crest kann auch die Taskleiste von Windows ersetzen, mit seinen Werkzeugen darin.": "Crest can also stand in for Windows' taskbar, with its tools in it.",
+ "Mitteilungen in Crest, auch statt der Banner von Windows.": "Notifications in Crest, also in place of Windows' banners.",
  "Öffnen mit dem Tastenkürzel, oder mit dem Zeiger auf der Notch.": "Open it with the shortcut, or by pointing at the notch.",
  "Überspringen": "Skip",
  "Schritt {n} von {m}": "Step {n} of {m}",

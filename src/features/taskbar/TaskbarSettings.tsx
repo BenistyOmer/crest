@@ -56,6 +56,20 @@ const STATUS_STYLE_LABEL: Record<StatusStyle, string> = { apple: "iPhone und Mac
 const STATUS_ICON_ROWS: [keyof StatusIcons, RowSymbol, string][] = [["net", "wifi", "WLAN"], ["sound", "volume_up", "Lautstärke"], ["battery", "battery_full", "Akku"]];
 const APPS_ON_LABEL: Record<AppsOn, string> = { all: "Allen Taskleisten", main: "Haupttaskleiste und Taskleiste mit dem Fenster", own: "Taskleiste mit dem Fenster" };
 
+/** The bar on or off, in Taskbar → General and in the first-run setup. */
+export function TaskbarSwitch() {
+  const enabled = settings.use().taskbar.enabled;
+  return (
+    <Row
+      icon="dock_to_bottom"
+      label={t("Crest-Taskleiste")}
+      hint={t("Blendet die Windows-Taskleiste aus und zeigt die von Crest auf jedem Bildschirm. Ausgeschaltet oder wenn Crest endet, kommt die von Windows zurück")}
+    >
+      <Switch label={t("Crest-Taskleiste")} checked={enabled} onChange={(on) => setTaskbar({ enabled: on })} />
+    </Row>
+  );
+}
+
 /** Taskbar → General: the bar on or off, whether it slides away when a window touches it, what a double click beside its buttons does, and where the system icons it leaves out are. */
 export function TaskbarGeneral() {
   const { enabled, autoHide, activeScreenOnly, hideMotion, windowAnimation, shape, emptyDouble, flashing, wheelVolume, batteryPercent, statusIcons, allScreens, appsOn, clockAll, winKeys } = settings.use().taskbar;
@@ -85,13 +99,7 @@ export function TaskbarGeneral() {
               : null;
   return (
     <Group id="settings-taskbar">
-      <Row
-        icon="dock_to_bottom"
-        label={t("Crest-Taskleiste")}
-        hint={t("Blendet die Windows-Taskleiste aus und zeigt die von Crest auf jedem Bildschirm. Ausgeschaltet oder wenn Crest endet, kommt die von Windows zurück")}
-      >
-        <Switch label={t("Crest-Taskleiste")} checked={enabled} onChange={(on) => setTaskbar({ enabled: on })} />
-      </Row>
+      <TaskbarSwitch />
       <Row
         icon="visibility_off"
         label={t("Automatisch ausblenden")}

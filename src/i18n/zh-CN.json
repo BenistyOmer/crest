@@ -1496,6 +1496,8 @@
  "Voreinstellung, Aussehen und Öffnen noch einmal wählen": "重新选择预设、外观和展开方式",
  "Erneut starten": "重新运行",
  "Wie Crest geschlossen aussieht und an welchem Rand.": "Crest 收起时的外观，以及位于哪条边缘。",
+ "Crest kann auch die Taskleiste von Windows ersetzen, mit seinen Werkzeugen darin.": "Crest 也可以取代 Windows 的任务栏，并在其中放入它的工具。",
+ "Mitteilungen in Crest, auch statt der Banner von Windows.": "在 Crest 中显示通知，也可以取代 Windows 的横幅。",
  "Öffnen mit dem Tastenkürzel, oder mit dem Zeiger auf der Notch.": "使用快捷键展开，或将指针移到刘海上。",
  "Überspringen": "跳过",
  "Schritt {n} von {m}": "第 {n} 步，共 {m} 步",

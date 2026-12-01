@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CLOSED_DEFAULTS, PART_IDS } from "../../notch/row/parts.ts";
 import { DEFAULT_OFF, TOOL_IDS } from "../../settings/tools.ts";
-import { PRESETS, applyPreset, matchPreset, type PresetFields } from "./presets.ts";
+import { PRESETS, applyPreset, matchPreset, setupSteps, type PresetFields } from "./presets.ts";
 
 const fresh = (): PresetFields => ({
   tools: TOOL_IDS.map((id) => ({ id, enabled: !DEFAULT_OFF.has(id) })),
@@ -57,4 +57,10 @@ test("matchPreset finds the applied preset, defaults are custom", () => {
   const music = applyPreset(base, "music", base);
   assert.equal(matchPreset({ ...music, music: { ...music.music, titleLyrics: false } }), "custom");
   assert.equal(matchPreset({ ...music, tools: music.tools.map((t) => (t.id === "notes" ? { ...t, enabled: true } : t)) }), "custom");
+});
+
+test("the setup asks about the bar and notifications only where Windows has them, before how to open", () => {
+  assert.deepEqual(setupSteps({ bar: true, notices: true }), ["preset", "look", "bar", "notices", "open"]);
+  assert.deepEqual(setupSteps({ bar: false, notices: true }), ["preset", "look", "notices", "open"]);
+  assert.deepEqual(setupSteps({ bar: false, notices: false }), ["preset", "look", "open"]);
 });

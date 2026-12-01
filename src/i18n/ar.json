@@ -1496,6 +1496,8 @@
  "Voreinstellung, Aussehen und Öffnen noch einmal wählen": "اختر الإعداد المسبق والمظهر وطريقة الفتح مجددًا",
  "Erneut starten": "التشغيل مجددًا",
  "Wie Crest geschlossen aussieht und an welchem Rand.": "كيف يبدو Crest مغلقًا، وعلى أي حافة يقع.",
+ "Crest kann auch die Taskleiste von Windows ersetzen, mit seinen Werkzeugen darin.": "يمكن أن يحل Crest أيضًا محل شريط مهام Windows، مع أدواته فيه.",
+ "Mitteilungen in Crest, auch statt der Banner von Windows.": "الإشعارات في Crest، وكذلك بدلًا من لافتات Windows.",
  "Öffnen mit dem Tastenkürzel, oder mit dem Zeiger auf der Notch.": "افتحه بالاختصار، أو بتوجيه المؤشر إلى النوتش.",
  "Überspringen": "تخطٍّ",
  "Schritt {n} von {m}": "الخطوة {n} من {m}",

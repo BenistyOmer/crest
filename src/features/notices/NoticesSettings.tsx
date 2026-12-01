@@ -22,14 +22,15 @@ const ruleOptions: { value: NoticeRule; label: string }[] = [
 
 const patch = (p: (n: NoticeSettings) => Partial<NoticeSettings>) => updateSettings((cur) => ({ notices: { ...cur.notices, ...p(cur.notices) } }));
 
-/** Live notices: master switch, sources, quiet hours and the rule for each app seen. */
-export function NoticesSettings() {
+/**
+ * Live notices on or off, Windows' notifications with the access Windows asks for once, and Windows' banners hidden: in Notices and in
+ * the first-run setup.
+ */
+export function NoticeSwitches() {
   const n = settings.use().notices;
   const status = sourceStatus.use();
   const failed = requestFailed.use();
   const store = update.use().store;
-  const fileError = soundFileError.use();
-  const apps = Object.entries(n.apps).sort((a, b) => a[1].localeCompare(b[1]));
   // Access may have changed in Windows Settings while Crest ran: read again when the page opens and when its window comes back.
   useEffect(() => {
     refreshStatus();
@@ -47,24 +48,41 @@ export function NoticesSettings() {
 
   return (
     <>
-      <Group title={t("Live-Mitteilungen")} id="settings-notices">
-        <Row icon="notifications" label={t("Live-Mitteilungen")} hint={t("Mitteilungen in der geschlossenen Notch und im Verlauf. Alles bleibt auf diesem PC.")}>
-          <Switch label={t("Live-Mitteilungen")} checked={n.enabled} onChange={setNoticesEnabled} />
+      <Row icon="notifications" label={t("Live-Mitteilungen")} hint={t("Mitteilungen in der geschlossenen Notch und im Verlauf. Alles bleibt auf diesem PC.")}>
+        <Switch label={t("Live-Mitteilungen")} checked={n.enabled} onChange={setNoticesEnabled} />
+      </Row>
+      {n.enabled && (
+        <Row icon="notifications_active" label={t("Windows-Mitteilungen")} hint={windowsHint}>
+          <div className="flex items-center gap-2">
+            {status.access === "unspecified" && n.windows && <Button onClick={() => void requestAccess()}>{t("Zugriff erlauben")}</Button>}
+            <Switch label={t("Windows-Mitteilungen")} checked={n.windows} onChange={(windows) => patch(() => ({ windows }))} />
+          </div>
         </Row>
+      )}
+      {/* The Store build cannot change Windows' settings (banners.rs). */}
+      {n.enabled && n.windows && !store && (
+        <Row icon="notifications_off" label={t("Windows-Banner ausblenden")} hint={t("Mitteilungen erscheinen nur in Crest und bleiben in der Mitteilungszentrale von Windows")}>
+          <Switch label={t("Windows-Banner ausblenden")} checked={n.hideBanners} onChange={(hideBanners) => patch(() => ({ hideBanners }))} />
+        </Row>
+      )}
+    </>
+  );
+}
+
+/** Live notices: master switch, sources, quiet hours and the rule for each app seen. */
+export function NoticesSettings() {
+  const n = settings.use().notices;
+  const status = sourceStatus.use();
+  const store = update.use().store;
+  const fileError = soundFileError.use();
+  const apps = Object.entries(n.apps).sort((a, b) => a[1].localeCompare(b[1]));
+
+  return (
+    <>
+      <Group title={t("Live-Mitteilungen")} id="settings-notices">
+        <NoticeSwitches />
         {n.enabled && (
           <>
-            <Row icon="notifications_active" label={t("Windows-Mitteilungen")} hint={windowsHint}>
-              <div className="flex items-center gap-2">
-                {status.access === "unspecified" && n.windows && <Button onClick={() => void requestAccess()}>{t("Zugriff erlauben")}</Button>}
-                <Switch label={t("Windows-Mitteilungen")} checked={n.windows} onChange={(windows) => patch(() => ({ windows }))} />
-              </div>
-            </Row>
-            {/* The Store build cannot change Windows' settings (banners.rs). */}
-            {n.windows && !store && (
-              <Row icon="notifications_off" label={t("Windows-Banner ausblenden")} hint={t("Mitteilungen erscheinen nur in Crest und bleiben in der Mitteilungszentrale von Windows")}>
-                <Switch label={t("Windows-Banner ausblenden")} checked={n.hideBanners} onChange={(hideBanners) => patch(() => ({ hideBanners }))} />
-              </Row>
-            )}
             {/* Crest's own sound with the card (issue #31); the Store build cannot mute Windows' (banners.rs). */}
             <Row icon="music_note"
               label={t("Ton")}

@@ -1496,6 +1496,8 @@
  "Voreinstellung, Aussehen und Öffnen noch einmal wählen": "プリセット、見た目、開き方をもう一度選択",
  "Erneut starten": "もう一度実行",
  "Wie Crest geschlossen aussieht und an welchem Rand.": "閉じたときの Crest の見た目と、配置する端。",
+ "Crest kann auch die Taskleiste von Windows ersetzen, mit seinen Werkzeugen darin.": "Crest は Windows のタスクバーの代わりにもなり、そこにツールを置けます。",
+ "Mitteilungen in Crest, auch statt der Banner von Windows.": "通知を Crest に。Windows のバナーの代わりにもできます。",
  "Öffnen mit dem Tastenkürzel, oder mit dem Zeiger auf der Notch.": "ショートカットで開くか、ノッチにポインターを合わせて開きます。",
  "Überspringen": "スキップ",
  "Schritt {n} von {m}": "ステップ {n}/{m}",

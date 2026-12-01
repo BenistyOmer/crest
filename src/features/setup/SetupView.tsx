@@ -9,17 +9,23 @@ import { EdgeSettings } from "../../notch/EdgeSettings";
 import { settings, updateSettings } from "../../settings/store";
 import { Button, Group, StyleCards } from "../../ui/controls";
 import { ClosedStyle, CountRow, OpenRows, ShortcutRow } from "../settings/SettingsView";
-import { applyPreset, matchPreset, type PresetFields, type PresetId } from "./presets";
-
-const STEPS = 3;
+import { noWinApis } from "../../platform/native";
+import { NoticeSwitches } from "../notices/NoticesSettings";
+import { TaskbarSwitch, useTaskbarShown } from "../taskbar/TaskbarSettings";
+import { applyPreset, matchPreset, setupSteps, type PresetFields, type PresetId } from "./presets";
 
 /** Kept while the notch closes and opens again mid-setup (the view is rebuilt); cleared when it ends. */
 let session: { step: number; preset: PresetId; original: PresetFields } | null = null;
 
 const pick = ({ tools, closed, music }: PresetFields): PresetFields => ({ tools, closed, music });
 
-/** First run: a preset, the closed look and edge, and how to open it. Skippable at every step. */
+/**
+ * First run: a preset, the closed look and edge, on Windows the bar and the notifications, and how to open it. Skippable at every step;
+ * each choice applies as it is made, as in Settings, and stays when the setup is skipped.
+ */
 export function SetupView() {
+  const steps = setupSteps({ bar: useTaskbarShown(), notices: !noWinApis });
+  const STEPS = steps.length;
   const [state, setState] = useState(() => (session ??= { step: 0, preset: matchPreset(settings.get()), original: pick(settings.get()) }));
   const set = (patch: Partial<typeof state>) => setState((session = { ...state, ...patch }));
   const finish = () => {
@@ -34,14 +40,14 @@ export function SetupView() {
       <div className="relative min-h-0 flex-1">
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.div
-            key={state.step}
+            key={steps[state.step]}
             className="absolute inset-0 flex flex-col gap-3 overflow-y-auto pb-2 [scrollbar-width:none]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1, transition: content.enter }}
             exit={{ opacity: 0, transition: content.exit }}
           >
-            {state.step === 0 && <PresetStep preset={state.preset} original={state.original} onPick={(preset) => set({ preset })} />}
-            {state.step === 1 && (
+            {steps[state.step] === "preset" && <PresetStep preset={state.preset} original={state.original} onPick={(preset) => set({ preset })} />}
+            {steps[state.step] === "look" && (
               <>
                 <Lead>{t("Wie Crest geschlossen aussieht und an welchem Rand.")}</Lead>
                 <Group>
@@ -50,7 +56,23 @@ export function SetupView() {
                 </Group>
               </>
             )}
-            {state.step === 2 && (
+            {steps[state.step] === "bar" && (
+              <>
+                <Lead>{t("Crest kann auch die Taskleiste von Windows ersetzen, mit seinen Werkzeugen darin.")}</Lead>
+                <Group>
+                  <TaskbarSwitch />
+                </Group>
+              </>
+            )}
+            {steps[state.step] === "notices" && (
+              <>
+                <Lead>{t("Mitteilungen in Crest, auch statt der Banner von Windows.")}</Lead>
+                <Group>
+                  <NoticeSwitches />
+                </Group>
+              </>
+            )}
+            {steps[state.step] === "open" && (
               <>
                 <Lead>{t("Öffnen mit dem Tastenkürzel, oder mit dem Zeiger auf der Notch.")}</Lead>
                 <Group>

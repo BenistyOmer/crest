@@ -1496,6 +1496,8 @@
  "Voreinstellung, Aussehen und Öffnen noch einmal wählen": "प्रीसेट, रूप और खोलने का तरीका फिर से चुनें",
  "Erneut starten": "फिर से चलाएँ",
  "Wie Crest geschlossen aussieht und an welchem Rand.": "बंद होने पर Crest कैसा दिखता है, और किस किनारे पर रहता है।",
+ "Crest kann auch die Taskleiste von Windows ersetzen, mit seinen Werkzeugen darin.": "Crest Windows के टास्कबार की जगह भी ले सकता है, अपने टूल्स के साथ।",
+ "Mitteilungen in Crest, auch statt der Banner von Windows.": "सूचनाएँ Crest में, Windows के बैनर की जगह भी।",
  "Öffnen mit dem Tastenkürzel, oder mit dem Zeiger auf der Notch.": "इसे शॉर्टकट से खोलें, या नॉच पर पॉइंटर ले जाकर।",
  "Überspringen": "छोड़ें",
  "Schritt {n} von {m}": "चरण {n} / {m}",
