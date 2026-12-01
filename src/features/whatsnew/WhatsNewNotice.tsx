@@ -10,6 +10,10 @@ import { dismissWhatsNew, opened } from "./store";
 export function whatsNewNotice(news: NonNullable<WhatsNew>, max: number) {
   const available = news.kind === "available";
   const Icon = available ? ArrowCircleUp : Gift;
+  const open = () => {
+    opened.set(news);
+    openOn("whatsnew");
+  };
   return noticeCard(
     {
       key: `whatsnew:${news.kind}:${news.version}`,
@@ -17,10 +21,8 @@ export function whatsNewNotice(news: NonNullable<WhatsNew>, max: number) {
       hue: "violet",
       title: `Crest ${news.version}`,
       text: available ? t("Update verfügbar") : t("Neuerungen"),
-      onOpen: () => {
-        opened.set(news);
-        openOn("whatsnew");
-      },
+      onOpen: open,
+      hoverOpen: open,
       actionsWidth: BUTTON,
       actions: (
         <NoticeButton label={t("Ausblenden")} onClick={() => dismissWhatsNew(news)}>

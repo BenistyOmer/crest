@@ -50,6 +50,7 @@ import { pressDragged, startPress } from "../features/taskbar/window/press";
 import { DropTrash, useTrashArmed } from "../features/taskbar/window/DropTrash";
 import { useUnseen } from "../lib/changelog";
 import { nav, navigate, openOn, takeOpenTarget } from "./nav";
+import { noticeAt, pointedOpen, type Pointed } from "./row/noticeOpen";
 import { navRoute } from "./navRoute";
 import { stepTool, toolArrow } from "./toolKeys";
 import { windowKind } from "../lib/windowKind";
@@ -138,7 +139,7 @@ export function Notch() {
   // A target tool from the tray (settings entry) or a clicked notice takes priority over the live activity.
   const trayTab = useRef<string | null>(null);
   // The closed-row part last under the pointer: the hover that opens the notch over it opens its tool.
-  const pointed = useRef<{ tool: string | null; at: number }>({ tool: null, at: 0 });
+  const pointed = useRef<Pointed>({ tool: null, notice: null, at: 0 });
   /**
    * The tool of the closed-row part at a point (data-open, CompactRow), when that tool is in the tool bar. Every element there is looked
    * at, not only the top one: the panel fading out after a close still lies over the row for a moment. A row covered by a notice is
@@ -152,13 +153,16 @@ export function Notch() {
   // Natively the page sees no pointermove until the window stops letting the pointer through, after the hover: Rust says where it came in.
   const partTargetRef = useRef(partTarget);
   partTargetRef.current = partTarget;
-  useEffect(() => onNativeHoverAt((x, y) => (pointed.current = { tool: partTargetRef.current({ clientX: x, clientY: y }), at: Date.now() })), []);
+  useEffect(() => onNativeHoverAt((x, y) => (pointed.current = { tool: partTargetRef.current({ clientX: x, clientY: y }), notice: noticeAt(x, y), at: Date.now() })), []);
   useLayoutEffect(() => {
     if (status === "open" && prevStatus.current !== "open") {
       const resumed = Date.now() - closedAt.current < RESUME_MS;
-      const hovered = settings.get().behavior.hoverParts && Date.now() - pointed.current.at < POINTED_MS ? pointed.current.tool : null;
-      const target = trayTab.current ?? takeOpenTarget() ?? hovered;
-      if (target) navigate(target);
+      const pick = pointedOpen(pointed.current, Date.now(), POINTED_MS, settings.get().behavior.hoverParts);
+      const asked = trayTab.current ?? takeOpenTarget();
+      const target = asked ?? (pick && "tool" in pick ? pick.tool : null);
+      // Opened by the pointer over a notice: what a click on it opens (What's new its page), not the tool open last.
+      if (!asked && pick && "notice" in pick) pick.notice();
+      else if (target) navigate(target);
       // A fresh install opens on the setup until it is finished or skipped.
       else if (!settings.get().setup.done) navigate(setupTab.id);
       else {
@@ -629,13 +633,13 @@ export function Notch() {
         onPointerMove={(e) => {
           visited();
           sticky.onPointerMove(e);
-          if (status !== "open") pointed.current = { tool: partTarget(e), at: Date.now() };
+          if (status !== "open") pointed.current = { tool: partTarget(e), notice: noticeAt(e.clientX, e.clientY), at: Date.now() };
         }}
         onPointerDown={focus || editing ? undefined : drag.onPointerDown}
         // In Tauri, hover comes from the Rust poll (useNativeBridge), not the DOM.
         onPointerEnter={isNative || hoverOff ? undefined : onPointerEnter}
         onPointerLeave={() => {
-          pointed.current = { tool: null, at: 0 };
+          pointed.current = { tool: null, notice: null, at: 0 };
           if (!isNative && !focus) onPointerLeave();
         }}
         onClickCapture={onClickCapture}
