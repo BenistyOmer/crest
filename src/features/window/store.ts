@@ -66,7 +66,9 @@ function applyHotkeys() {
   // The bar's search only with the bar on, and resting over a full-screen app or in gaming mode as Alt+1..6 do: those keep Alt+Space.
   const barSearch = !noWinApis && s.taskbar.enabled && !hotkeysPaused(s.gaming.mode, fullscreen.get());
   const barTodo = !noWinApis && todoOnBar(s.taskbar);
-  const key = `${paused}|${h.open}|${h.hide}|${h.resize}|${h.find}|${h.mic}|${barSearch ? h.search : ""}|${barTodo ? h.todoDone : ""}|${h.mixer}|${launcher.join()}|${JSON.stringify(tools)}`;
+  // Volume per app lives in the Music tool, so the shortcut only works while that tool is on.
+  const mixer = s.tools.some((x) => x.id === "media" && x.enabled) ? h.mixer : "";
+  const key = `${paused}|${h.open}|${h.hide}|${h.resize}|${h.find}|${h.mic}|${barSearch ? h.search : ""}|${barTodo ? h.todoDone : ""}|${mixer}|${launcher.join()}|${JSON.stringify(tools)}`;
   if (key === lastHotkeys) return;
   lastHotkeys = key;
   const clash = conflicts(h, launcher);
@@ -80,7 +82,7 @@ function applyHotkeys() {
     mic: send("mic"),
     search: barSearch ? send("search") : "",
     todoDone: barTodo ? send("todoDone") : "",
-    mixer: send("mixer"),
+    mixer: mixer ? send("mixer") : "",
     tools: paused ? [] : tools.filter(([id]) => !toolClash[id]).map(([id, keys]) => ({ id, keys })),
     openLabel: label(h.open),
   };

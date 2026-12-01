@@ -12,7 +12,7 @@ import { isMac, noWinApis } from "../../platform/native";
 import { MAX_SIZE, requestExtra, requestSize } from "../../notch/size";
 import { HeaderActions, HeaderButton } from "../../notch/header";
 import { findTab } from "../../notch/tabs";
-import { MIXER_ROW, MixerList, MixerToggle, mixerPanelHeight, mixerRequest, useMixer } from "./Mixer";
+import { MIXER_ROW, MixerList, MixerToggle, dropMixerRequest, mixerPanelHeight, mixerRequest, useMixer } from "./Mixer";
 import { Equalizer } from "./Equalizer";
 import { LyricsPanel, lyricsPanel } from "./LyricsPanel";
 import { SourcePanel, SourceToggle, sourcePanelRows } from "./SourcePanel";
@@ -55,12 +55,12 @@ export function NowPlayingView() {
   const shown = noChoice ? null : panel;
   // Volume per app covers the player instead of hanging under it (#4), so many more sliders fit.
   const mixerOpen = shown === "mixer" && !isMac;
-  // The Volume per app shortcut (shell.rs `notch://mixer`): opens the mixer, and closes it when it already shows.
+  // The Volume per app shortcut (shell.rs `notch://mixer`): opens the mixer, and closes it when it already shows. Taken here
+  // rather than diffed against a count read at mount, so a press that opens the notch too is not lost (the request comes first).
   const asked = mixerRequest.use();
-  const lastAsked = useRef(asked);
   useEffect(() => {
-    if (asked === lastAsked.current) return;
-    lastAsked.current = asked;
+    if (!asked) return;
+    dropMixerRequest();
     if (isMac) return;
     setPanelState((p) => (p === "mixer" ? null : "mixer"));
   }, [asked]);

@@ -357,7 +357,9 @@ function HotkeyRow({ kind, icon }: { kind: HotkeyKind; icon: RowSymbol }) {
   // AltGr is a Windows and Linux key; a Mac types its characters with Option alone.
   const altGr = !isMac && altGrRisk(kind, value);
   const off =
-    kind === "todoDone" && value
+    kind === "mixer" && value && !s.tools.some((x) => x.id === "media" && x.enabled)
+      ? t("Das Musik-Tool ist aus; das Tastenkürzel wirkt, sobald du es einschaltest")
+      : kind === "todoDone" && value
       ? !s.taskbar.enabled
         ? t("Die Taskleiste ist aus; das Tastenkürzel wirkt, sobald du sie einschaltest")
         : !barWidgets(s.taskbar.zones).includes("todo")

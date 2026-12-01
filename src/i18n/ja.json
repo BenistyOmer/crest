@@ -2368,6 +2368,7 @@
  "Lautstärke pro App öffnen": "アプリごとの音量を開く",
  "Öffnet das Musik-Tool direkt bei „Lautstärke pro App“, von überall": "どこからでも、ミュージックツールをアプリごとの音量で直接開きます",
  "Die Taskleiste ist aus; das Tastenkürzel wirkt, sobald du sie einschaltest": "タスクバーがオフです。オンにするとショートカットが有効になります",
+ "Das Musik-Tool ist aus; das Tastenkürzel wirkt, sobald du es einschaltest": "ミュージックツールがオフです。オンにするとショートカットが使えます",
  "Das Widget „Nächstes To-do“ ist nicht auf der Leiste; das Tastenkürzel wirkt, sobald du es hinzufügst": "次のタスクウィジェットがバーにありません。追加するとショートカットが有効になります",
  "Repository für die Übersicht": "概要に使うリポジトリ",
  "Für die Version Übersicht des GitHub-Widgets: Sterne, Pull Requests und Issues. Leer: alle deine Repositorys": "GitHub ウィジェットの「概要」版に使います: スター、プルリクエスト、Issue。空欄ならすべてのリポジトリ",

@@ -2368,6 +2368,7 @@
 "Lautstärke pro App öffnen": "開啟各應用程式音量",
 "Öffnet das Musik-Tool direkt bei „Lautstärke pro App“, von überall": "從任何位置直接開啟音樂工具的各應用程式音量",
 "Die Taskleiste ist aus; das Tastenkürzel wirkt, sobald du sie einschaltest": "工作列目前未啟用；啟用後即可使用此快速鍵",
+"Das Musik-Tool ist aus; das Tastenkürzel wirkt, sobald du es einschaltest": "音樂工具已關閉；開啟後快速鍵即可生效",
 "Das Widget „Nächstes To-do“ ist nicht auf der Leiste; das Tastenkürzel wirkt, sobald du es hinzufügst": "工作列尚未加入「下一個待辦事項」小工具；加入後即可使用此快速鍵",
 "Repository für die Übersicht": "總覽用的儲存庫",
 "Für die Version Übersicht des GitHub-Widgets: Sterne, Pull Requests und Issues. Leer: alle deine Repositorys": "GitHub 小工具的「總覽」顯示模式：星號、Pull Request 和 Issue。留空即可顯示你的所有儲存庫",
