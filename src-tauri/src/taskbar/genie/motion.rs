@@ -55,10 +55,11 @@ impl Spring {
         }
     }
 
-    /// At rest on the target: within 0.001 and slower than 0.01 per second.
+    /// Close enough to rest to snap to the target unseen: within 1 % and slower than 0.5 per second. A stricter rest kept the
+    /// copy on its button for a fifth of a second more, though nothing moved on screen.
     pub fn settled(&self, t: f64) -> bool {
         let speed = (self.left(t + 1e-4) - self.left(t)) / 1e-4;
-        self.left(t).abs() < 1e-3 && speed.abs() < 1e-2
+        self.left(t).abs() < 1e-2 && speed.abs() < 0.5
     }
 }
 
@@ -92,7 +93,8 @@ mod tests {
         let s = spring(0.42, 0.0);
         assert_eq!(s.at(0.0), 0.0);
         assert!(!s.settled(0.1));
-        assert!(s.settled(0.42 * 2.0));
+        assert!(!s.settled(0.42));
+        assert!(s.settled(0.42 * 1.5));
         // No bounce: never past the target.
         assert!((0..200).map(|i| s.at(i as f64 / 100.0)).all(|p| p <= 1.0 + 1e-9));
         // With bounce it overshoots once and still settles.
