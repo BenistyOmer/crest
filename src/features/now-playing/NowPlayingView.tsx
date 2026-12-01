@@ -9,10 +9,10 @@ import { useToolSize } from "../window/panel";
 import { livePosition, media, useNowPlaying, type NowPlaying } from "../../platform/media";
 import { holdOpen } from "../../notch/useNotchState";
 import { isMac, noWinApis } from "../../platform/native";
-import { requestExtra } from "../../notch/size";
+import { MAX_SIZE, requestExtra, requestSize } from "../../notch/size";
 import { HeaderActions, HeaderButton } from "../../notch/header";
 import { findTab } from "../../notch/tabs";
-import { MIXER_MAX_ROWS, MIXER_ROW, MixerList, MixerToggle, useMixer } from "./Mixer";
+import { MIXER_ROW, MixerList, MixerToggle, mixerPanelHeight, mixerRequest, useMixer } from "./Mixer";
 import { Equalizer } from "./Equalizer";
 import { LyricsPanel, lyricsPanel } from "./LyricsPanel";
 import { SourcePanel, SourceToggle, sourcePanelRows } from "./SourcePanel";
@@ -53,6 +53,17 @@ export function NowPlayingView() {
     if (noChoice) setPanelState(null);
   }, [noChoice]);
   const shown = noChoice ? null : panel;
+  // Volume per app covers the player instead of hanging under it (#4), so many more sliders fit.
+  const mixerOpen = shown === "mixer" && !isMac;
+  // The Volume per app shortcut (shell.rs `notch://mixer`): opens the mixer, and closes it when it already shows.
+  const asked = mixerRequest.use();
+  const lastAsked = useRef(asked);
+  useEffect(() => {
+    if (asked === lastAsked.current) return;
+    lastAsked.current = asked;
+    if (isMac) return;
+    setPanelState((p) => (p === "mixer" ? null : "mixer"));
+  }, [asked]);
 
   // The cover grows with the height the user gave the tool; a lyrics or mixer panel below doesn't count.
   const cover = coverSize(useToolSize("media", findTab("media")!.size).h);
@@ -63,9 +74,7 @@ export function NowPlayingView() {
   useEffect(() => () => coverBackdrop.set(null), []);
 
   // A panel grows the notch by its rows (at most MIXER_MAX_ROWS, then it scrolls).
-  const mixerRows = Math.min(MIXER_MAX_ROWS, (mix.system ? 1 : 0) + Math.max(1, mix.apps.length));
-  const extra = !np ? 0
-    : shown === "mixer" ? mixerRows * MIXER_ROW + 14
+  const extra = !np || mixerOpen ? 0
     : shown === "sources" ? sourcePanelRows(np, music.pinned) * MIXER_ROW + 14
     : shown === "lyrics" ? lyricsPanel(music.lyricRoman || music.lyricTranslation)
     : 0;
@@ -73,66 +82,110 @@ export function NowPlayingView() {
   useEffect(() => requestExtra("media", extra), [extra]);
   useEffect(() => () => requestExtra("media", 0), []);
 
-  if (!np) return <Empty />;
+  // Covering the player, the mixer asks for the whole panel instead: as tall as its rows need, up to the window's maximum.
+  const rows = (mix.system ? 1 : 0) + Math.max(1, mix.apps.length);
+  useEffect(() => {
+    if (!mixerOpen) return requestSize("media", null);
+    requestSize("media", { w: findTab("media")!.size.w, h: mixerPanelHeight(rows, MAX_SIZE.h) });
+  }, [mixerOpen, rows]);
+  useEffect(() => () => requestSize("media", null), []);
+
+  if (!np) return mixerOpen ? <MixerOnly mix={mix} onClose={() => setPanel(null)} /> : <Empty />;
 
   return (
     <div className="flex h-full flex-col px-5 pt-1 pb-2">
       <HeaderActions>
+        {/* Open, the mixer's own arrow sits here: the controls it covers are gone. */}
+        {mixerOpen && <MixerToggle header open onToggle={() => setPanel(null)} />}
         <HeaderButton label={t("Cover als Hintergrund")} active={music.coverBackground} onClick={() => setMusic({ coverBackground: !music.coverBackground })}>
           <ImageSquare size={14} weight="bold" />
         </HeaderButton>
       </HeaderActions>
-      <div className="flex items-center gap-3">
-        <button
-          onClick={() => void media.openSource()}
-          // Opening the playing app is Windows only.
-          disabled={noWinApis}
-          title={noWinApis ? undefined : source ? t("In {app} öffnen", { app: source }) : t("App öffnen")}
-          className="group/source pressable flex min-w-0 flex-1 items-center gap-3 rounded-[12px] text-start"
-        >
-          <Artwork np={np} size={cover} />
-          <div className="relative min-w-0 flex-1">
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.div
-                key={np.title}
-                initial={{ opacity: 0, filter: "blur(4px)" }}
-                animate={{ opacity: 1, filter: "blur(0px)", transition: content.enter }}
-                exit={{ opacity: 0, filter: "blur(4px)", transition: content.exit }}
-              >
-                <div className="truncate text-title font-semibold">{np.title}</div>
-                <div className="truncate text-body text-label-2">{np.artist}</div>
-              </motion.div>
-            </AnimatePresence>
-          </div>
-        </button>
-        <Equalizer key={music.eqStyle} playing={np.isPlaying} height={16} look={music.eqStyle} />
-      </div>
-      <Progress np={np} wavy={music.progressStyle === "wavy"} />
-      <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-        <div className="flex min-w-0 justify-start">
-          <SourceToggle np={np} open={shown === "sources"} onToggle={() => toggle("sources")} />
-        </div>
-        <Controls np={np} />
-        <div className="flex min-w-0 items-center justify-end gap-1">
-          <button
-            onClick={() => toggle("lyrics")}
-            aria-pressed={shown === "lyrics"}
-            aria-label={t("Songtext")}
-            title={t("Songtext")}
-            className={`pressable pressable-fill flex size-7 items-center justify-center rounded-full transition-colors duration-150 ${
-              shown === "lyrics" ? "bg-fill-2 text-label" : "text-label-3 hover:text-label-2"
-            }`}
+      {/* The player and the mixer swap places: one fades out as the other fades in, in the same box. */}
+      <AnimatePresence mode="popLayout" initial={false}>
+        {mixerOpen ? (
+          <motion.div
+            key="mixer"
+            className="flex min-h-0 flex-1 flex-col"
+            initial={{ opacity: 0, transform: "translateY(6px)" }}
+            animate={{ opacity: 1, transform: "translateY(0px)", transition: content.enter }}
+            exit={{ opacity: 0, transition: content.exit }}
           >
-            <MicrophoneStage size={14} weight="bold" />
-          </button>
-          {!isMac && <MixerToggle open={shown === "mixer"} onToggle={() => toggle("mixer")} />}
-        </div>
-      </div>
-      <AnimatePresence mode="popLayout">
-        {shown === "mixer" && <MixerList key="mixer" data={mix} />}
-        {shown === "sources" && <SourcePanel key="sources" np={np} />}
-        {shown === "lyrics" && <LyricsPanel key="lyrics" np={np} />}
+            <MixerList data={mix} full />
+          </motion.div>
+        ) : (
+          <motion.div
+            key="player"
+            className="flex min-h-0 flex-1 flex-col"
+            initial={{ opacity: 0, transform: "translateY(-6px)" }}
+            animate={{ opacity: 1, transform: "translateY(0px)", transition: content.enter }}
+            exit={{ opacity: 0, transition: content.exit }}
+          >
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => void media.openSource()}
+                // Opening the playing app is Windows only.
+                disabled={noWinApis}
+                title={noWinApis ? undefined : source ? t("In {app} öffnen", { app: source }) : t("App öffnen")}
+                className="group/source pressable flex min-w-0 flex-1 items-center gap-3 rounded-[12px] text-start"
+              >
+                <Artwork np={np} size={cover} />
+                <div className="relative min-w-0 flex-1">
+                  <AnimatePresence mode="popLayout" initial={false}>
+                    <motion.div
+                      key={np.title}
+                      initial={{ opacity: 0, filter: "blur(4px)" }}
+                      animate={{ opacity: 1, filter: "blur(0px)", transition: content.enter }}
+                      exit={{ opacity: 0, filter: "blur(4px)", transition: content.exit }}
+                    >
+                      <div className="truncate text-title font-semibold">{np.title}</div>
+                      <div className="truncate text-body text-label-2">{np.artist}</div>
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
+              </button>
+              <Equalizer key={music.eqStyle} playing={np.isPlaying} height={16} look={music.eqStyle} />
+            </div>
+            <Progress np={np} wavy={music.progressStyle === "wavy"} />
+            <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+              <div className="flex min-w-0 justify-start">
+                <SourceToggle np={np} open={shown === "sources"} onToggle={() => toggle("sources")} />
+              </div>
+              <Controls np={np} />
+              <div className="flex min-w-0 items-center justify-end gap-1">
+                <button
+                  onClick={() => toggle("lyrics")}
+                  aria-pressed={shown === "lyrics"}
+                  aria-label={t("Songtext")}
+                  title={t("Songtext")}
+                  className={`pressable pressable-fill flex size-7 items-center justify-center rounded-full transition-colors duration-150 ${
+                    shown === "lyrics" ? "bg-fill-2 text-label" : "text-label-3 hover:text-label-2"
+                  }`}
+                >
+                  <MicrophoneStage size={14} weight="bold" />
+                </button>
+                {!isMac && <MixerToggle open={false} onToggle={() => toggle("mixer")} />}
+              </div>
+            </div>
+            <AnimatePresence mode="popLayout">
+              {shown === "sources" && <SourcePanel key="sources" np={np} />}
+              {shown === "lyrics" && <LyricsPanel key="lyrics" np={np} />}
+            </AnimatePresence>
+          </motion.div>
+        )}
       </AnimatePresence>
+    </div>
+  );
+}
+
+/** The mixer with nothing playing: the list alone, with the arrow back to the empty player in the header. */
+function MixerOnly({ mix, onClose }: { mix: ReturnType<typeof useMixer>; onClose: () => void }) {
+  return (
+    <div className="flex h-full flex-col px-5 pt-1 pb-2">
+      <HeaderActions>
+        <MixerToggle header open onToggle={onClose} />
+      </HeaderActions>
+      <MixerList data={mix} full />
     </div>
   );
 }

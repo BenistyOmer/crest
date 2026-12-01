@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { CaretDown, SpeakerHigh, SpeakerLow, SpeakerNone, SpeakerSimpleSlash } from "../../ui/iconset";
 import { content, springs } from "../../design/motion";
 import { holdOpen } from "../../notch/useNotchState";
+import { createStore } from "../../lib/store";
 import { isMac } from "../../platform/native";
 import { mixer, systemControls, type AppVolume, type VolumeState } from "../../platform/services";
 import { t } from "../../i18n";
@@ -19,9 +20,12 @@ import { sliderKey } from "../../ui/sliderKey";
  */
 
 const POLL_MS = 1500;
-/** Row height + gap of the list; the notch grows by this per app. */
-export const MIXER_ROW = 34;
-export const MIXER_MAX_ROWS = 5;
+export { MIXER_ROW, MIXER_MAX_ROWS, MIXER_CHROME, mixerPanelHeight, mixerRowsFit } from "./mixerLayout";
+import { MIXER_ROW } from "./mixerLayout";
+
+/** The Volume per app shortcut asks for the mixer: NowPlayingView opens it on every new count (shell.rs `notch://mixer`). */
+export const mixerRequest = createStore(0);
+export const requestMixer = () => mixerRequest.set(mixerRequest.get() + 1);
 
 type VolumePatch = { level?: number; muted?: boolean };
 
@@ -111,7 +115,8 @@ function speakerIcon(level: number, muted: boolean) {
 
 /**
  * Volume bar in the style of the progress bar: grabbing makes it thicker and brighter.
- * Wheel ±2 % (Shift ±10 %), arrow keys ±5 %, Home and End.
+ * Arrow keys ±5 %, Home and End. The wheel is deliberately NOT a volume control: the list scrolls under the pointer, and a
+ * wheel over a row used to move that app's volume instead of the list (it stays `role=slider`, so the notch does not switch tools).
  */
 export function LevelBar(props: { value: number; muted: boolean; label: string; onChange: (v: number) => void; onHold: (on: boolean) => void; className?: string }) {
   const track = useRef<HTMLDivElement>(null);
@@ -124,7 +129,6 @@ export function LevelBar(props: { value: number; muted: boolean; label: string; 
     const r = track.current!.getBoundingClientRect();
     return Math.round(Math.min(1, Math.max(0, (clientX - r.left) / r.width)) * 100) / 100;
   };
-  const step = (delta: number) => props.onChange(Math.round(Math.min(1, Math.max(0, level + delta)) * 100) / 100);
   const release = () => {
     if (!grab) return;
     setGrab(false);
@@ -167,7 +171,6 @@ export function LevelBar(props: { value: number; muted: boolean; label: string; 
       onPointerUp={release}
       onPointerCancel={release}
       onLostPointerCapture={release}
-      onWheel={(e) => step((e.deltaY < 0 ? 1 : -1) * (e.shiftKey ? 0.1 : 0.02))}
       onKeyDown={(e) => {
         const to = sliderKey(e.key, level, 0.05, 0, 1);
         if (to === undefined) return;
@@ -228,8 +231,8 @@ function MuteButton(props: { icon: string | null; level: number; muted: boolean;
   );
 }
 
-/** Arrow on the right: opens the full mixer. */
-export function MixerToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+/** Arrow on the right: opens the full mixer. `header` puts it in the panel's header (top right) instead of the controls row. */
+export function MixerToggle({ open, onToggle, header }: { open: boolean; onToggle: () => void; header?: boolean }) {
   return (
     <button
       onClick={onToggle}
@@ -237,9 +240,14 @@ export function MixerToggle({ open, onToggle }: { open: boolean; onToggle: () =>
       aria-label={t("Lautstärke pro App")}
       title={t("Lautstärke pro App")}
       className={`pressable pressable-fill flex size-7 items-center justify-center rounded-full transition-colors duration-150 ${
-        open ? "bg-fill-2 text-label" : "text-label-3 hover:text-label-2"
+        open
+          ? header
+            ? "bg-secondary-container text-on-secondary-container"
+            : "bg-fill-2 text-label"
+          : "text-label-3 hover:text-label-2"
       }`}
     >
+      {/* Open, the arrow points back up to the player it covers; closed it points down to the list. */}
       <motion.span className="flex" animate={{ transform: open ? "rotate(180deg)" : "rotate(0deg)" }} transition={springs.snappy}>
         <CaretDown size={13} weight="bold" />
       </motion.span>
@@ -252,8 +260,9 @@ type Item = { key: string; name: string; icon: string | null; playing: boolean; 
 /**
  * Full list: the playing app on top, then the system, then every other app with sound.
  * When the playing app changes while the list is open, the rows slide to their new place.
+ * `full`: the list IS the panel (#4), so it has no separator above it and starts at the top.
  */
-export function MixerList({ data }: { data: MixerData }) {
+export function MixerList({ data, full }: { data: MixerData; full?: boolean }) {
   const sys = data.system;
   const items: Item[] = data.apps.map((a) => ({
     key: a.id,
@@ -276,7 +285,7 @@ export function MixerList({ data }: { data: MixerData }) {
       animate={{ opacity: 1, transition: { ...content.enter, delay: 0.06 } }}
       exit={{ opacity: 0, transition: content.exit }}
     >
-      <div className="mx-0.5 mt-2 mb-1.5 h-px shrink-0 bg-separator" />
+      <div className={`mx-0.5 h-px shrink-0 bg-separator ${full ? "hidden" : "mt-2 mb-1.5"}`} />
       <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 [scrollbar-width:none]">
         <AnimatePresence initial={false} mode="popLayout">
           {items.map((item, i) => (
