@@ -645,6 +645,17 @@ export interface BarButton {
  * empty. Then the groups no pinned app owns, in Rust's order, and at its first group's place an app of a folder that has windows, with
  * all of them (option A: the folder only starts apps). `spawnable` and `pinnable` are set only when true.
  */
+/** One app button's box for the window animation (Rust genie/buttons.rs): its key, the windows it lists, CSS px of the page. */
+export type ButtonBox = { key: string; ids: number[]; x: number; y: number; w: number; h: number };
+
+/** The boxes of the bar's app buttons that are drawn (`rect` null: not drawn), folders left out: a window never goes into one. Pure. */
+export function buttonBoxes(buttons: BarButton[], rect: (key: string) => { x: number; y: number; width: number; height: number } | null): ButtonBox[] {
+  return buttons.flatMap((b) => {
+    const r = b.folder ? null : rect(b.key);
+    return r ? [{ key: b.key, ids: b.windows.map((w) => w.id), x: r.x, y: r.y, w: r.width, h: r.height }] : [];
+  });
+}
+
 export function barButtons(pinned: Favorite[] | null, groups: Group[], folders: Folder[] = []): BarButton[] {
   const pins = pinned ?? [];
   const ids = new Set(pins.map((f) => f.id));
