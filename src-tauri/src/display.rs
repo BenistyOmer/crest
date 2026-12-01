@@ -1065,8 +1065,10 @@ fn read_background(foreground: HWND, own: HWND, monitor: HMONITOR, known: &mut K
         let caption = has_caption(hwnd);
         let frame = frame_rect(hwnd);
         let full = covers(frame, m);
-        // Tool windows, click-through and never-activated windows are overlays (dimmers, recording frames), not apps.
-        if (!maximized && !(full && !caption)) || has_ex_style(hwnd, WS_EX_TOOLWINDOW.0 | WS_EX_TRANSPARENT.0 | WS_EX_NOACTIVATE.0) {
+        let resizable = has_resize_frame(hwnd);
+        // Tool windows, click-through and never-activated windows are overlays (dimmers, recording frames), not apps. A resizable
+        // window across the monitor counts as maximized (MATLAB's desktop, `screen_policy::classify`).
+        if (!maximized && !(full && (!caption || resizable))) || has_ex_style(hwnd, WS_EX_TOOLWINDOW.0 | WS_EX_TRANSPARENT.0 | WS_EX_NOACTIVATE.0) {
             continue;
         }
         let pid = window_pid(hwnd);
@@ -1074,7 +1076,7 @@ fn read_background(foreground: HWND, own: HWND, monitor: HMONITOR, known: &mut K
             continue;
         }
         let (name, path) = known.describe(hwnd, app_pid(hwnd));
-        return Some(Seen { context: screen_policy::classify(false, full, caption, maximized, within(frame, work), has_resize_frame(hwnd)), name, path });
+        return Some(Seen { context: screen_policy::classify(false, full, caption, maximized, within(frame, work), resizable), name, path });
     }
     None
 }

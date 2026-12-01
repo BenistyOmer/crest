@@ -102,13 +102,14 @@ pub fn lenient_rules<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Rules, D:
 /// whole monitor (Windows' taskbar on auto-hide, or a monitor without a taskbar), a maximized app
 /// that draws its own title bar covers the monitor but keeps its resize frame, while full-screen
 /// modes (F11 in Firefox and Chromium) drop it. A window with a caption covering the monitor
-/// without being maximized (old games) is borderless too.
+/// without being maximized is borderless too (old games), unless it keeps its resize frame: an app that maximizes itself by
+/// size, without Windows' maximized state (MATLAB's desktop), counts as maximized.
 pub fn classify(exclusive: bool, covers_monitor: bool, has_caption: bool, maximized: bool, within_work: bool, resizable: bool) -> Context {
     if exclusive {
         Context::Exclusive
     } else if covers_monitor && !has_caption && !(maximized && within_work && resizable) {
         Context::Borderless
-    } else if maximized {
+    } else if maximized || (covers_monitor && resizable) {
         Context::Maximized
     } else if covers_monitor {
         Context::Borderless
@@ -216,6 +217,17 @@ mod tests {
         assert_eq!(classify(false, true, false, false, true, false), Borderless); // F11 in Chromium, borderless game
         assert_eq!(classify(false, true, false, true, true, false), Borderless); // full screen entered from a maximized window (Firefox F11)
         assert_eq!(classify(true, true, false, true, true, true), Exclusive);
+    }
+
+    /// MATLAB's desktop maximizes itself by sizing its window over the work area, without Windows' maximized state: with the work
+    /// area the whole monitor (Crest's bar not keeping room), it covers it with its caption and resize frame, like a maximized app.
+    /// An old game's window with a caption and no resize frame across the monitor stays borderless.
+    #[test]
+    fn a_resizable_window_with_a_caption_across_the_monitor_counts_as_maximized() {
+        use Context::*;
+        assert_eq!(classify(false, true, true, false, false, true), Maximized);
+        assert_eq!(classify(false, true, true, false, false, false), Borderless);
+        assert_eq!(classify(false, false, true, false, true, true), Desktop);
     }
 
     #[test]
