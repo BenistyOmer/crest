@@ -1364,6 +1364,7 @@ mod tests {
         assert!(sync.contains("let _ = window.show();") && !sync.contains("SW_SHOWNOACTIVATE"), "{sync}");
     }
 
+    #[cfg(windows)]
     #[test]
     fn the_bar_or_the_notch_in_front_leaves_the_rules_on_the_window_before_it() {
         let h = |n: isize| HWND(n as _);
@@ -1412,5 +1413,28 @@ mod tests {
         unsafe { SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style & !through) };
         assert_eq!(bits(hwnd), tool, "set_click_through's read-modify-write");
         unsafe { DestroyWindow(hwnd) }.unwrap();
+    }
+
+    /// display.rs builds on every platform, but HWND and the rules' Win32 helpers only on Windows: a test that uses them without the
+    /// cfg breaks the Mac and Linux builds, as the_bar_or_the_notch_in_front_... did from 29/11 to 1/12.
+    #[cfg(windows)]
+    #[test]
+    fn every_test_using_a_window_handle_is_windows_only() {
+        let code = include_str!("display.rs");
+        let tests = &code[code.find("mod tests {").unwrap()..];
+        // Attributes only, at the start of a line: this test's own text names #[test] too.
+        let mark = "\n    #[test]";
+        let mut from = 0;
+        while let Some(at) = tests[from..].find(mark) {
+            let start = from + at;
+            let end = tests[start + mark.len()..].find(mark).map_or(tests.len(), |n| start + mark.len() + n);
+            let body = &tests[start..end];
+            let before = &tests[start.saturating_sub(40)..start];
+            if body.contains("HWND(") {
+                let name = body.split("fn ").nth(1).and_then(|r| r.split('(').next()).unwrap_or("?");
+                assert!(before.contains("#[cfg(windows)]"), "{name} uses HWND without #[cfg(windows)]");
+            }
+            from = start + mark.len();
+        }
     }
 }
