@@ -23,9 +23,15 @@ const POLL_MS = 1500;
 export { MIXER_ROW, MIXER_MAX_ROWS, MIXER_CHROME, mixerPanelHeight, mixerRowsFit } from "./mixerLayout";
 import { MIXER_ROW } from "./mixerLayout";
 
-/** The Volume per app shortcut asks for the mixer: NowPlayingView opens it on every new count (shell.rs `notch://mixer`). */
-export const mixerRequest = createStore(0);
-export const requestMixer = () => mixerRequest.set(mixerRequest.get() + 1);
+/**
+ * The Volume per app shortcut asks for the mixer (shell.rs `notch://mixer`): NowPlayingView takes the request when it sees it and
+ * puts it back to false. A flag, not a count: the shortcut also opens the notch, so the request is made BEFORE the view is there,
+ * and a count read at mount looks unchanged (the mixer then needed a second press).
+ */
+export const mixerRequest = createStore(false);
+export const requestMixer = () => mixerRequest.set(true);
+/** Dropped unasked when the Music tool cannot take it, so it does not open the mixer on some later, unrelated open. */
+export const dropMixerRequest = () => mixerRequest.set(false);
 
 type VolumePatch = { level?: number; muted?: boolean };
 

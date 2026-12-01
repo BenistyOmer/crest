@@ -26,3 +26,18 @@ test("the wheel over a volume row scrolls the list and does not move that app's 
   const bar = code.slice(code.indexOf("export function LevelBar"));
   assert.ok(!bar.slice(0, bar.indexOf("\n}")).includes("onWheel"), "LevelBar must not handle the wheel");
 });
+
+test("the shortcut's request survives the open it triggers, so one press is enough", () => {
+  // The shortcut opens the notch AND asks for the mixer, so the request is made before the Music view exists. Read as a counter
+  // diffed against a value captured at mount, that first request looked unchanged and the mixer needed a second press.
+  const mixer = readFileSync(new URL("./Mixer.tsx", import.meta.url), "utf8");
+  assert.ok(mixer.includes("createStore(false)"), "the request must be a flag, not a count");
+  assert.ok(mixer.includes("export const dropMixerRequest"), "the view must be able to put the request back");
+
+  const view = readFileSync(new URL("./NowPlayingView.tsx", import.meta.url), "utf8");
+  const effect = view.slice(view.indexOf("const asked = mixerRequest.use()"));
+  const body = effect.slice(0, effect.indexOf("}, [asked]);"));
+  // Taken when seen and dropped at once: no comparison against a mount-time value, which is what lost the first press.
+  assert.ok(body.includes("if (!asked) return;") && body.includes("dropMixerRequest();"), body);
+  assert.ok(!body.includes("lastAsked"), "a value captured at mount would swallow the opening press");
+});
