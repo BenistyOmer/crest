@@ -22,7 +22,7 @@ import { awake, startAwake, stopAwake } from "../../overview/store";
 import { stepWallpaper } from "../../wallpapers/store";
 import { stopwatchActions, timerTab } from "../../timer/store";
 import { PREVIEW_CLOSE, PREVIEW_DELAY, bridge, zones as hitZones, type Rect } from "../autoHide";
-import { COMPACT_PAD, DRAG_REST, shiftMenu, WHEEL_STEP, appKey, appState, barArrow, barButtons, buttonAt, clickAction, cycleKey, numberKey, compactIcon, fitIcon, indicator, insertPinned, labelSpan, launchId, trayIcon, wheelSteps, windowBadge, windowButtons, type BarButton, type BarEdge, type BarItem, type BarKey, type BarShape, type Click, type ClickMods, type Zone } from "../model";
+import { COMPACT_PAD, DRAG_REST, buttonBoxes, shiftMenu, WHEEL_STEP, appKey, appState, barArrow, barButtons, buttonAt, clickAction, cycleKey, numberKey, compactIcon, fitIcon, indicator, insertPinned, labelSpan, launchId, trayIcon, wheelSteps, windowBadge, windowButtons, type BarButton, type BarEdge, type BarItem, type BarKey, type BarShape, type Click, type ClickMods, type Zone } from "../model";
 import { barGap, cornerButtons, groupBoxes, hitBoxes, itemGap, labelRise, tilePlaces, type Box } from "../look";
 import { barMargin, slideBy, toEdge } from "../position";
 import { BarEdgeContext, barEdgeNow } from "./barEdge";
@@ -267,6 +267,18 @@ export function TaskbarWindow() {
   const kept = [...laid.filter((b) => b.windows.some((w) => w.id === active)), ...laid.filter((b) => indicator(b, active, flashing) === "attention")].map((b) => b.key);
   const shown = new Set(splitApps(laid.map((b) => b.key), fit.mode === "overflow" ? fit.visible : laid.length, kept).shown);
   const shownButtons = laid.filter((b) => shown.has(b.key));
+  // Where each app button is, for the window animation (Rust genie/buttons.rs): checked after every render, sent when one moved.
+  const sentBoxes = useRef("");
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const boxes = s.taskbar.windowAnimation === "off" ? [] : buttonBoxes(shownButtons, (key) => appButtons.current.get(key)?.getBoundingClientRect() ?? null);
+      const json = JSON.stringify(boxes);
+      if (json === sentBoxes.current) return;
+      sentBoxes.current = json;
+      void taskbar.buttons(boxes).catch(() => {});
+    });
+    return () => cancelAnimationFrame(frame);
+  });
   const hiddenButtons = laid.filter((b) => !shown.has(b.key));
   // The card's app as it is now; its last window closed, or its button gone behind "…", the card goes.
   const cardButton = preview ? shownButtons.find((b) => b.key === preview.key && b.windows.length) : undefined;

@@ -32,6 +32,7 @@ export function setTaskbar(patch: Partial<TaskbarSettings> | ((cur: TaskbarSetti
 export function startTaskbar() {
   if (!isNative || noWinApis) return;
   let last = "";
+  let lastAnim = "";
   let hides: string | null = null;
   let tray: boolean | null = null;
   let statusOn: boolean | null = null;
@@ -140,6 +141,13 @@ export function startTaskbar() {
       // failed one too.
       const apply = () => taskbar.apply(enabled, height, docked, position, clear);
       queue = queue.then(apply, apply);
+    }
+    // After the bar's change, in the same queue: Rust turns Windows' own animation off only while the bar is on.
+    const anim = enabled ? settings.get().taskbar.windowAnimation : "off";
+    if (anim !== lastAnim) {
+      lastAnim = anim;
+      const send = () => taskbar.windowAnimation(anim);
+      queue = queue.then(send, send);
     }
     // The bar's Windows keys, in a queue of their own so two changes never overlap (each may restart Explorer), and each only after
     // the bar's changes sent so far: the bar turned off gives Windows' taskbar back before the keys' Explorer restart. The first

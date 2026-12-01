@@ -18,7 +18,7 @@ import type { RulesPayload } from "../features/window/model";
 import type { PartMessage } from "../features/notices/scriptParts";
 import type { Ask } from "../features/notices/asks";
 import type { PluginManifest } from "../features/plugins/model";
-import type { BarKey, JumpList, TrayState, WindowList, WindowState } from "../features/taskbar/model";
+import type { BarKey, ButtonBox, JumpList, TrayState, WindowList, WindowState } from "../features/taskbar/model";
 import type { AppBadge, Decor } from "../features/taskbar/decorModel";
 import type { DiskDrive, DiskScan } from "../features/taskbar/disks";
 import type { BarStatus, NetworkState, SoundState } from "../features/taskbar/statusModel";
@@ -1486,6 +1486,8 @@ export type Hotspot = { state: "on" | "off" | "turning" | "offline" | "policy" |
  */
 export const taskbar = {
   /** On or off, `height` CSS px tall, docked to the screen's edge (no gaps) or not, on the bottom or the top edge. The notch only. */
+  /** How windows animate into and out of the bar (src-tauri taskbar/genie); "off" also while the bar is off. Windows only. */
+  windowAnimation: (kind: "off" | "genie"): Promise<void> => (isNative ? invoke("taskbar_window_animation", { kind }) : Promise.resolve()),
   apply: (enabled: boolean, height: number, docked: boolean, edge: "bottom" | "top", keepClear = false): Promise<void> =>
     isNative ? invoke("taskbar_apply", { enabled, height, docked, edge, keepClear }) : Promise.resolve(),
   /** The Start entries pinned on Windows' taskbar, in Windows' order; empty when none is pinned or none can be read, an error only when the Start list cannot be read. The notch and the settings only. */
@@ -1536,6 +1538,8 @@ export const taskbar = {
   /** The notch, once per start: Rust forgets its own pins that are not in `ids`. */
   keepPins: (ids: string[]): Promise<void> => (isNative ? invoke("taskbar_own_pins_keep", { ids }) : Promise.resolve()),
   /** The preview card's live thumbnails in its slots (CSS px of this page), each call the whole set: `[]` takes them all away. Each answer is where that thumbnail shows, or null where none does (in the browser, always). */
+  /** The bar's app buttons for the window animation (src-tauri genie/buttons.rs), the whole set each time. The bar only. */
+  buttons: (boxes: ButtonBox[]): Promise<void> => (isNative ? invoke("taskbar_buttons", { boxes }) : Promise.resolve()),
   preview: (slots: { id: number; x: number; y: number; w: number; h: number }[]): Promise<({ x: number; y: number; w: number; h: number } | null)[]> => (isNative ? invoke("taskbar_preview", { slots }) : Promise.resolve(slots.map(() => null))),
   /** The bar's Windows keys wanted or not (keysWanted), `start` for the saved state Crest starts with; Rust writes Explorer's value, restarts Explorer when needed (never at a start) and answers the status. The notch only. */
   keys: (on: boolean, start: boolean): Promise<KeysStatus> => (isNative ? invoke<KeysStatus>("taskbar_keys", { on, start }) : Promise.resolve("off")),

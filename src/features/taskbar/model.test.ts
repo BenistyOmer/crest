@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  buttonBoxes,
   stockSymbol,
   jumpHeading,
   GROUP_MENU,
@@ -935,4 +936,30 @@ test("the bin's warning counts its items, one in the singular", () => {
   assert.deepEqual(emptyWarning(0), ["Der Papierkorb ist leer"]);
   assert.deepEqual(emptyWarning(1), ["1 Element wird endgültig gelöscht. Das lässt sich nicht rückgängig machen."]);
   assert.deepEqual(emptyWarning(7), ["{n} Elemente werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.", { n: 7 }]);
+});
+
+test("the bar reports each app button's box with the windows it lists, never a folder's or a hidden one's", () => {
+  const win = (id: number) => ({ id }) as unknown as Win;
+  const buttons = [
+    { key: "pin:edge", windows: [] },
+    { key: "chrome", windows: [win(7), win(9)] },
+    { key: "folder:1", windows: [], folder: { id: "1", apps: [] } },
+    { key: "matlab", windows: [win(11)] },
+  ] as unknown as BarButton[];
+  const rects: Record<string, { x: number; y: number; width: number; height: number }> = {
+    "pin:edge": { x: 10, y: 4, width: 40, height: 40 },
+    chrome: { x: 60, y: 4, width: 40, height: 40 },
+    "folder:1": { x: 110, y: 4, width: 40, height: 40 },
+  };
+  assert.deepEqual(buttonBoxes(buttons, (key) => rects[key] ?? null), [
+    { key: "pin:edge", ids: [], x: 10, y: 4, w: 40, h: 40 },
+    { key: "chrome", ids: [7, 9], x: 60, y: 4, w: 40, h: 40 },
+  ]);
+});
+
+test("the window animation is off unless it is Scale or Genie", () => {
+  assert.equal(normalizeTaskbar({}).windowAnimation, "off");
+  assert.equal(normalizeTaskbar({ windowAnimation: "scale" }).windowAnimation, "genie");
+  assert.equal(normalizeTaskbar({ windowAnimation: "genie" }).windowAnimation, "genie");
+  assert.equal(normalizeTaskbar({ windowAnimation: "wobble" }).windowAnimation, "off");
 });

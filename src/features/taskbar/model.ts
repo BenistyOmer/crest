@@ -63,6 +63,8 @@ export interface TaskbarSettings {
   activeScreenOnly: boolean;
   /** How the auto-hidden bar goes and comes back: it slides, or it slides and fades (#110). */
   hideMotion: "slide" | "fade";
+  /** Windows go into their button and come out of it with macOS's Genie (src-tauri taskbar/genie); off turns Windows' own back on. */
+  windowAnimation: "off" | "genie";
   /** Start, the apps and Windows' buttons grow as a dock's icons under the pointer; off, they only lift, as with reduced motion (#110). */
   magnify: boolean;
   zones: Record<Zone, BarItem[]>;
@@ -164,6 +166,7 @@ export const TASKBAR_DEFAULTS: TaskbarSettings = {
   autoHide: false,
   activeScreenOnly: false,
   hideMotion: "slide",
+  windowAnimation: "off",
   magnify: true,
   zones: { left: [], center: ["start", "apps"], right: ["weather", "tray", "status", "clock", "crest"] },
   height: 44,
@@ -325,6 +328,8 @@ export function normalizeTaskbar(v: unknown): TaskbarSettings {
     autoHide: s.autoHide === true,
     activeScreenOnly: s.activeScreenOnly === true,
     hideMotion: s.hideMotion === "fade" ? "fade" : "slide",
+    // Scale was tried and dropped (1/12): a saved Scale is Genie.
+    windowAnimation: s.windowAnimation === "genie" || s.windowAnimation === "scale" ? "genie" : "off",
     magnify: s.magnify !== false,
     zones,
     height: within(s.height, HEIGHT, d.height),
@@ -645,6 +650,17 @@ export interface BarButton {
  * empty. Then the groups no pinned app owns, in Rust's order, and at its first group's place an app of a folder that has windows, with
  * all of them (option A: the folder only starts apps). `spawnable` and `pinnable` are set only when true.
  */
+/** One app button's box for the window animation (Rust genie/buttons.rs): its key, the windows it lists, CSS px of the page. */
+export type ButtonBox = { key: string; ids: number[]; x: number; y: number; w: number; h: number };
+
+/** The boxes of the bar's app buttons that are drawn (`rect` null: not drawn), folders left out: a window never goes into one. Pure. */
+export function buttonBoxes(buttons: BarButton[], rect: (key: string) => { x: number; y: number; width: number; height: number } | null): ButtonBox[] {
+  return buttons.flatMap((b) => {
+    const r = b.folder ? null : rect(b.key);
+    return r ? [{ key: b.key, ids: b.windows.map((w) => w.id), x: r.x, y: r.y, w: r.width, h: r.height }] : [];
+  });
+}
+
 export function barButtons(pinned: Favorite[] | null, groups: Group[], folders: Folder[] = []): BarButton[] {
   const pins = pinned ?? [];
   const ids = new Set(pins.map((f) => f.id));
