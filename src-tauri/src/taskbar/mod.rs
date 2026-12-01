@@ -16,6 +16,7 @@ pub(crate) mod bluetooth;
 pub(crate) mod disks;
 pub(crate) mod explorer;
 pub(crate) mod front;
+pub(crate) mod genie;
 pub(crate) mod input;
 pub(crate) mod jumplist;
 pub(crate) mod keys;

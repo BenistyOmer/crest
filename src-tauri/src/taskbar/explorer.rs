@@ -159,7 +159,7 @@ fn state_path(portable_data: Option<PathBuf>, local_app_data: Option<PathBuf>) -
     portable_data.or_else(|| local_app_data.map(|dir| dir.join(OWN_APP))).map(|dir| dir.join("taskbar-hidden"))
 }
 
-fn record_path() -> Option<PathBuf> {
+pub(crate) fn record_path() -> Option<PathBuf> {
     state_path(portable::data_dir(), std::env::var_os("LOCALAPPDATA").map(PathBuf::from))
 }
 
@@ -267,6 +267,7 @@ pub(crate) fn try_locked<T>(f: impl FnOnce(bool) -> T) -> Option<T> {
 pub(crate) fn restore() {
     let _scan = lock();
     restore_locked(HID_HERE.load(Ordering::SeqCst));
+    super::genie::sysanim::give_back();
 }
 
 /// The restore at start, of what a run that ended without one left: once, and before any hide reads the record. When the bar
@@ -278,6 +279,8 @@ pub(crate) fn restore_at_start() {
 fn clean_locked(scan: &mut Scan) {
     if !std::mem::replace(&mut scan.cleaned, true) {
         restore_locked(HID_HERE.load(Ordering::SeqCst));
+        // Windows' window animation an earlier run left off (genie/sysanim.rs); this run's own hold stays.
+        super::genie::sysanim::give_back_left();
     }
 }
 
@@ -362,6 +365,8 @@ fn set_mode_locked(scan: &mut Scan, wanted: Mode) {
     match mode {
         Mode::Off => {
             restore_locked(HID_HERE.load(Ordering::SeqCst));
+            // No bar, no window animation of Crest's: Windows' own comes back.
+            super::genie::sysanim::give_back();
             // Kept while anything is left to give back (no Explorer, the appbar calls answered by another program): it
             // restores when Crest ends.
             let exists = |p: Option<PathBuf>| p.is_some_and(|p| p.exists());
@@ -534,6 +539,7 @@ pub(crate) fn guard(pid: &str) -> i32 {
     }
     let scan = lock();
     restore_locked(true);
+    super::genie::sysanim::give_back();
     // The notch's strips too, at once rather than at Crest's next start.
     give_back_notch_locked();
     drop(scan);
