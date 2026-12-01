@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { fade, springs } from "../../design/motion";
 import { locale } from "../../i18n";
 import { settings } from "../../settings/store";
-import { nearestIndex, tickFormat, tickIndexes } from "./chartModel";
+import { nearestIndex, readoutSide, tickFormat, tickIndexes } from "./chartModel";
 
 /** Room on the right for the highest and lowest value. */
 const GUTTER = 64;
@@ -61,8 +61,8 @@ export function Chart(props: { values: number[]; times: number[]; w: number; h: 
         </AnimatePresence>
         {at && (
           <>
-            <line x1={at[0]} x2={at[0]} y1={0} y2={h} stroke="var(--color-label-4)" strokeWidth={1} />
-            <circle cx={at[0]} cy={at[1]} r={3} fill={color} />
+            <line x1={at[0]} x2={at[0]} y1={0} y2={h} stroke="var(--color-label-3)" strokeWidth={1} />
+            <circle cx={at[0]} cy={at[1]} r={4} fill={color} stroke="var(--color-label)" strokeWidth={1.5} />
           </>
         )}
       </svg>
@@ -80,10 +80,11 @@ export function Chart(props: { values: number[]; times: number[]; w: number; h: 
             {label.format(times[i])}
           </span>
         ))}
+      {/* Inside the chart's own box: the notch's views clip whatever reaches above them (Notch.tsx), and the Depot's chart sits at the top. */}
       {at && (
         <span
-          className="tabular pointer-events-none absolute -top-5 rounded-[6px] bg-fill-2 px-1.5 text-caption font-medium whitespace-nowrap text-label"
-          style={{ left: Math.min(Math.max(at[0], 60), lineW - 60), transform: "translateX(-50%)" }}
+          className="tabular pointer-events-none absolute top-0 rounded-[6px] bg-fill-2 px-1.5 text-caption font-medium whitespace-nowrap text-label"
+          style={readoutSide(at[0], lineW) === "left" ? { left: 0 } : { right: w - lineW }}
         >
           {format(values[hover])} <span className="font-normal text-label-3">{times[hover] !== undefined && exact.format(times[hover])}</span>
         </span>

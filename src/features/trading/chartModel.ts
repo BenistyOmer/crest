@@ -12,6 +12,9 @@ export function nearestIndex(x: number, width: number, n: number): number {
   return Math.min(n - 1, Math.max(0, Math.round((x / width) * (n - 1))));
 }
 
+/** Where the value and time under the pointer go: in the chart's other half, so the point stays in sight. */
+export const readoutSide = (x: number, width: number): "left" | "right" => (x > width / 2 ? "left" : "right");
+
 /** `count` points spread evenly inside a line of `n`, each in the middle of its stretch so no label hangs over an edge; every point when there are fewer. */
 export function tickIndexes(n: number, count: number): number[] {
   if (n < 2) return [];

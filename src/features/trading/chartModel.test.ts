@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { nearestIndex, stockRange, tickFormat, tickIndexes, visible } from "./chartModel.ts";
+import { nearestIndex, readoutSide, stockRange, tickFormat, tickIndexes, visible } from "./chartModel.ts";
 
 test("the point under the pointer is the nearest, never past either end", () => {
   assert.equal(nearestIndex(0, 200, 5), 0);
@@ -11,6 +11,12 @@ test("the point under the pointer is the nearest, never past either end", () => 
   // One point or none: nothing to move along.
   assert.equal(nearestIndex(100, 200, 1), 0);
   assert.equal(nearestIndex(100, 200, 0), -1);
+});
+
+test("the readout sits in the half away from the pointer, so it never covers the point", () => {
+  assert.equal(readoutSide(20, 200), "right");
+  assert.equal(readoutSide(180, 200), "left");
+  assert.equal(readoutSide(100, 200), "right");
 });
 
 test("the time labels sit evenly inside the line, none on its edges", () => {
