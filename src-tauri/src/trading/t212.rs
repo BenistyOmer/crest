@@ -74,6 +74,7 @@ pub async fn fetch(client: &reqwest::Client, env: &str) -> Result<Account, Strin
         .into_iter()
         .map(|p| Holding {
             symbol: short_ticker(&p.instrument.ticker),
+            quote: yahoo_symbol(&p.instrument.ticker),
             name: p.instrument.name,
             kind: "stock",
             quantity: p.quantity,
@@ -104,11 +105,50 @@ fn short_ticker(ticker: &str) -> String {
     base.trim_end_matches(|c: char| c.is_ascii_lowercase()).to_string()
 }
 
+/// The ticker's Yahoo Finance symbol: "AAPL_US_EQ" is AAPL, "VUSAl_EQ" VUSA on London (VUSA.L), its exchange in the lower-case
+/// letter or the country; None for an exchange not listed here, so a chart is never another listing's.
+fn yahoo_symbol(ticker: &str) -> Option<String> {
+    let base = ticker.strip_suffix("_EQ")?;
+    let (symbol, suffix) = match base.rsplit_once('_') {
+        Some((s, "US")) => (s, ""),
+        Some((s, "CA")) => (s, ".TO"),
+        Some(_) => return None,
+        None => {
+            let symbol = base.trim_end_matches(|c: char| c.is_ascii_lowercase());
+            let suffix = match &base[symbol.len()..] {
+                "l" => ".L",
+                "d" => ".DE",
+                "p" => ".PA",
+                "a" => ".AS",
+                "m" => ".MI",
+                "e" => ".MC",
+                "s" => ".SW",
+                _ => return None,
+            };
+            (symbol, suffix)
+        }
+    };
+    (!symbol.is_empty()).then(|| format!("{symbol}{suffix}"))
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
     fn short_ticker() {
         assert_eq!(super::short_ticker("AAPL_US_EQ"), "AAPL");
         assert_eq!(super::short_ticker("VUSAl_EQ"), "VUSA");
+    }
+
+    #[test]
+    fn a_ticker_becomes_its_yahoo_symbol_by_its_exchange() {
+        let y = |t: &str| super::yahoo_symbol(t);
+        assert_eq!(y("AAPL_US_EQ").as_deref(), Some("AAPL"));
+        assert_eq!(y("VUSAl_EQ").as_deref(), Some("VUSA.L"));
+        assert_eq!(y("VWCEd_EQ").as_deref(), Some("VWCE.DE"));
+        assert_eq!(y("ENIm_EQ").as_deref(), Some("ENI.MI"));
+        assert_eq!(y("SHOP_CA_EQ").as_deref(), Some("SHOP.TO"));
+        // An exchange it does not know: no chart rather than another listing's.
+        assert_eq!(y("XYZq_EQ"), None);
+        assert_eq!(y("XYZ_ZZ_EQ"), None);
     }
 }

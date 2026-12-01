@@ -296,7 +296,8 @@ Lists the Claude Code sessions on this PC, off by default. Turn it on in **Setti
 ## Portfolio
 
 - Combines Trading 212, Kraken, Coinbase, Binance, Bitpanda, eToro, Interactive Brokers and holdings entered by hand in one base currency.
-- Profit and loss per account and in total, and a history chart.
+- Profit and loss per account and in total, and a history chart; point at the chart to read a day's or an hour's figure.
+- Each stock shows its price in its own currency and today's change; click it for its page with a chart over the session, 5 days, a month or a year, its highest and lowest point and its time under the pointer.
 - The app only reads, it never trades or moves funds.
 
 <table>
@@ -542,7 +543,7 @@ Claude Code renews its sign-in only while you use it. When that sign-in has expi
 
 OpenRouter, DeepSeek and Z.ai need an API key, entered under **AI** once the card is switched on (OpenRouter uses the same key as Ask). Token cost is estimated at the API list price of each model; for models the built-in table does not know, click the cost on the models page and set a price by hand. With a subscription the figure is what the same tokens would cost on the API, not what you pay. After a rate limit (HTTP 429) a source pauses for 2 to 30 minutes, or as long as the service asks, and keeps showing its last reading.
 
-**Portfolio.** Under **Connections** pick the base currency and set up each account with a key that can only read; each provider lists the exact rights to tick (for Trading 212: account data and portfolio; Kraken: Query Funds and Query Ledger Entries; Coinbase: an ECDSA key with View only; Binance: Enable Reading only; Bitpanda: Balances; eToro: a Read key; Interactive Brokers: a Flex Web Service token and an Activity Flex Query with Open Positions and Cash Report). Coins entered by hand are priced by CoinGecko; stocks and ETFs entered by hand use the price you type, since there is no free documented stock quote source. Degiro, Trade Republic and Scalable Capital have no official API and are not supported.
+**Portfolio.** Under **Connections** pick the base currency and set up each account with a key that can only read; each provider lists the exact rights to tick (for Trading 212: account data and portfolio; Kraken: Query Funds and Query Ledger Entries; Coinbase: an ECDSA key with View only; Binance: Enable Reading only; Bitpanda: Balances; eToro: a Read key; Interactive Brokers: a Flex Web Service token and an Activity Flex Query with Open Positions and Cash Report). Coins entered by hand are priced by CoinGecko. Stocks and ETFs entered by hand take their live price from Yahoo Finance's public chart by the symbol you type (AAPL, VWCE.DE, VUSA.L), and the price you type while Yahoo does not know the symbol or cannot be reached; Yahoo's chart is not an official API, so should it change, the typed price is what remains. The same chart gives each stock of a broker its price, today's change and its page: Trading 212's ticker is turned into Yahoo's symbol by its exchange, Interactive Brokers' only for dollar listings, eToro's for its stocks and ETFs; a stock it cannot match keeps the broker's figures without a chart. Degiro, Trade Republic and Scalable Capital have no official API and are not supported.
 
 **Discord.** Discord only hands out voice permissions to your own application:
 

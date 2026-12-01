@@ -1,8 +1,8 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowClockwise, CaretLeft, CaretRight, Key, WarningCircle, Wallet } from "../../ui/iconset";
 import { DepotIcon } from "../../ui/icons";
-import { content, fade, spin, springs } from "../../design/motion";
+import { content, spin } from "../../design/motion";
 import { formatAgo, formatMoney, formatPercent, formatTime } from "../../lib/format";
 import { createStore } from "../../lib/store";
 import { HeaderActions, HeaderButton } from "../../notch/header";
@@ -11,9 +11,13 @@ import { settings } from "../../settings/store";
 import { Button, Empty, Segmented, Skeleton } from "../../ui/controls";
 import { locale, t } from "../../i18n";
 import { usePresenting } from "../privacy/store";
+import { fetchStock, type StockDay } from "../../platform/portfolio";
+import { Chart } from "./Chart";
+import { stockRange, visible } from "./chartModel";
 import { manualHoldings } from "./manual";
-import { combineChanges, seriesFor, todayChange, totalPerformance, type DayChange, type History, type Line, type Range, type Totals } from "./portfolio";
+import { combineChanges, seriesFor, timesFor, todayChange, totalPerformance, type DayChange, type History, type Line, type Range, type Totals } from "./portfolio";
 import { providerName } from "./providers";
+import { useQuotes, type Quotes } from "./quotes";
 import { usePortfolio, type AccountState } from "./usePortfolio";
 
 /** Amounts in presentation mode: percentages stay, money is hidden. */
@@ -26,6 +30,8 @@ const ranges: { value: Range; label: string }[] = [
   { value: "all", label: "Alles" },
 ];
 const range = createStore<Range>("1d", { persist: "trading-range" });
+/** How often a stock's quote and chart are read while shown: Rust answers from its one-minute cache. */
+const QUOTE_MS = 30_000;
 
 /*
  *   ‹ All · Kraken                           [1D 7D 30D All] [⟳]
@@ -44,6 +50,7 @@ export function TradingView() {
   const env = settings.use().trading.env;
   const { state, loading, updatedAt, refresh } = usePortfolio();
   const [picked, setPicked] = useState<string | null>(null);
+  const [stock, setStock] = useState<string | null>(null);
   const r = range.use();
   const hidden = usePresenting();
 
@@ -52,6 +59,9 @@ export function TradingView() {
   const selected = single ?? accounts.find((a) => a.id === picked) ?? null;
   const base = state?.base ?? "EUR";
   const money = (v: number, opts?: { signed?: boolean }) => (hidden ? MASK : formatMoney(v, base, opts));
+  // Today's quote of each stock in the account shown, for its row and its page.
+  const quotes = useQuotes(selected?.summary?.lines.flatMap((l) => (l.kind === "stock" && l.quote ? [l.quote] : [])) ?? [], QUOTE_MS);
+  const open = selected?.summary?.lines.find((l) => l.quote === stock) ?? null;
 
   const actions = (
     <HeaderActions>
@@ -90,13 +100,23 @@ export function TradingView() {
     ? selected.history && todayChange(totalPerformance(totals), selected.history)
     : combineChanges(accounts.map((a) => (a.summary && a.history ? todayChange(totalPerformance(a.summary), a.history) : null)));
 
+  if (selected && open?.quote) {
+    const back = () => setStock(null);
+    return (
+      <div className="flex h-full flex-col px-5 pt-1 pb-2">
+        {actions}
+        <StockPage key={open.quote} line={open} symbol={open.quote} account={t(providerName(selected.id))} today={quotes[open.quote]} range={r} money={money} hidden={hidden} onBack={back} />
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-full flex-col px-5 pt-1 pb-2">
       {actions}
       <Overview totals={totals} history={history} today={today} range={r} money={money} title={selected && !single ? <BackLink name={t(providerName(selected.id))} onBack={() => setPicked(null)} /> : null} />
       <Notice state={selected ? [selected] : accounts} failed={state.failed} />
       <div className="-mx-2 mt-2 min-h-0 flex-1 overflow-y-auto px-2 [scrollbar-width:none]">
-        {selected ? <Positions account={selected} money={money} hidden={hidden} /> : accounts.map((a, i) => <AccountRow key={a.id} account={a} index={i} money={money} onOpen={() => setPicked(a.id)} />)}
+        {selected ? <Positions account={selected} money={money} hidden={hidden} quotes={quotes} onOpen={setStock} /> : accounts.map((a, i) => <AccountRow key={a.id} account={a} index={i} money={money} onOpen={() => setPicked(a.id)} />)}
       </div>
     </div>
   );
@@ -109,6 +129,7 @@ type MoneyFn = (v: number, opts?: { signed?: boolean }) => string;
 function Overview(props: { totals: Totals; history: History | null; today: DayChange | null; range: Range; money: MoneyFn; title: ReactNode }) {
   const { totals, history, today, range: r, money, title } = props;
   const series = history ? seriesFor(history, r) : [];
+  const times = history ? timesFor(history, r) : [];
   const openPct = totals.invested > 0 ? (totals.unrealized / totals.invested) * 100 : null;
   return (
     <>
@@ -122,7 +143,7 @@ function Overview(props: { totals: Totals; history: History | null; today: DayCh
             <div className="text-footnote text-label-3">{t("Tagesänderung ab dem nächsten Abruf")}</div>
           )}
         </div>
-        <Chart series={series} money={(v) => money(v, { signed: true })} rangeLabel={t(ranges.find((x) => x.value === r)!.label)} />
+        <PerformanceChart series={series} times={times} money={(v) => money(v, { signed: true })} rangeLabel={t(ranges.find((x) => x.value === r)!.label)} />
       </div>
       <div className="mt-3 grid grid-cols-[1fr_1fr_1.45fr_1fr] gap-1.5">
         <Stat label={t("Cash")} value={money(totals.cash)} />
@@ -134,11 +155,11 @@ function Overview(props: { totals: Totals; history: History | null; today: DayCh
   );
 }
 
-function BackLink({ name, onBack }: { name: string; onBack: () => void }) {
+function BackLink({ name, from = t("Alle Konten"), onBack }: { name: string; from?: string; onBack: () => void }) {
   return (
     <button onClick={onBack} className="pressable -ms-1 flex items-center gap-0.5 rounded-[6px] px-1 text-caption font-medium text-label-3 hover:text-label-2">
       <CaretLeft size={11} weight="bold" className="rtl:-scale-x-100" />
-      {t("Alle Konten")} <span className="text-label-2">· {name}</span>
+      {from} <span className="text-label-2">· {name}</span>
     </button>
   );
 }
@@ -211,7 +232,7 @@ function AccountRow({ account: a, index, money, onOpen }: { account: AccountStat
   );
 }
 
-function Positions({ account, money, hidden }: { account: AccountState; money: MoneyFn; hidden: boolean }) {
+function Positions({ account, money, hidden, quotes, onOpen }: { account: AccountState; money: MoneyFn; hidden: boolean; quotes: Quotes; onOpen: (quote: string) => void }) {
   const manual = manualHoldings.use();
   const lines = account.summary?.lines ?? [];
   if (!lines.length) return <div className="py-4 text-center text-caption text-label-3">{t("Keine offenen Positionen")}</div>;
@@ -219,25 +240,49 @@ function Positions({ account, money, hidden }: { account: AccountState; money: M
     <>
       {lines.map((p, i) => {
         const pct = p.cost && p.cost > 0 && p.pnl !== null ? (p.pnl / p.cost) * 100 : null;
-        const priceDate = account.id === "manual" && p.kind === "stock" ? manual.find((m) => m.symbol.toUpperCase() === p.symbol)?.priceDate : null;
-        return (
-          <motion.div
-            key={`${p.symbol}-${i}`}
-            className="flex h-10 items-center gap-3 border-b border-separator px-1 last:border-0"
-            initial={{ opacity: 0, transform: "translateY(4px)" }}
-            animate={{ opacity: 1, transform: "translateY(0px)" }}
-            transition={{ ...content.enter, delay: 0.03 * Math.min(i, 8) }}
-            title={hidden ? undefined : tooltip(p, money)}
-          >
+        const q = p.kind === "stock" && p.quote ? quotes[p.quote] : null;
+        // The typed price's date only while no live price replaces it.
+        const priceDate = !q && account.id === "manual" && p.kind === "stock" ? manual.find((m) => m.symbol.toUpperCase() === p.symbol)?.priceDate : null;
+        const sub = q ? (
+          <>
+            {formatMoney(q.price, q.currency)} {q.change !== null && <span className={tone(q.change)}>{formatPercent(q.change)}</span>}
+          </>
+        ) : priceDate ? (
+          t("Kurs vom {date}", { date: new Date(`${priceDate}T00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short" }) })
+        ) : p.name === "unknown-asset" ? (
+          t("Unbekannter Wert")
+        ) : (
+          p.name
+        );
+        const row = (
+          <>
             <div className="min-w-0 flex-1">
               <div className="truncate text-footnote font-semibold text-label">{p.symbol}</div>
-              <div className="truncate text-caption text-label-3">{priceDate ? t("Kurs vom {date}", { date: new Date(`${priceDate}T00:00`).toLocaleDateString(locale(), { day: "numeric", month: "short" }) }) : p.name === "unknown-asset" ? t("Unbekannter Wert") : p.name}</div>
+              <div className="tabular truncate text-caption text-label-3">{sub}</div>
             </div>
             <div className="text-end">
               <div className="tabular text-footnote text-label">{p.value !== null ? money(p.value) : t("Kein Kurs")}</div>
               <div className={`tabular text-caption ${tone(p.pnl ?? 0)}`}>{p.pnl !== null ? (p.approx ? "≈ " : "") + money(p.pnl, { signed: true }) : "–"}</div>
             </div>
             <span className={`tabular w-[68px] rounded-[6px] py-0.5 text-center text-caption font-semibold ${pill(p.pnl ?? 0)}`}>{pct !== null ? formatPercent(pct) : "–"}</span>
+          </>
+        );
+        const motionProps = {
+          className: "flex h-10 w-full items-center gap-3 border-b border-separator px-1 text-start last:border-0",
+          initial: { opacity: 0, transform: "translateY(4px)" },
+          animate: { opacity: 1, transform: "translateY(0px)" },
+          transition: { ...content.enter, delay: 0.03 * Math.min(i, 8) },
+          title: hidden ? (q?.name ?? undefined) : tooltip(p, money),
+        };
+        // A stock Yahoo knows opens its page; the others stay a plain row.
+        return q && p.quote ? (
+          <motion.button key={`${p.symbol}-${i}`} {...motionProps} className={`pressable ${motionProps.className}`} onClick={() => onOpen(p.quote!)}>
+            {row}
+            <CaretRight size={11} weight="bold" className="shrink-0 text-label-4 rtl:-scale-x-100" />
+          </motion.button>
+        ) : (
+          <motion.div key={`${p.symbol}-${i}`} {...motionProps}>
+            {row}
           </motion.div>
         );
       })}
@@ -283,21 +328,9 @@ function Stat({ label, value, sub, tone: t }: { label: string; value: string; su
   );
 }
 
-/** Line + soft area, green or red depending on the range. Redraws on change. */
-function Chart({ series, money, rangeLabel }: { series: number[]; money: (v: number) => string; rangeLabel: string }) {
-  const w = 210;
-  const h = 56;
-  const path = useMemo(() => {
-    if (series.length < 2) return null;
-    const min = Math.min(...series);
-    const max = Math.max(...series);
-    const span = max - min || 1;
-    const pts = series.map((v, i) => [(i / (series.length - 1)) * w, h - 4 - ((v - min) / span) * (h - 8)] as const);
-    const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
-    return { line, area: `${line} L${w},${h} L0,${h} Z`, delta: series.at(-1)! - series[0] };
-  }, [series]);
-
-  if (!path) {
+/** The performance's line over the range with its P&L under it; a dashed rule while the history is still being recorded. */
+function PerformanceChart({ series, times, money, rangeLabel }: { series: number[]; times: number[]; money: (v: number) => string; rangeLabel: string }) {
+  if (series.length < 2) {
     return (
       <div className="flex h-[74px] w-[210px] shrink-0 flex-col justify-end gap-1.5">
         <div className="h-px w-full border-t border-dashed border-fill-3" />
@@ -305,37 +338,73 @@ function Chart({ series, money, rangeLabel }: { series: number[]; money: (v: num
       </div>
     );
   }
-  const color = path.delta >= 0 ? "var(--color-green)" : "var(--color-red)";
+  const delta = series[series.length - 1] - series[0];
   return (
     <div className="flex shrink-0 flex-col items-end gap-1">
-      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="overflow-visible">
-        <defs>
-          <linearGradient id="trading-fill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stopColor={color} stopOpacity="0.28" />
-            <stop offset="1" stopColor={color} stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.g key={path.line} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={fade}>
-            <path d={path.area} fill="url(#trading-fill)" />
-            <motion.path
-              d={path.line}
-              fill="none"
-              stroke={color}
-              strokeWidth={1.75}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              initial={{ pathLength: 0 }}
-              animate={{ pathLength: 1 }}
-              transition={springs.morph}
-            />
-          </motion.g>
-        </AnimatePresence>
-      </svg>
+      <Chart values={series} times={times} w={210} h={56} format={money} />
       <span className="tabular text-caption text-label-3">
-        {t("G/V")} <span className={tone(path.delta)}>{money(path.delta)}</span> · {rangeLabel}
+        {t("G/V")} <span className={tone(delta)}>{money(delta)}</span> · {rangeLabel}
       </span>
     </div>
+  );
+}
+
+/**
+ * One stock of an account: its price in its own currency and today's change (shown while the screen is shared, as they say nothing
+ * of the holding), its chart over the Depot's range with its highest and lowest point, and the holding's figures, masked then.
+ */
+function StockPage(props: { line: Line; symbol: string; account: string; today: StockDay | null | undefined; range: Range; money: MoneyFn; hidden: boolean; onBack: () => void }) {
+  const { line: p, symbol, account, today, range: r, money, hidden, onBack } = props;
+  const [chart, setChart] = useState<{ range: Range; day: StockDay | null } | null>(null);
+  useEffect(() => {
+    let on = true;
+    const read = () => void fetchStock(symbol, stockRange[r]).then((day) => on && setChart({ range: r, day }), () => {});
+    read();
+    const id = window.setInterval(read, QUOTE_MS);
+    return () => {
+      on = false;
+      window.clearInterval(id);
+    };
+  }, [symbol, r]);
+  const q = today ?? (chart?.day && r === "1d" ? chart.day : null);
+  const own = (v: number, opts?: { signed?: boolean }) => (q ? formatMoney(v, q.currency, opts) : money(v, opts));
+  const shown = chart?.range === r && chart.day ? visible(chart.day, r) : null;
+  const rangeChange = r !== "1d" && chart?.range === r ? chart.day?.change ?? null : null;
+  const pct = p.cost && p.cost > 0 && p.pnl !== null ? (p.pnl / p.cost) * 100 : null;
+  const change = q?.change ?? null;
+  return (
+    <>
+      <div className="flex items-baseline gap-2">
+        <BackLink from={account} name={symbol} onBack={onBack} />
+        <span className="min-w-0 truncate text-caption text-label-3">{q?.name ?? p.name}</span>
+      </div>
+      <AnimatedValue className="tabular text-[30px] leading-9 font-semibold tracking-[-0.025em]" text={q ? formatMoney(q.price, q.currency) : p.price !== null ? money(p.price) : "–"} />
+      {q && change !== null ? (
+        <Change value={change} pct={change} money={own(q.price - q.price / (1 + change / 100), { signed: true })} suffix={t("heute")} />
+      ) : (
+        <div className="text-footnote text-label-3">{"\u00a0"}</div>
+      )}
+      <div className="mt-6 flex min-h-[126px] items-start">
+        {shown && shown.values.length > 1 ? (
+          <Chart values={shown.values} times={shown.times} w={520} h={110} format={(v) => own(v)} extremes ticks />
+        ) : chart?.range === r ? (
+          <p className="w-full pt-10 text-center text-caption text-label-3">{t("Kein Verlauf")}</p>
+        ) : (
+          <Skeleton className="h-[110px] w-full" />
+        )}
+      </div>
+      {rangeChange !== null && (
+        <div className={`tabular -mt-1 text-end text-caption ${tone(rangeChange)}`}>
+          {formatPercent(rangeChange)} <span className="text-label-3">· {t(ranges.find((x) => x.value === r)!.label)}</span>
+        </div>
+      )}
+      <div className="mt-auto grid grid-cols-4 gap-1.5">
+        <Stat label={t("Stk.")} value={hidden ? MASK : p.quantity.toLocaleString(locale(), { maximumFractionDigits: 8 })} />
+        <Stat label={t("Wert")} value={p.value !== null ? money(p.value) : "–"} />
+        <Stat label={t("Einstand")} value={p.cost !== null && p.quantity ? money(p.cost / p.quantity) : "–"} />
+        <Stat label={t("G/V")} value={p.pnl !== null ? money(p.pnl, { signed: true }) : "–"} sub={pct !== null && !hidden ? formatPercent(pct) : undefined} tone={p.pnl ?? 0} />
+      </div>
+    </>
   );
 }
 

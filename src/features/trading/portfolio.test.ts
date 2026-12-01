@@ -10,7 +10,9 @@ import {
   seriesFor,
   spanChange,
   summarize,
+  timesFor,
   toBase,
+  withQuotes,
   todayChange,
   combineChanges,
   mergeRates,
@@ -142,6 +144,24 @@ test("manual portfolio: coins priced live, stocks at the manual price", () => {
   assert.deepEqual(priceNeeds([a], "EUR"), { crypto: ["BTC"], fiats: ["GBP"] });
 });
 
+test("manual stocks at their live price, the typed one only while there is none", () => {
+  const a = manualAccount([
+    { id: "1", symbol: "aapl", name: "", kind: "stock", quantity: 2, cost: 200, currency: "EUR", price: 90, priceDate: "2026-10-30" },
+    { id: "2", symbol: "VWCE.DE", name: "", kind: "stock", quantity: 1, cost: null, currency: "EUR", price: 100, priceDate: "2026-10-30" },
+    { id: "3", symbol: "btc", name: "", kind: "crypto", quantity: 0.1, cost: null, currency: "EUR", price: null, priceDate: null },
+  ]);
+  assert.deepEqual(a.holdings.map((h) => h.quote), ["AAPL", "VWCE.DE", null]);
+  // AAPL in dollars from Yahoo, though typed in euros: its currency comes with it. VWCE.DE unknown to Yahoo keeps the typed 100 €.
+  const live = withQuotes(a, { AAPL: { price: 125, currency: "USD" }, "VWCE.DE": null });
+  const s = summarize(live, rates);
+  near(s.lines.find((l) => l.symbol === "AAPL")!.value, 200);
+  near(s.lines.find((l) => l.symbol === "VWCE.DE")!.value, 100);
+  assert.equal(s.lines.find((l) => l.symbol === "AAPL")!.quote, "AAPL");
+  assert.deepEqual(priceNeeds([live], "EUR").fiats, ["USD"]);
+  // The original stays as typed.
+  assert.equal(a.holdings[0].price, 90);
+});
+
 test("totals add up across accounts", () => {
   const t = addTotals([
     { value: 1, cash: 2, invested: 3, unrealized: 4, realized: 5, noCost: 6 },
@@ -183,6 +203,9 @@ test("today's change and chart series", () => {
   assert.equal(todayChange(150, { history: [], intraday: [] }), null);
   assert.deepEqual(seriesFor(h, "1d"), [100, 110, 150]);
   assert.deepEqual(seriesFor(h, "7d"), [100, 150]);
+  // A time for each point: yesterday's close at the end of its day, the days at noon.
+  assert.deepEqual(timesFor(h, "1d"), [new Date("2026-10-30T23:59").getTime(), 1, 2]);
+  assert.deepEqual(timesFor(h, "7d"), [new Date("2026-10-30T12:00").getTime(), new Date("2026-10-31T12:00").getTime()]);
   // The crypto widget over a week: the performance of the daily points, its change in percent of the first one's value.
   assert.deepEqual(spanChange(h, 8), { line: [100, 150], pct: 5 });
   assert.deepEqual(spanChange({ history: h.history.slice(-1), intraday: [] }, 8), { line: [150], pct: null });

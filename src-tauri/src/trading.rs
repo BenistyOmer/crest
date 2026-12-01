@@ -103,6 +103,8 @@ pub struct Holding {
     pub value: Option<f64>,
     pub cost: Option<f64>,
     pub currency: Option<String>,
+    /// A stock's Yahoo Finance symbol, for its live price and chart in the Depot; None when the provider's symbol cannot be told apart.
+    pub quote: Option<String>,
 }
 
 impl Holding {

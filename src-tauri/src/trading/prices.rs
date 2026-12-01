@@ -242,6 +242,8 @@ pub struct StockDay {
     pub currency: String,
     pub change: Option<f64>,
     pub line: Vec<f64>,
+    /// When each point of `line` is, in Unix seconds, for the Depot's chart.
+    pub times: Vec<i64>,
     pub day: usize,
     pub name: Option<String>,
 }
@@ -349,12 +351,12 @@ fn stock_of(chart: Chart, range: &str) -> Option<StockDay> {
     } else {
         (since(m.chart_previous_close).or_else(|| since(points.first().map(|p| p.1))), points.len())
     };
-    let mut line: Vec<f64> = points.into_iter().map(|p| p.1).collect();
+    let (times, mut line): (Vec<i64>, Vec<f64>) = points.into_iter().unzip();
     if minor {
         price /= 100.0;
         line.iter_mut().for_each(|v| *v /= 100.0);
     }
-    Some(StockDay { price, currency, change, line, day, name: m.short_name })
+    Some(StockDay { price, currency, change, line, times, day, name: m.short_name })
 }
 
 /// One symbol over `range` (`stock_of`), cached for a minute, and for a while as unknown when Yahoo Finance has no such symbol (its
@@ -499,6 +501,8 @@ mod tests {
         let day = stock_of(chart("USD", r#""regularMarketChangePercent":0.491,"#), "1d").unwrap();
         assert_eq!((day.price, day.currency.as_str(), day.change), (102.4, "USD", Some(0.491)));
         assert_eq!(day.line, [99.0, 100.0, 101.0, 101.5, 102.4]);
+        // Each point's time, for the Depot's chart: the gap's left out with its point.
+        assert_eq!(day.times, [100, 110, 120, 200, 220]);
         // The last session's points, the gap left out.
         assert_eq!(day.day, 2);
         assert_eq!(day.name.as_deref(), Some("Vodafone"));

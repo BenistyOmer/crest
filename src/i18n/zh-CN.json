@@ -2442,5 +2442,8 @@
   "Checkliste": "核对清单",
   "Listen und Checklisten": "列表和核对清单",
   "Zeilen, die mit „-“, „1.“ oder „[]“ und einem Leerzeichen beginnen, werden Aufzählungen, nummerierte Listen und Checklisten zum Abhaken. Die Notiz bleibt reiner Text.": "以“-”“1.”或“[]”加一个空格开头的行会变成项目符号列表、编号列表和可勾选的核对清单。笔记仍是纯文本。",
-  "Abzeichen der App": "应用徽章"
+  "Abzeichen der App": "应用徽章",
+  "Wert": "市值",
+  "Einstand": "平均成本",
+  "Kein Verlauf": "无图表"
 }

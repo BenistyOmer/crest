@@ -44,6 +44,8 @@ export interface StockDay {
   currency: string;
   change: number | null;
   line: number[];
+  /** When each point of `line` is, in Unix seconds. */
+  times: number[];
   day: number;
   name: string | null;
 }
@@ -112,6 +114,7 @@ async function mockAccount(provider: string): Promise<Account> {
           value: p.value,
           cost: p.cost,
           currency: "EUR",
+          quote: p.ticker,
         })),
         { ...none, symbol: "EUR", name: "", kind: "fiat", quantity: showcaseCash, value: showcaseCash, currency: "EUR" },
       ],
@@ -170,7 +173,11 @@ function mockCoin(base: string, symbol: string, range: string): CoinDay | null {
 function mockStock(symbol: string, range: string): StockDay | null {
   if (symbol === "X") return null;
   const line = Array.from({ length: 130 }, (_, i) => 350 * (1 + (0.02 * i) / 129 + 0.004 * Math.sin(i / 5)));
-  return { price: line[129], currency: "USD", change: 0.43, line, day: range === "1d" ? 26 : line.length, name: `${symbol} Inc.` };
+  // 26 quarter hours a day from 9:30, the last session today.
+  const open = new Date();
+  open.setHours(9, 30, 0, 0);
+  const times = line.map((_, i) => Math.floor(open.getTime() / 1000) - (4 - Math.floor(i / 26)) * 86_400 + (i % 26) * 900);
+  return { price: line[129], currency: "USD", change: 0.43, line, times, day: range === "1d" ? 26 : line.length, name: `${symbol} Inc.` };
 }
 
 /** 30 days of growth with a dip, ending at today's P&L; intraday from 9:00 every 2 min. */

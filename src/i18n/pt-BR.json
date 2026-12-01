@@ -2442,5 +2442,8 @@
   "Checkliste": "Lista de verificação",
   "Listen und Checklisten": "Listas e listas de verificação",
   "Zeilen, die mit „-“, „1.“ oder „[]“ und einem Leerzeichen beginnen, werden Aufzählungen, nummerierte Listen und Checklisten zum Abhaken. Die Notiz bleibt reiner Text.": "Linhas que começam com \"-\", \"1.\" ou \"[]\" e um espaço viram listas com marcadores, listas numeradas e listas de verificação para marcar. A nota continua sendo texto simples.",
-  "Abzeichen der App": "Selo do aplicativo"
+  "Abzeichen der App": "Selo do aplicativo",
+  "Wert": "Valor",
+  "Einstand": "Preço médio",
+  "Kein Verlauf": "Sem gráfico"
 }

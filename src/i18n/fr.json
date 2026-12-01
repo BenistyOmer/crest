@@ -2442,5 +2442,8 @@
   "Checkliste": "Liste de contrôle",
   "Listen und Checklisten": "Listes et listes de contrôle",
   "Zeilen, die mit „-“, „1.“ oder „[]“ und einem Leerzeichen beginnen, werden Aufzählungen, nummerierte Listen und Checklisten zum Abhaken. Die Notiz bleibt reiner Text.": "Les lignes qui commencent par « - », « 1. » ou « [] » suivi d'une espace deviennent des listes à puces, des listes numérotées et des listes de contrôle à cocher. La note reste du texte brut.",
-  "Abzeichen der App": "Badge de l'application"
+  "Abzeichen der App": "Badge de l'application",
+  "Wert": "Valeur",
+  "Einstand": "Prix moyen",
+  "Kein Verlauf": "Pas de graphique"
 }

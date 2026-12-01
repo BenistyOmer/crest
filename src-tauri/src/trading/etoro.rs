@@ -35,14 +35,17 @@ pub async fn fetch(client: &reqwest::Client) -> Result<Account, String> {
         ids.dedup();
         ids.iter().map(|i| i.to_string()).collect()
     };
-    let mut names: HashMap<i64, (String, String)> = HashMap::new();
+    let mut names: HashMap<i64, (String, String, Option<String>)> = HashMap::new();
     for chunk in ids.chunks(50) {
         // Names are cosmetic: a failure here still shows the positions by id.
         if let Ok(data) = send_json::<Value>(get(format!("{API}/market-data/instruments?instrumentIds={}", chunk.join(",")))?).await {
             for d in data["instrumentDisplayDatas"].as_array().into_iter().flatten() {
                 if let Some(id) = field(d, &["instrumentID", "instrumentId"]).as_i64() {
                     let symbol = d["symbolFull"].as_str().unwrap_or_default().to_string();
-                    names.insert(id, (symbol, d["instrumentDisplayName"].as_str().unwrap_or_default().to_string()));
+                    // Yahoo's symbol only for a stock (5) or an ETF (6): a coin's "BTC" is another listing there.
+                    let listed = matches!(field(d, &["instrumentTypeID", "instrumentTypeId"]).as_i64(), Some(5 | 6));
+                    let quote = (listed && !symbol.is_empty()).then(|| symbol.clone());
+                    names.insert(id, (symbol, d["instrumentDisplayName"].as_str().unwrap_or_default().to_string(), quote));
                 }
             }
         }
@@ -54,8 +57,8 @@ pub async fn fetch(client: &reqwest::Client) -> Result<Account, String> {
         let id = field(p, &["instrumentID", "instrumentId"]).as_i64().unwrap_or_default();
         let amount = number(field(p, &["amount"]));
         let units = number(field(p, &["units"]));
-        let (symbol, name) = names.get(&id).cloned().unwrap_or_else(|| (format!("#{id}"), String::new()));
-        let h = by_id.entry(id).or_insert(Holding { symbol, name, kind: "stock", currency: Some("USD".into()), value: Some(0.0), cost: Some(0.0), ..Default::default() });
+        let (symbol, name, quote) = names.get(&id).cloned().unwrap_or_else(|| (format!("#{id}"), String::new(), None));
+        let h = by_id.entry(id).or_insert(Holding { symbol, name, kind: "stock", currency: Some("USD".into()), value: Some(0.0), cost: Some(0.0), quote, ..Default::default() });
         h.quantity += units;
         h.cost = Some(h.cost.unwrap_or(0.0) + amount);
         h.value = Some(h.value.unwrap_or(0.0) + amount + pnl(p));

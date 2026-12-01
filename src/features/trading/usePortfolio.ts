@@ -4,8 +4,9 @@ import { secrets } from "../../platform/services";
 import { settings } from "../../settings/store";
 import { adoptBase, effectiveBase } from "./base";
 import { manualHoldings } from "./manual";
-import { addTotals, manualAccount, mergeRates, priceNeeds, summarize, type Account, type History, type Rates, type Summary, type Totals } from "./portfolio";
+import { addTotals, manualAccount, mergeRates, priceNeeds, summarize, withQuotes, type Account, type History, type Rates, type Summary, type Totals } from "./portfolio";
 import { providers } from "./providers";
+import { loadQuotes, type Quotes } from "./quotes";
 
 /** Polls while the tool is open; each provider's cache in Rust keeps within its rate limit. */
 const POLL_MS = 30_000;
@@ -55,7 +56,13 @@ export function usePortfolio(pollMs = POLL_MS) {
   /** Bumped by every mount and settings change; an older refresh then stops publishing. */
   const epoch = useRef(0);
   const running = useRef(-1);
-  const last = useRef<{ base: string; accounts: Record<string, Account>; rates: Rates | null; histories: Record<string, History> }>({ base, accounts: {}, rates: null, histories: {} });
+  const last = useRef<{ base: string; accounts: Record<string, Account>; rates: Rates | null; histories: Record<string, History>; quotes: Quotes }>({
+    base,
+    accounts: {},
+    rates: null,
+    histories: {},
+    quotes: {},
+  });
 
   const refresh = useCallback(async () => {
     const mine = epoch.current;
@@ -65,14 +72,17 @@ export function usePortfolio(pollMs = POLL_MS) {
     running.current = mine;
     setLoading(true);
     // Histories and prices are per base currency.
-    if (last.current.base !== base) last.current = { base, accounts: last.current.accounts, rates: null, histories: {} };
+    if (last.current.base !== base) last.current = { ...last.current, base, rates: null, histories: {} };
     try {
       const configured = (await Promise.all(providers.map(async (p) => ((await secrets.has(p.fields[0].secret)) ? p.id : null)))).filter((id) => id !== null);
       const slots: Slot[] = configured.map((id) => {
         const scope = id === "t212" ? `t212-${env}` : id;
         return { id, scope, account: last.current.accounts[scope] ?? null, error: null, loading: true };
       });
-      if (manual.length) slots.push({ id: "manual", scope: "manual", account: manualAccount(manual), error: null, loading: false });
+      // Manual stocks at the last live price at once, the typed price until there is one.
+      const manualSlot: Slot | null = manual.length ? { id: "manual", scope: "manual", account: withQuotes(manualAccount(manual), last.current.quotes), error: null, loading: false } : null;
+      if (manualSlot) slots.push(manualSlot);
+      const quoted = manualSlot?.account?.holdings.flatMap((h) => (h.quote ? [h.quote] : [])) ?? [];
 
       // Publications run one after another, so a slow price call cannot overwrite a newer state.
       let chain = Promise.resolve();
@@ -126,8 +136,17 @@ export function usePortfolio(pollMs = POLL_MS) {
       };
 
       void publish(false);
-      await Promise.all(
-        configured.map(async (id, i) => {
+      const liveManual = async () => {
+        if (!manualSlot || !quoted.length) return;
+        const quotes = await loadQuotes(quoted);
+        // A symbol that cannot be read now keeps its last quote.
+        for (const [s, q] of Object.entries(quotes)) if (q !== undefined) last.current.quotes[s] = q;
+        manualSlot.account = withQuotes(manualAccount(manual), last.current.quotes);
+        await publish(false);
+      };
+      await Promise.all([
+        liveManual(),
+        ...configured.map(async (id, i) => {
           const slot = slots[i];
           try {
             slot.account = await fetchAccount(id, env);
@@ -148,7 +167,7 @@ export function usePortfolio(pollMs = POLL_MS) {
           slot.loading = false;
           await publish(false);
         }),
-      );
+      ]);
       // A new base starts a new refresh (the settings change); this one stops here.
       if (!adopted) await publish(true);
       if (fresh() && !adopted) setUpdatedAt(Date.now());

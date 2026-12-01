@@ -2442,5 +2442,8 @@
   "Checkliste": "चेकलिस्ट",
   "Listen und Checklisten": "सूचियाँ और चेकलिस्ट",
   "Zeilen, die mit „-“, „1.“ oder „[]“ und einem Leerzeichen beginnen, werden Aufzählungen, nummerierte Listen und Checklisten zum Abhaken. Die Notiz bleibt reiner Text.": "जो पंक्तियाँ \"-\", \"1.\" या \"[]\" और एक स्पेस से शुरू होती हैं, वे बुलेट सूची, क्रमांकित सूची और टिक करने वाली चेकलिस्ट बन जाती हैं। नोट सादा टेक्स्ट ही रहता है।",
-  "Abzeichen der App": "ऐप बैज"
+  "Abzeichen der App": "ऐप बैज",
+  "Wert": "मूल्य",
+  "Einstand": "औसत लागत",
+  "Kein Verlauf": "कोई चार्ट नहीं"
 }

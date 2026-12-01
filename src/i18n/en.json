@@ -2442,5 +2442,8 @@
   "Checkliste": "Checklist",
   "Listen und Checklisten": "Lists and checklists",
   "Zeilen, die mit „-“, „1.“ oder „[]“ und einem Leerzeichen beginnen, werden Aufzählungen, nummerierte Listen und Checklisten zum Abhaken. Die Notiz bleibt reiner Text.": "Lines that start with \"-\", \"1.\" or \"[]\" and a space become bulleted lists, numbered lists and checklists to tick off. The note stays plain text.",
-  "Abzeichen der App": "App badge"
+  "Abzeichen der App": "App badge",
+  "Wert": "Value",
+  "Einstand": "Avg. cost",
+  "Kein Verlauf": "No chart"
 }

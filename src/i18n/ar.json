@@ -2442,5 +2442,8 @@
   "Checkliste": "قائمة تحقق",
   "Listen und Checklisten": "القوائم وقوائم التحقق",
   "Zeilen, die mit „-“, „1.“ oder „[]“ und einem Leerzeichen beginnen, werden Aufzählungen, nummerierte Listen und Checklisten zum Abhaken. Die Notiz bleibt reiner Text.": "الأسطر التي تبدأ بـ «-» أو «1.» أو «[]» ثم مسافة تصبح قوائم نقطية وقوائم مرقّمة وقوائم تحقق يمكن وضع علامة عليها. تبقى الملاحظة نصًا عاديًا.",
-  "Abzeichen der App": "شارة التطبيق"
+  "Abzeichen der App": "شارة التطبيق",
+  "Wert": "القيمة",
+  "Einstand": "متوسط التكلفة",
+  "Kein Verlauf": "لا يوجد رسم بياني"
 }

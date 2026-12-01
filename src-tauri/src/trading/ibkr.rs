@@ -104,16 +104,20 @@ fn parse(xml: &str) -> Account {
                     }
                     let (Some(symbol), Some(quantity)) = (attr("symbol"), number("position")) else { continue };
                     let currency = attr("currency");
+                    let kind = if attr("assetCategory").as_deref() == Some("CRYPTO") { "crypto" } else { "stock" };
+                    // Only a dollar listing is Yahoo's plain symbol; elsewhere the exchange's suffix is not known here.
+                    let quote = (kind == "stock" && currency.as_deref() == Some("USD")).then(|| symbol.clone());
                     holdings.push(Holding {
                         symbol,
                         name: attr("description").unwrap_or_default(),
-                        kind: if attr("assetCategory").as_deref() == Some("CRYPTO") { "crypto" } else { "stock" },
+                        kind,
                         quantity,
                         price: number("markPrice"),
                         price_currency: currency.clone(),
                         value: number("positionValue"),
                         cost: number("costBasisMoney"),
                         currency,
+                        quote,
                     });
                 } else if let (Some(currency), Some(cash)) = (attr("currency"), number("endingCash")) {
                     if is_fiat(&currency) && cash.abs() > 0.005 {

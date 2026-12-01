@@ -25,6 +25,8 @@ export interface Holding {
   value: number | null;
   cost: number | null;
   currency: string | null;
+  /** A stock's Yahoo Finance symbol, for its live price and chart; missing when the provider's symbol cannot be told apart. */
+  quote?: string | null;
 }
 
 export interface Leg {
@@ -76,6 +78,8 @@ export interface Line {
   pnl: number | null;
   /** P&L covers only the part of the balance that trades explain. */
   approx: boolean;
+  /** Its Yahoo Finance symbol (Holding.quote). */
+  quote: string | null;
 }
 
 export interface Totals {
@@ -201,7 +205,7 @@ export function summarize(account: Account, rates: Rates): Summary {
     const value = valueOf(h, rates);
     if (value === null) {
       missing.push(h.symbol);
-      if (h.kind !== "fiat") lines.push({ symbol: h.symbol, name: h.name, kind: h.kind, quantity: h.quantity, price: null, value: null, cost: null, pnl: null, approx: false });
+      if (h.kind !== "fiat") lines.push({ symbol: h.symbol, name: h.name, kind: h.kind, quantity: h.quantity, price: null, value: null, cost: null, pnl: null, approx: false, quote: h.quote ?? null });
       continue;
     }
     if (h.kind === "fiat") {
@@ -229,7 +233,7 @@ export function summarize(account: Account, rates: Rates): Summary {
       }
     }
     if (pnl === null) noCost += value;
-    lines.push({ symbol: h.symbol, name: h.name, kind: h.kind, quantity: h.quantity, price: h.quantity ? value / h.quantity : null, value, cost, pnl, approx });
+    lines.push({ symbol: h.symbol, name: h.name, kind: h.kind, quantity: h.quantity, price: h.quantity ? value / h.quantity : null, value, cost, pnl, approx, quote: h.quote ?? null });
   }
   lines.sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity));
 
@@ -332,6 +336,7 @@ export function manualAccount(list: ManualHolding[]): Account {
       value: null,
       cost: m.cost,
       currency: m.currency,
+      quote: m.kind === "stock" ? m.symbol.toUpperCase() : null,
     })),
     trades: [],
     realized: null,
@@ -342,6 +347,18 @@ export function manualAccount(list: ManualHolding[]): Account {
 
 /** Typed amounts read as in the converter, so "1,000" is a thousand in both. */
 export { parseAmount } from "../convert/parse.ts";
+
+/**
+ * The account with each stock that has a live quote at that price and in its currency (Yahoo's, which may not be the one typed);
+ * a stock without one (unknown to Yahoo, offline) keeps its own price, for a manual one the price typed in.
+ */
+export function withQuotes(account: Account, quotes: Record<string, { price: number; currency: string } | null | undefined>): Account {
+  const holdings = account.holdings.map((h) => {
+    const q = h.kind === "stock" && h.quote ? quotes[h.quote] : null;
+    return q ? { ...h, price: q.price, priceCurrency: q.currency } : h;
+  });
+  return { ...account, holdings };
+}
 
 // ---------- History ----------
 
@@ -436,4 +453,16 @@ export function seriesFor(h: History, r: Range): number[] {
   }
   const days = r === "7d" ? 8 : r === "30d" ? 31 : Infinity;
   return h.history.slice(-days).map(performance);
+}
+
+/** When each point of `seriesFor` is, in ms: yesterday's close at the end of its day, today's points at their time, the days at noon. */
+export function timesFor(h: History, r: Range): number[] {
+  const day = (date: string, time: string) => new Date(`${date}T${time}`).getTime();
+  if (r === "1d") {
+    const prev = h.history.length >= 2 ? day(h.history[h.history.length - 2].date, "23:59") : null;
+    const points = h.intraday.map((p) => p.t);
+    return prev !== null && points.length ? [prev, ...points] : points;
+  }
+  const days = r === "7d" ? 8 : r === "30d" ? 31 : Infinity;
+  return h.history.slice(-days).map((s) => day(s.date, "12:00"));
 }
