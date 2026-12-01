@@ -1,15 +1,13 @@
 import { useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
 import { MusicNotesSimple, SlidersHorizontal, Sparkle, CheckCircle } from "../../ui/iconset";
-import { content } from "../../design/motion";
 import { t } from "../../i18n";
-import { navigate } from "../../notch/nav";
+import { nav, navigate } from "../../notch/nav";
 import { tabs } from "../../notch/tabs";
 import { EdgeSettings } from "../../notch/EdgeSettings";
 import { settings, updateSettings } from "../../settings/store";
 import { Button, Group, StyleCards } from "../../ui/controls";
 import { ClosedStyle, CountRow, OpenRows, ShortcutRow } from "../settings/SettingsView";
-import { noWinApis } from "../../platform/native";
+import { isNative, noWinApis } from "../../platform/native";
 import { NoticeSwitches } from "../notices/NoticesSettings";
 import { TaskbarSwitch, useTaskbarShown } from "../taskbar/TaskbarSettings";
 import { applyPreset, matchPreset, setupSteps, type PresetFields, type PresetId } from "./presets";
@@ -31,21 +29,17 @@ export function SetupView() {
   const finish = () => {
     session = null;
     updateSettings({ setup: { done: true } });
-    navigate(settings.get().tools.find((x) => x.enabled)?.id ?? tabs[0].id);
+    // In the app it ends in the settings window, which goes on to the settings; the browser demo keeps it in the panel.
+    if (isNative) nav.set({ tabId: "settings", section: null });
+    else navigate(settings.get().tools.find((x) => x.enabled)?.id ?? tabs[0].id);
   };
   const last = state.step === STEPS - 1;
 
   return (
     <div className="flex h-full flex-col px-4 pt-1 pb-2">
+      {/* A step takes the place of the last at once: no cross-fade, where the two would show through each other. */}
       <div className="relative min-h-0 flex-1">
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.div
-            key={steps[state.step]}
-            className="absolute inset-0 flex flex-col gap-3 overflow-y-auto pb-2 [scrollbar-width:none]"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1, transition: content.enter }}
-            exit={{ opacity: 0, transition: content.exit }}
-          >
+        <div key={steps[state.step]} className="absolute inset-0 flex flex-col gap-3 overflow-y-auto pb-2 [scrollbar-width:none]">
             {steps[state.step] === "preset" && <PresetStep preset={state.preset} original={state.original} onPick={(preset) => set({ preset })} />}
             {steps[state.step] === "look" && (
               <>
@@ -81,8 +75,7 @@ export function SetupView() {
                 </Group>
               </>
             )}
-          </motion.div>
-        </AnimatePresence>
+        </div>
       </div>
       <div className="flex shrink-0 items-center gap-2 pt-2">
         <div className="flex flex-1">{!last && <Button onClick={finish}>{t("Überspringen")}</Button>}</div>

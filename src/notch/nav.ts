@@ -24,7 +24,8 @@ export function navigate(tabId: string, section: string | null = null) {
   // notch ignores that.
   if (route === "settings-window") {
     pinned.set(false);
-    return void settingsWindow.open(section);
+    // The setup is the window's own page, asked for as a section (settings/window/main.tsx).
+    return void settingsWindow.open(tabId === "setup" ? tabId : section);
   }
   // A tool asked for from another window (a link in the settings) opens in the notch.
   if (route === "notch") return void settingsWindow.notchOpen(tabId);

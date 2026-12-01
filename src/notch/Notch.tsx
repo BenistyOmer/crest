@@ -156,6 +156,10 @@ export function Notch() {
   // Natively the page sees no pointermove until the window stops letting the pointer through, after the hover: Rust says where it came in.
   const partTargetRef = useRef(partTarget);
   partTargetRef.current = partTarget;
+  // A fresh install greets with the setup in the settings window, once at start, until it is finished or skipped.
+  useEffect(() => {
+    if (isNative && !settings.get().setup.done) navigate(setupTab.id);
+  }, []);
   useEffect(() => onNativeHoverAt((x, y) => (pointed.current = { tool: partTargetRef.current({ clientX: x, clientY: y }), notice: noticeAt(x, y), at: Date.now() })), []);
   useLayoutEffect(() => {
     if (status === "open" && prevStatus.current !== "open") {
@@ -166,8 +170,8 @@ export function Notch() {
       // Opened by the pointer over a notice: what a click on it opens (What's new its page), not the tool open last.
       if (!asked && pick && "notice" in pick) pick.notice();
       else if (target) navigate(target);
-      // A fresh install opens on the setup until it is finished or skipped.
-      else if (!settings.get().setup.done) navigate(setupTab.id);
+      // In the browser demo a fresh install opens on the setup until it is finished or skipped; the app shows it in the settings window.
+      else if (!isNative && !settings.get().setup.done) navigate(setupTab.id);
       else {
         // The live activity's tool, the tool open last or the one chosen (Settings, Window: Opens on, #87).
         const start = startTool(settings.get().behavior.openOn, live.id ?? null, visible.map((t) => t.id), resumed);

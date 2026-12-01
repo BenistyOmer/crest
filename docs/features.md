@@ -4,14 +4,16 @@ Everything Crest does, tool by tool. The short version with pictures is in the [
 
 ## First-run setup
 
-- On a new install the open notch starts with a short setup in three steps. **Skip** ends it at any step, and **Settings → General → Setup** runs it again.
+- On a new install Crest opens the settings window on a short setup when it starts: three steps on a Mac, up to five on Windows. It is plain and opaque, with no glass and no fades between steps. **Skip** ends it at any step, **Done** goes on to the settings, and **Settings → General → Setup** runs it again. Each choice applies at once, as in the settings, and stays when the setup is skipped; closing the window before the end brings the setup back at the next start.
 - Step 1 picks a preset, which switches tools and parts of the closed row on and off. Overview stays on in each. Under the presets, **Count this install** switches the anonymous daily count (see **Daily count** under Install in detail) on or off; it is on by default.
   - **Music:** Now Playing and Timer; the closed row shows the song title with the current lyric line, the equalizer and the timer.
   - **Productivity:** Timer, To-dos, Notes, Clipboard, Shelf, Converter and Weather; the row shows the timer and the equalizer.
   - **AI:** Ask, AI Usage and Terminal; the row shows the quota rings and the equalizer.
   - **Custom:** keeps what was there when the setup started (the defaults on a new install) and lets you tick tools one by one. Picking it after another preset undoes that preset.
 - Step 2 picks the closed look (notch, capsule or line) and the screen edge.
-- Step 3 shows the open shortcut and whether the notch opens on hover or on click.
+- On Windows, where Crest's taskbar is offered (not in the Store build), a step switches it on or off; it is off by default.
+- On Windows a step sets the notifications: live notifications, Windows' own notifications with **Allow access** when Windows has not granted it yet, and, with access and outside the Store build, **Hide Windows banners** so they show only in Crest.
+- The last step shows the open shortcut and whether the notch opens on hover or on click.
 - Updating from an earlier version never shows it: it only starts by itself when no settings were saved before.
 
 ## The closed notch and its row

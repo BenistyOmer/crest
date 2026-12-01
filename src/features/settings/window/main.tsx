@@ -40,8 +40,10 @@ window.addEventListener("keydown", (e) => {
 // What only the notch knows (update, shortcuts, readings), over the bridge; then the section asked for when the window opened,
 // and the ones asked for while it stays open; text from the bar's search opens the window's own search on it.
 followStores(tauriTransport, sharedStores);
-void settingsWindow.takeSection().then((section) => section && nav.set({ tabId: "settings", section }));
-settingsWindow.onSection((section) => nav.set({ tabId: "settings", section }));
+// "setup" is the first-run setup (src/features/setup), shown in place of the settings.
+const open = (section: string) => nav.set(section === "setup" ? { tabId: "setup", section: null } : { tabId: "settings", section });
+void settingsWindow.takeSection().then((section) => section && open(section));
+settingsWindow.onSection(open);
 const search = (query: string) => {
   settingsQuery.set(query);
   nav.set({ tabId: "settings", section: null });
