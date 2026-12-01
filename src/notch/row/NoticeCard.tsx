@@ -4,6 +4,7 @@ import { HUE_PALETTE } from "../../features/themes/themes";
 import type { Hue } from "../../features/themes/hues";
 import { CAPTION_FONT, ROW_FONT, measureText } from "./measure";
 import { Marquee } from "./Marquee";
+import { hoverOpens } from "./noticeOpen";
 
 /*
  * A notice as a card in the closed notch: its icon in a circle tinted with the notice's colour, a title,
@@ -40,6 +41,8 @@ export interface CardSpec {
   actionsWidth?: number;
   /** A click on the icon or the text. Not stopped, so the notch also opens, unless the handler stops it (it opens an app instead). */
   onOpen?: (e: MouseEvent) => void;
+  /** What a hover that opens the notch over the card does (noticeOpen.ts): the page a click opens, never an app. */
+  hoverOpen?: () => void;
   /** No colour line along the bottom edge: an app's notice, whose icon already says where it comes from (issue #31). */
   plain?: boolean;
 }
@@ -73,7 +76,14 @@ export function noticeCard(spec: CardSpec, max: number): { width: number; height
     key: spec.key,
     body: (
       <span className="relative flex h-full w-full items-center" style={{ gap: GAP, paddingInline: PAD }}>
-        <button className="pointer-events-auto flex h-full min-w-0 items-center text-start" style={{ gap: GAP }} onClick={spec.onOpen} tabIndex={spec.onOpen ? 0 : -1}>
+        <button
+          className="pointer-events-auto flex h-full min-w-0 items-center text-start"
+          style={{ gap: GAP }}
+          onClick={spec.onOpen}
+          tabIndex={spec.onOpen ? 0 : -1}
+          data-notice-open={spec.hoverOpen ? "" : undefined}
+          ref={(el) => void (el && spec.hoverOpen && hoverOpens.set(el, spec.hoverOpen))}
+        >
           {spec.image ?? (
             <span className="flex shrink-0 items-center justify-center rounded-full" style={{ width: ICON_BOX, height: ICON_BOX, color: tint, background: `color-mix(in srgb, ${tint} 20%, transparent)` }}>
               {spec.icon}
