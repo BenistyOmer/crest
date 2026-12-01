@@ -16,13 +16,15 @@ const RESULT_MS = 4000;
 
 /**
  * Listening TCP ports, as a sheet over the Hardware tool: a button in the header opens it. It reads the ports every 3 s
- * and only while it is open; closing the sheet, or the notch, stops it.
+ * and only while it is open; closing the sheet, or the notch, stops it. `before`: the tool's other header controls, in the same
+ * header group (a second group would lie over this one).
  */
-export function PortsEntry() {
+export function PortsEntry({ before }: { before?: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <HeaderActions>
+        {before}
         <HeaderButton label={t("Offene Ports")} active={open} onClick={() => setOpen((o) => !o)}>
           <PlugsConnected size={15} weight="bold" />
         </HeaderButton>

@@ -19,6 +19,7 @@ import { MorphPath } from "./Morph";
 import { BatteryHealth, CoreColumns, LocalIpChip, NetDetail, ProcessCard, ProcessRow, PublicIpChip, Trend } from "./SystemView";
 import { useHue, type Hue } from "../themes/hues";
 import { PortsEntry } from "../ports/PortsPanel";
+import { IntervalSwitch } from "./IntervalSwitch";
 import { keepFit } from "../weather/fit";
 
 type Fit = ReturnType<typeof systemFit>;
@@ -126,7 +127,7 @@ export function MaterialSystemLayout(p: {
           <AnimatePresence>{p.detail && <ProcessCard key="card" proc={st.processes?.cpu.find((x) => x.id === p.detail!.id) ?? p.detail} cores={cores} onClose={() => p.setDetail(null)} />}</AnimatePresence>
         </div>
       </div>
-      <PortsEntry />
+      <PortsEntry before={<IntervalSwitch />} />
     </div>
   );
 }

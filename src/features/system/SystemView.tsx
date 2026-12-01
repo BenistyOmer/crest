@@ -14,8 +14,7 @@ import { compactRate, driveSizes, duration, ghz, gigabytes, processMemory, proce
 import { memoryLevel, nextGpu, ofRate, ofShare, schemeColor, type Level } from "./levels";
 import { tempLevel, degrees } from "./temps";
 import { HISTORY, holdProcesses, system, useSystemShown } from "./store";
-import { INTERVALS, normalizeInterval } from "./interval";
-import { HeaderActions } from "../../notch/header";
+import { IntervalSwitch } from "./IntervalSwitch";
 import { trendArea, trendLine } from "./hero";
 import { useHue, type Hue } from "../themes/hues";
 import { PortsEntry } from "../ports/PortsPanel";
@@ -120,12 +119,11 @@ export function SystemView() {
   // Many PCs give Windows no CPU temperature (temps.ts); the panel says where Crest can read one instead of leaving a gap (issue #67).
   const noCpuTemp = noCpuSensor ? t("Keine CPU-Temperatur von Windows. Solange HWiNFO (mit Shared Memory Support), LibreHardwareMonitor oder Core Temp läuft, liest Crest sie dort.") : undefined;
 
-  if (material) return <><IntervalChoice /><MaterialSystemLayout st={st} tone={tone} roles={colors === "calm"} cpuDetail={join(cpuDetail)} noCpuTemp={noCpuTemp} gpuDetail={join(gpuDetail)} gpuBadge={gpuBadge} onGpu={gpus.length > 1 ? cycleGpu : undefined} memLevel={memLevel} powerDetail={powerDetail} batteryDetail={batteryDetail} batteryHealth={batteryHealth} plan={plan} detail={detail} setDetail={setDetail} /></>;
+  if (material) return <MaterialSystemLayout st={st} tone={tone} roles={colors === "calm"} cpuDetail={join(cpuDetail)} noCpuTemp={noCpuTemp} gpuDetail={join(gpuDetail)} gpuBadge={gpuBadge} onGpu={gpus.length > 1 ? cycleGpu : undefined} memLevel={memLevel} powerDetail={powerDetail} batteryDetail={batteryDetail} batteryHealth={batteryHealth} plan={plan} detail={detail} setDetail={setDetail} />;
 
   let i = 0;
   return (
     <div className="flex h-full gap-2 px-4 pt-1 pb-2">
-      <IntervalChoice />
       <div className="min-w-0 flex-1 divide-y divide-separator rounded-[14px] bg-fill-1">
         <Row i={i++} tick={st.tick} icon={Cpu} hue="red" label="CPU" detail={join(cpuDetail)} temp={st.cpuTemp !== null ? { c: st.cpuTemp, level: tempLevel("cpu", st.cpuTemp), from: st.cpuTempFrom } : null} noTemp={noCpuTemp} tone={tone} values={st.history.cpu} max={100} value={`${Math.round(s.cpu)} %`} level={ofShare(s.cpu)}>
           {cores > 0 && <CoreColumns cores={s.cores} tone={tone} />}
@@ -256,29 +254,12 @@ export function SystemView() {
         )}
         <AnimatePresence>{detail && <ProcessCard key="card" proc={st.processes?.cpu.find((x) => x.id === detail.id) ?? detail} cores={cores} onClose={() => setDetail(null)} />}</AnimatePresence>
       </div>
-      <PortsEntry />
+      <PortsEntry before={<IntervalSwitch />} />
     </div>
   );
 }
 
 export const join = (parts: (string | null | undefined)[]) => parts.filter(Boolean).join(" · ");
-
-/** How many seconds apart the tool reads (#103), in its header: fewer reads cost less, the line glides over the same minute. */
-function IntervalChoice() {
-  const interval = settings.use().system.interval;
-  return (
-    <HeaderActions>
-      <Segmented
-        id="system-interval"
-        label={t("Aktualisierungsintervall")}
-        size="sm"
-        value={String(interval)}
-        onChange={(v) => updateSettings((cur) => ({ system: { ...cur.system, interval: normalizeInterval(Number(v)) } }))}
-        options={INTERVALS.map((n) => ({ value: String(n), label: t("{n} s", { n }) }))}
-      />
-    </HeaderActions>
-  );
-}
 
 function Row(props: {
   i: number;
