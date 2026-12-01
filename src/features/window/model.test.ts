@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { altGrRisk } from "./hotkeys.ts";
-import { MAX_APP_RULES, MAX_TOOL_HOTKEYS, WINDOW_DEFAULTS, addRule, cycle, exeName, newRule, normalizeWindow, ruleKey, startTool, stripScroll } from "./model.ts";
+import { MAX_APP_RULES, MAX_TOOL_HOTKEYS, WINDOW_DEFAULTS, addRule, cycle, exeName, islandOff, newRule, normalizeWindow, ruleKey, startTool, stripScroll } from "./model.ts";
 
 test("without a saved group the rules follow the old visibility setting", () => {
   assert.deepEqual(normalizeWindow(undefined).rules, WINDOW_DEFAULTS.rules);
@@ -154,4 +154,15 @@ test("the notch opens on the live activity, the tool open last or a tool of the 
   assert.equal(startTool("timer", "media", tools, true), "timer");
   // A chosen tool no longer in the tool bar: as live.
   assert.equal(startTool("weather", "media", tools, false), "media");
+});
+
+test("the island shows and so do its alerts unless turned off; only the bar's own panel stands in for it (#137)", () => {
+  assert.equal(normalizeWindow(undefined).island, true);
+  assert.equal(normalizeWindow({ island: false }).island, false);
+  assert.equal(normalizeWindow({}).islandAlerts, true);
+  assert.equal(normalizeWindow({ islandAlerts: false }).islandAlerts, false);
+  // Off only while the bar is on, which then has the tools.
+  assert.equal(islandOff({ island: false }, true), true);
+  assert.equal(islandOff({ island: false }, false), false);
+  assert.equal(islandOff({ island: true }, true), false);
 });

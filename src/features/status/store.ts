@@ -1,5 +1,6 @@
 import { createStore } from "../../lib/store";
-import { display, status, windowShell, type StatusSeed } from "../../platform/services";
+import { status, windowShell, type StatusSeed } from "../../platform/services";
+import { alertsRevealNow, reveal as revealAlert } from "../../notch/revealer";
 import { clipboard } from "../../platform/clipboard";
 import { notchOpen } from "../../notch/useNotchState";
 import { settings } from "../../settings/store";
@@ -14,7 +15,6 @@ import {
 } from "../../notch/row/status";
 
 /** After the last indicator, the window a rule or the hide shortcut keeps hidden goes again once the HUD has shrunk away (springs.close). */
-const REVEAL_TAIL_MS = 450;
 /** A copy older than this when its list comes is not one just made (the history read at start, a list sent again). */
 const COPY_FRESH_MS = 3000;
 /** Copies made in Crest come while the notch is open or just after it closed (Paste directly copies, then gives the keyboard back). */
@@ -47,21 +47,16 @@ export function startStatusWatch() {
   let chargerAt = 0, airplaneAt = 0, joined: { name: string; at: number } | null = null;
   // Bluetooth devices connected now: one already there (from the seed) does not alert when reported again.
   let devices = new Set<string>();
-  // An indicator shown everywhere brings out the window a rule or the hide shortcut keeps hidden, for as long as it shows.
-  let revealed = false, unreveal = 0;
-  const reveal = (on: boolean) => {
-    clearTimeout(unreveal);
-    if (on) {
-      if (!revealed) display.alert((revealed = true));
-    } else if (revealed) unreveal = window.setTimeout(() => display.alert((revealed = false)), REVEAL_TAIL_MS);
-  };
+  // An indicator shown everywhere brings out the window a rule or the hide shortcut keeps hidden, for as long as it shows; with the notch
+  // off and its alerts wanted (#137), any alert does (src/notch/revealer.ts).
+  const reveal = (on: boolean) => revealAlert("status", on);
   // Whether the alert went on screen. Not in focus mode, and not over a fullscreen app but an indicator with `everywhere` on; dropped rather
   // than kept for later. Not a device name (Bluetooth, the sound output) while presenting or sharing the screen, as with a download's file name.
   const show = (alert: StatusAlert | null, on: boolean): boolean => {
     const everywhere = settings.get().closed.statusAlerts.everywhere;
     if (!alert || !on || focusMode.get() || heldBack(alert.kind, { fullscreen: fullscreen.get(), everywhere }) || ((alert.kind === "bt" || alert.kind === "output") && presentingNow())) return false;
     statusAlert.set(alert);
-    reveal((everywhere || settings.get().behavior.behind) && INDICATORS.has(alert.kind));
+    reveal(((everywhere || settings.get().behavior.behind) && INDICATORS.has(alert.kind)) || alertsRevealNow());
     clearTimeout(hide);
     hide = window.setTimeout(() => {
       statusAlert.set(null);

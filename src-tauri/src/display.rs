@@ -85,6 +85,8 @@ pub struct DisplayState {
     rule_hide: AtomicBool,
     /// Opened on purpose (shortcut, tray, launcher): shown over `rule_hide` until the notch closes.
     opened: AtomicBool,
+    /// The notch turned off in the settings while the bar is on (#137): hidden as a "hide" rule hides it (`hidden_now`).
+    island_off: AtomicBool,
     /// The window is hidden right now.
     hidden: AtomicBool,
     /// Shown for an indicator while the rules or the hotkey keep it hidden (`display_alert`); `sync` drops it on any change.
@@ -109,9 +111,10 @@ impl DisplayState {
         self.user_hidden.swap(false, Ordering::Relaxed)
     }
 
-    /// Hidden by the hotkey, or by a rule the notch was not opened over.
+    /// Hidden by the hotkey, or by a rule or the notch off, either only while the notch was not opened over it.
     fn hides(&self) -> bool {
-        self.user_hidden.load(Ordering::Relaxed) || (self.rule_hide.load(Ordering::Relaxed) && !self.opened.load(Ordering::Relaxed))
+        let read = |a: &AtomicBool| a.load(Ordering::Relaxed);
+        hidden_now(read(&self.user_hidden), read(&self.rule_hide), read(&self.island_off), read(&self.opened))
     }
 }
 
@@ -382,6 +385,20 @@ pub fn display_screen(state: State<'_, DisplayState>) -> &'static str {
 #[tauri::command]
 pub fn display_fullscreen(state: State<'_, DisplayState>) -> bool {
     state.fullscreen.load(Ordering::Relaxed)
+}
+
+/// Whether the notch is hidden: by the hotkey, which wins, or by a "hide" rule or the notch off (#137), which give way while it is
+/// opened on purpose. Pure.
+fn hidden_now(user_hidden: bool, rule_hide: bool, island_off: bool, opened: bool) -> bool {
+    user_hidden || ((rule_hide || island_off) && !opened)
+}
+
+/// The notch on screen (`on`) or off (#137): off, it is hidden as a "hide" rule hides it, out only while opened on purpose or for an
+/// alert (`display_alert`). The frontend sends on whenever the bar is off.
+#[tauri::command]
+pub fn display_island(app: AppHandle, on: bool) {
+    app.state::<DisplayState>().island_off.store(!on, Ordering::Relaxed);
+    sync(&app);
 }
 
 /// While an indicator shows everywhere (status alerts), brings out the window that a rule or the hotkey keeps hidden, and hides it again
@@ -1436,5 +1453,16 @@ mod tests {
             }
             from = start + mark.len();
         }
+    }
+
+    /// The island off (#137) hides the notch as a "hide" rule does: opening it on purpose (a tool only the notch has, the tray) shows it
+    /// until it closes; the hotkey's hide is apart and wins.
+    #[test]
+    fn the_island_off_hides_the_notch_until_it_is_opened_on_purpose() {
+        assert!(!hidden_now(false, false, false, false));
+        assert!(hidden_now(false, false, true, false));
+        assert!(!hidden_now(false, false, true, true));
+        assert!(hidden_now(true, false, false, true));
+        assert!(hidden_now(false, true, false, false));
     }
 }

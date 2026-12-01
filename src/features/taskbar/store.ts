@@ -2,7 +2,8 @@ import { followStores } from "../../lib/bridge";
 import { createStore } from "../../lib/store";
 import { listening, tauriTransport } from "../../lib/tauriTransport";
 import { isNative, noWinApis } from "../../platform/native";
-import { status, taskbar, type RecycleBin } from "../../platform/services";
+import { display, status, taskbar, type RecycleBin } from "../../platform/services";
+import { islandOff } from "../window/model";
 import { settings, updateSettings } from "../../settings/store";
 import { normalizeFavorites } from "../launcher/apps";
 import { feedStores, panelStores } from "./barStores";
@@ -33,6 +34,7 @@ export function startTaskbar() {
   if (!isNative || noWinApis) return;
   let last = "";
   let lastAnim = "";
+  let lastIsland: boolean | null = null;
   let hides: string | null = null;
   let tray: boolean | null = null;
   let statusOn: boolean | null = null;
@@ -141,6 +143,13 @@ export function startTaskbar() {
       // failed one too.
       const apply = () => taskbar.apply(enabled, height, docked, position, clear);
       queue = queue.then(apply, apply);
+    }
+    // The notch off only while the bar is on (#137), after the bar's change so the bar is there first.
+    const island = !islandOff(settings.get().behavior, enabled);
+    if (island !== lastIsland) {
+      lastIsland = island;
+      const send = () => display.island(island);
+      queue = queue.then(send, send);
     }
     // After the bar's change, in the same queue: Rust turns Windows' own animation off only while the bar is on.
     const anim = enabled ? settings.get().taskbar.windowAnimation : "off";

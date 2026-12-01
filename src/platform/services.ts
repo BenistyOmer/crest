@@ -583,6 +583,10 @@ export const display = {
    * While an indicator shows everywhere (status alerts), brings out the window that a rule or the hide shortcut keeps hidden, without
    * taking the focus or the pointer; false hides it again. Nothing happens while the window shows anyway.
    */
+  /** The notch on screen or off (#137, display.rs `display_island`): off, it shows only while opened on purpose or for an alert. */
+  island: (on: boolean) => {
+    if (isNative && !noWinApis) void invoke("display_island", { on }).catch(() => {});
+  },
   alert: (on: boolean) => {
     if (isNative && !noWinApis) void invoke("display_alert", { on }).catch(() => {});
   },

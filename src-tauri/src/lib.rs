@@ -489,6 +489,7 @@ pub fn run() {
             display::display_fullscreen,
             display::display_raise,
             display::display_alert,
+            display::display_island,
             display::display_apps,
             #[cfg(windows)]
             mirror::display_cursor_monitor,

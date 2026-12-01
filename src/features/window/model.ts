@@ -54,6 +54,11 @@ export interface WindowSettings {
   /** "Keep room for the notch" (Windows, #63): a strip on the notch's edge as deep as the closed notch, so maximized windows start beside
    *  it (src/notch/room.ts, src-tauri/src/notch_strip.rs). */
   keepRoom: boolean;
+  /** The notch on screen (#137). Off, with the bar on, only the bar and its panel show; a tool only the notch has brings it out until it
+   *  closes (display.rs `island_off`). Without the bar it always shows (`islandOff`). */
+  island: boolean;
+  /** With the notch off: alerts (volume, brightness, notifications, reminders) still bring it out while they show (src/notch/revealer.ts). */
+  islandAlerts: boolean;
 }
 
 export const MAX_APP_RULES = 32;
@@ -80,6 +85,8 @@ export const WINDOW_DEFAULTS: WindowSettings = {
   openOn: "live",
   behind: false,
   keepRoom: false,
+  island: true,
+  islandAlerts: true,
 };
 
 const BEHAVIORS: Behavior[] = ["normal", "line", "hide"];
@@ -180,7 +187,14 @@ export function normalizeWindow(saved: unknown, legacyVisibility?: string): Wind
     openOn: typeof s.openOn === "string" && /^[A-Za-z0-9:_-]{1,64}$/.test(s.openOn) ? s.openOn : d.openOn,
     behind: bool(s.behind, d.behind),
     keepRoom: bool(s.keepRoom, d.keepRoom),
+    island: bool(s.island, d.island),
+    islandAlerts: bool(s.islandAlerts, d.islandAlerts),
   };
+}
+
+/** Whether the notch is off now: asked for, and only while the bar is on, which then has the tools (#137). Pure. */
+export function islandOff(b: { island: boolean }, barOn: boolean): boolean {
+  return barOn && !b.island;
 }
 
 /**

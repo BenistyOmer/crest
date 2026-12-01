@@ -72,6 +72,17 @@ function Rules() {
       <Row icon="desktop_windows" label={t("Hinter anderen Fenstern")} hint={t("Crest bleibt auf dem Desktop unter allen Fenstern, auch offen gehalten. Mit dem Tastenkürzel oder aus dem Infobereich geöffnet kommt es nach vorne, bis es sich schließt; Lautstärke und Helligkeit erscheinen darüber")}>
         <Switch label={t("Hinter anderen Fenstern")} checked={s.behavior.behind} onChange={(behind) => updateBehavior(() => ({ behind }))} />
       </Row>
+      {/* The notch off needs the bar, whose panel then has the tools (#137). */}
+      {!noWinApis && s.taskbar.enabled && (
+        <Row icon="visibility" label={t("Notch zeigen")} hint={t("Aus: nur die Leiste und ihr Bereich. Ein Werkzeug, das nur die Notch hat, zeigt sie, bis es sich schließt")}>
+          <Switch label={t("Notch zeigen")} checked={s.behavior.island} onChange={(island) => updateBehavior(() => ({ island }))} />
+        </Row>
+      )}
+      {!noWinApis && s.taskbar.enabled && !s.behavior.island && (
+        <Row icon="notifications" label={t("Hinweise trotzdem zeigen")} hint={t("Lautstärke, Helligkeit, Mitteilungen und Erinnerungen erscheinen kurz in der Notch")}>
+          <Switch label={t("Hinweise trotzdem zeigen")} checked={s.behavior.islandAlerts} onChange={(islandAlerts) => updateBehavior(() => ({ islandAlerts }))} />
+        </Row>
+      )}
       {/* Resting under the windows on purpose, there is nothing to bring to the front. */}
       {!s.behavior.behind && (
         <Row icon="flip_to_front" label={t("Nach vorne holen")} hint={t("Wenn ein anderes Fenster über Crest liegt")}>

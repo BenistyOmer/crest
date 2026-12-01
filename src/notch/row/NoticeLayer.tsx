@@ -44,6 +44,7 @@ import { detectReset, newResetTracker, resetAlertAllowed } from "../../features/
 import { finishedDownload } from "../../features/downloads/store";
 import { downloadNotice } from "../../features/downloads/DownloadNotice";
 import { noticeCard } from "./NoticeCard";
+import { alertsRevealNow, reveal as revealNotch } from "../revealer";
 
 const ICON = 17, GAP = 6, QUOTA_RING = 14, NAME_MAX = 76, REC_DOT = 8, THUMB_W = 56, THUMB_H = 32, LEVEL_BAR = 56, ROW_H = 30;
 const TONE = { normal: "var(--color-label)", warning: "var(--color-orange)", critical: "var(--color-red)" } as const;
@@ -334,6 +335,9 @@ export function NoticeLayer({ max, scale, onSize, urgentOnly, mono = false }: { 
   // An even number of device pixels, as the row, so the centred notice starts on a whole one.
   width = Math.min(max, (Math.ceil((width * dpi) / 2 - 1e-9) * 2) / dpi);
   useLayoutEffect(() => onSize(kind ? { width, height, exact } : null), [kind, width, height, exact, onSize]);
+  // With the notch off and its alerts wanted (#137), a notice brings it out while it shows (src/notch/revealer.ts).
+  useEffect(() => revealNotch("notice", !!kind && alertsRevealNow()), [kind]);
+  useEffect(() => () => revealNotch("notice", false), []);
   useEffect(() => () => onSize(null), [onSize]);
 
   return (
