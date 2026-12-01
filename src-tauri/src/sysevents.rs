@@ -1139,12 +1139,13 @@ pub fn emit_level(app: &AppHandle, kind: &str, level: u8, muted: bool) {
 
 /// From the settings: external monitors are read over DDC/CI only while the Brightness alert is on, Caps Lock and Num Lock only
 /// while theirs is on and can show, Insert likewise with its own, Do Not Disturb likewise, the Bluetooth watcher and the volume and
-/// microphone callbacks only while their alerts are, and the Windows indicator is hidden only while the frontend says Crest's HUD
+/// microphone callbacks only while their alerts are, other screens follow an outside brightness change with `brightness_all`, and the Windows indicator is hidden only while the frontend says Crest's HUD
 /// replaces it (`osd_armed`: the option is on, even if it is not hiding just now).
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
-pub fn status_configure(app: AppHandle, ddc: bool, locks: bool, insert: bool, bt: bool, volume: bool, mic: bool, focus: bool, hide_osd: bool, osd_armed: bool) {
+pub fn status_configure(app: AppHandle, ddc: bool, locks: bool, insert: bool, bt: bool, volume: bool, mic: bool, focus: bool, hide_osd: bool, osd_armed: bool, brightness_all: bool) {
     crate::brightness::set_ddc(ddc);
+    crate::brightness::set_all(brightness_all);
     INSERT_ON.store(insert, Ordering::SeqCst);
     watch_locks(&app, locks || insert);
     watch_focus(&app, focus);

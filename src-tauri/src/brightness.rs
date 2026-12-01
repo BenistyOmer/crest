@@ -8,7 +8,9 @@
 //! - The Overview's slider sets the calling window's monitor: DDC/CI for an external one, WMI's WmiSetBrightness for a laptop
 //!   panel. For a moment after that, changes are taken as the new baseline, so the closed notch doesn't announce what the slider
 //!   just did. With "same brightness on every screen" on (`all`) it sets every monitor the same way, its own first; another monitor
-//!   that takes neither is left out for a minute, so a drag does not wait on it at every write (#102).
+//!   that takes neither is left out for a minute, so a drag does not wait on it at every write (#102). With it on, a change made
+//!   outside Crest (Windows' slider or the brightness keys on the panel, a monitor's buttons while DDC/CI is read) moves the
+//!   other screens to the same level (`follow`, #134).
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -45,6 +47,7 @@ const AUTHN_WINNT: u32 = 10;
 const AUTHZ_NONE: u32 = 0;
 
 static DDC: AtomicBool = AtomicBool::new(false);
+static ALL: AtomicBool = AtomicBool::new(false);
 /// Until when a change counts as the slider's own (brightness_set), not as news for the closed notch.
 static QUIET_UNTIL: Mutex<Option<Instant>> = Mutex::new(None);
 /// How long after the slider a change stays its own: the panel's WMI event and the next DDC poll come within it.
@@ -63,6 +66,11 @@ pub fn power_switched() {
 
 pub fn set_ddc(on: bool) {
     DDC.store(on, Ordering::Relaxed);
+}
+
+/// Settings display.brightnessAll: an outside change on one screen moves the others too (`follow`, #134).
+pub fn set_all(on: bool) {
+    ALL.store(on, Ordering::Relaxed);
 }
 
 pub fn spawn(app: AppHandle) {
@@ -88,6 +96,11 @@ fn run(app: AppHandle) {
                     panel = Some(level);
                     if !quiet() {
                         crate::sysevents::emit_level(&app, "brightness", level, false);
+                        if ALL.load(Ordering::Relaxed) {
+                            if let Some(own) = monitors().into_iter().find(|&m| unsafe { is_panel(m) }) {
+                                unsafe { follow(level, own.0 as isize, &mut panel, &mut external) };
+                            }
+                        }
                     }
                 }
                 Ok(_) => {}
@@ -116,11 +129,16 @@ fn run(app: AppHandle) {
             fails.clear();
             retry_at = Instant::now() + RETRY;
         }
-        let now = unsafe { external_levels(&mut fails) };
+        let mut now = unsafe { external_levels(&mut fails) };
+        let mut moved = None;
         for (key, level) in &now {
             if !quiet && external.get(key).is_some_and(|before| before != level) {
                 crate::sysevents::emit_level(&app, "brightness", *level, false);
+                moved = Some((key.0, *level));
             }
+        }
+        if let Some((from, level)) = moved.filter(|_| ALL.load(Ordering::Relaxed)) {
+            unsafe { follow(level, from, &mut panel, &mut now) };
         }
         external = now;
     }
@@ -273,21 +291,8 @@ pub async fn brightness_set(window: tauri::WebviewWindow, percent: u8, all: bool
     let percent = percent.min(100);
     *QUIET_UNTIL.lock().unwrap() = Some(Instant::now() + QUIET);
     let done = on_com_thread(move || {
-        let now = Instant::now();
         let others: Vec<isize> = if all { monitors().iter().map(|m| m.0 as isize).collect() } else { Vec::new() };
-        let mut refused = REFUSED.lock().unwrap().clone();
-        refused.retain(|&(_, until)| now < until);
-        let mut done = false;
-        // One after another, each in its own call: a monitor that refuses only costs its own attempt.
-        for monitor in targets(own, &others, |m| refused.iter().any(|&(r, _)| r == m)) {
-            let ok = unsafe { set_monitor(HMONITOR(monitor as _), percent) };
-            if !ok && monitor != own {
-                refused.push((monitor, now + RETRY));
-            }
-            done |= ok;
-        }
-        *REFUSED.lock().unwrap() = refused;
-        done
+        !write(own, &others, true, percent).is_empty()
     })
     .await?;
     // Counted again from the end: a slow DDC/CI write must not let its own change through.
@@ -309,15 +314,49 @@ unsafe fn set_monitor(monitor: HMONITOR, percent: u8) -> bool {
     }
 }
 
-/// The monitors a slider write goes to: the calling window's first, then each other one once, but those `skip` leaves out.
-fn targets(own: isize, others: &[isize], skip: impl Fn(isize) -> bool) -> Vec<isize> {
+/// The monitors a write goes to: the calling window's first, then each other one once, but those `skip` leaves out. Without
+/// `own_too` the own monitor is left out: it changed by itself and the others follow it (#134).
+fn targets(own: isize, others: &[isize], own_too: bool, skip: impl Fn(isize) -> bool) -> Vec<isize> {
     let mut out = vec![own];
     for &m in others {
         if !out.contains(&m) && !skip(m) {
             out.push(m);
         }
     }
+    if !own_too {
+        out.remove(0);
+    }
     out
+}
+
+/// Sets `targets` to `percent` one after another, each in its own call (a monitor that refuses only costs its own attempt), and
+/// leaves an other one that refused out for RETRY. Returns the monitors that took it.
+fn write(own: isize, others: &[isize], own_too: bool, percent: u8) -> Vec<isize> {
+    let now = Instant::now();
+    let mut refused = REFUSED.lock().unwrap().clone();
+    refused.retain(|&(_, until)| now < until);
+    let mut took = Vec::new();
+    for monitor in targets(own, others, own_too, |m| refused.iter().any(|&(r, _)| r == m)) {
+        if unsafe { set_monitor(HMONITOR(monitor as _), percent) } {
+            took.push(monitor);
+        } else if monitor != own {
+            refused.push((monitor, now + RETRY));
+        }
+    }
+    *REFUSED.lock().unwrap() = refused;
+    took
+}
+
+/// An outside change on `from` with "same brightness on every screen" on: the other screens follow it (#134). Their new levels
+/// become the watch's baselines, so the follow itself is never announced or followed again.
+unsafe fn follow(level: u8, from: isize, panel: &mut Option<u8>, external: &mut HashMap<(isize, usize), u8>) {
+    let all: Vec<isize> = monitors().iter().map(|m| m.0 as isize).collect();
+    for monitor in write(from, &all, false, level) {
+        if unsafe { is_panel(HMONITOR(monitor as _)) } {
+            *panel = Some(level);
+        }
+        external.iter_mut().filter(|(key, _)| key.0 == monitor).for_each(|(_, v)| *v = level);
+    }
 }
 
 /// One DDC/CI reading, asked again after the 50 ms a monitor may need between two commands (the slider writes back to back).
@@ -540,12 +579,22 @@ mod tests {
     #[test]
     fn a_write_goes_to_its_own_monitor_first_then_the_others() {
         let none = |_| false;
-        assert_eq!(targets(7, &[], none), vec![7]);
-        assert_eq!(targets(7, &[3, 7, 9], none), vec![7, 3, 9]);
-        assert_eq!(targets(7, &[3, 3, 9], none), vec![7, 3, 9]);
-        assert_eq!(targets(7, &[3, 7, 9], |m| m == 3), vec![7, 9]);
+        assert_eq!(targets(7, &[], true, none), vec![7]);
+        assert_eq!(targets(7, &[3, 7, 9], true, none), vec![7, 3, 9]);
+        assert_eq!(targets(7, &[3, 3, 9], true, none), vec![7, 3, 9]);
+        assert_eq!(targets(7, &[3, 7, 9], true, |m| m == 3), vec![7, 9]);
         // The own monitor is set even when it refused before, as with the option off.
-        assert_eq!(targets(7, &[3, 7], |m| m == 7), vec![7, 3]);
+        assert_eq!(targets(7, &[3, 7], true, |m| m == 7), vec![7, 3]);
+    }
+
+    /// A change made outside Crest on one screen (Windows' slider, the brightness keys): the others follow it, that one is left as
+    /// it is, so its own event never comes back as another change (#134).
+    #[test]
+    fn an_outside_change_moves_only_the_other_screens() {
+        let none = |_| false;
+        assert_eq!(targets(7, &[3, 7, 9], false, none), vec![3, 9]);
+        assert_eq!(targets(7, &[3, 7, 9], false, |m| m == 9), vec![3]);
+        assert_eq!(targets(7, &[7], false, none), Vec::<isize>::new());
     }
 
     /// Live: prints each monitor and whether it counts as a panel (a laptop's own screen must).
