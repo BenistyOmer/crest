@@ -6,6 +6,7 @@ pub(crate) mod motion;
 pub(crate) mod overlay;
 pub(crate) mod scale;
 pub(crate) mod sysanim;
+pub(crate) mod triggers;
 
 use std::sync::atomic::{AtomicU8, Ordering};
 

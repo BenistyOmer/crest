@@ -16,6 +16,8 @@ pub(crate) struct Play {
     pub from: RECT,
     pub to: RECT,
     pub kind: Kind,
+    /// Run once the copy's first frame is on screen: a minimize sends its command then, so the window goes under its copy.
+    pub start: Option<Box<dyn FnOnce() + Send>>,
 }
 
 /// Called once with true when the animation reached its end, false when it was cancelled or could not start.
@@ -31,7 +33,7 @@ fn queue() -> &'static Mutex<Sender<(Play, Done, u64)>> {
         let _ = std::thread::Builder::new().name("genie".into()).spawn(move || {
             for (play, done, gen) in rx {
                 let live = || GEN.load(Ordering::SeqCst) == gen;
-                let finished = live() && scale::animate(&play, || !live());
+                let finished = live() && scale::animate(play, || !live());
                 done(finished);
             }
         });
@@ -43,7 +45,10 @@ fn queue() -> &'static Mutex<Sender<(Play, Done, u64)>> {
 pub(crate) fn play(p: Play, done: Done) {
     let gen = GEN.fetch_add(1, Ordering::SeqCst) + 1;
     if let Err(e) = queue().lock().unwrap_or_else(|e| e.into_inner()).send((p, done, gen)) {
-        let (_, done, _) = e.0;
+        let (play, done, _) = e.0;
+        if let Some(start) = play.start {
+            start();
+        }
         done(false);
     }
 }
@@ -76,7 +81,7 @@ mod tests {
         for (kind, a, b) in [(Kind::Minimize, from, button), (Kind::Restore, button, from)] {
             let (tx, rx) = channel();
             let start = std::time::Instant::now();
-            play(Play { source: hwnd.0 as isize, from: a, to: b, kind }, Box::new(move |done| tx.send(done).unwrap()));
+            play(Play { source: hwnd.0 as isize, from: a, to: b, kind, start: None }, Box::new(move |done| tx.send(done).unwrap()));
             assert!(rx.recv().unwrap(), "{kind:?} did not finish");
             println!("{kind:?} took {:?}", start.elapsed());
         }

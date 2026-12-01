@@ -87,11 +87,22 @@ fn pump() {
     }
 }
 
-/// Plays `p` with the window's live thumbnail; false when it could not start or `cancelled` said so before the end.
-pub(crate) fn animate(p: &Play, cancelled: impl Fn() -> bool) -> bool {
-    let Some(hwnd) = popup(p.from) else { return false };
+/// Plays `p` with the window's live thumbnail; false when it could not start or `cancelled` said so before the end. Its `start`
+/// runs in every case, at the latest when the animation ends, so a minimize waiting on it always happens.
+pub(crate) fn animate(mut p: Play, cancelled: impl Fn() -> bool) -> bool {
+    let mut start_cb = p.start.take();
+    let mut run_start = || {
+        if let Some(f) = start_cb.take() {
+            f();
+        }
+    };
+    let Some(hwnd) = popup(p.from) else {
+        run_start();
+        return false;
+    };
     let Ok(thumb) = (unsafe { DwmRegisterThumbnail(hwnd, HWND(p.source as _)) }) else {
         let _ = unsafe { DestroyWindow(hwnd) };
+        run_start();
         return false;
     };
     let start = Instant::now();
@@ -123,7 +134,10 @@ pub(crate) fn animate(p: &Play, cancelled: impl Fn() -> bool) -> bool {
             break true;
         }
         let _ = unsafe { DwmFlush() };
+        // After the first composed frame: the copy now covers the window.
+        run_start();
     };
+    run_start();
     unsafe {
         let _ = ShowWindow(hwnd, SW_HIDE);
         let _ = DwmUnregisterThumbnail(thumb);

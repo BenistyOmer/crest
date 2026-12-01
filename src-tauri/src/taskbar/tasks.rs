@@ -598,7 +598,7 @@ fn could_list(hwnd: HWND) -> bool {
     root == hwnd && listable(hwnd, unsafe { GetCurrentProcessId() })
 }
 
-fn cloaked(hwnd: HWND) -> bool {
+pub(super) fn cloaked(hwnd: HWND) -> bool {
     let mut cloaked = 0u32;
     unsafe { DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, &mut cloaked as *mut u32 as *mut _, 4) }.is_ok() && cloaked != 0
 }
@@ -726,9 +726,10 @@ pub async fn taskbar_window(id: isize, action: String) -> Result<(), String> {
     let listed: Vec<isize> = last().pids.iter().map(|&(h, _)| h).collect();
     let hwnd = HWND(id as _);
     match action.as_str() {
-        "activate" => bring(hwnd),
+        // A minimized window grows out of its button on the way back (genie/triggers.rs), when the option is on.
+        "activate" => super::genie::triggers::restoring(hwnd, || bring(hwnd)),
         "toggle" if toggle_minimizes(id, active_now(&listed), unsafe { IsIconic(hwnd) }.as_bool()) => minimize(hwnd, pid, &listed),
-        "toggle" => bring(hwnd),
+        "toggle" => super::genie::triggers::restoring(hwnd, || bring(hwnd)),
         "minimize" => minimize(hwnd, pid, &listed),
         "close" => close(hwnd, pid, &listed),
         // Their own command, then only the front: activate's restore would follow it and undo a maximize.
@@ -984,6 +985,11 @@ fn minimize(hwnd: HWND, pid: u32, listed: &[isize]) -> Result<(), String> {
             return Err("failed".into());
         }
         let _ = AllowSetForegroundWindow(pid);
+    }
+    // Animated, the minimize goes once the window's copy covers it (genie/triggers.rs).
+    let (h, rest) = (hwnd.0 as isize, listed.to_vec());
+    if super::genie::triggers::minimize(hwnd, Box::new(move || drop(command(HWND(h as _), SC_MINIMIZE, &rest)))) {
+        return Ok(());
     }
     command(hwnd, SC_MINIMIZE, listed)
 }

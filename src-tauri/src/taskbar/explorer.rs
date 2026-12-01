@@ -279,8 +279,10 @@ pub(crate) fn restore_at_start() {
 fn clean_locked(scan: &mut Scan) {
     if !std::mem::replace(&mut scan.cleaned, true) {
         restore_locked(HID_HERE.load(Ordering::SeqCst));
-        // Windows' window animation an earlier run left off (genie/sysanim.rs); this run's own hold stays.
+        // Windows' window animation an earlier run left off (genie/sysanim.rs); this run's own hold stays. And any window it left
+        // transparent mid-animation (genie/triggers.rs).
         super::genie::sysanim::give_back_left();
+        super::genie::triggers::show_left();
     }
 }
 
@@ -540,6 +542,7 @@ pub(crate) fn guard(pid: &str) -> i32 {
     let scan = lock();
     restore_locked(true);
     super::genie::sysanim::give_back();
+    super::genie::triggers::show_left();
     // The notch's strips too, at once rather than at Crest's next start.
     give_back_notch_locked();
     drop(scan);
