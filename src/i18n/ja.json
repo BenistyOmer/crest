@@ -2365,6 +2365,8 @@
  "Crest-Symbole": "Crest のアイコン",
  "Nächstes To-do abhaken": "次のタスクを完了",
  "Hakt das nächste offene To-do im Widget „Nächstes To-do“ der Leiste als erledigt ab": "バーの次のタスクウィジェットにある次の未完了タスクを完了にします",
+ "Lautstärke pro App öffnen": "アプリごとの音量を開く",
+ "Öffnet das Musik-Tool direkt bei „Lautstärke pro App“, von überall": "どこからでも、ミュージックツールをアプリごとの音量で直接開きます",
  "Die Taskleiste ist aus; das Tastenkürzel wirkt, sobald du sie einschaltest": "タスクバーがオフです。オンにするとショートカットが有効になります",
  "Das Widget „Nächstes To-do“ ist nicht auf der Leiste; das Tastenkürzel wirkt, sobald du es hinzufügst": "次のタスクウィジェットがバーにありません。追加するとショートカットが有効になります",
  "Repository für die Übersicht": "概要に使うリポジトリ",

@@ -2365,6 +2365,8 @@
  "Crest-Symbole": "Crest 图标",
  "Nächstes To-do abhaken": "完成下一项待办",
  "Hakt das nächste offene To-do im Widget „Nächstes To-do“ der Leiste als erledigt ab": "将任务栏下一项待办小组件中的下一条未完成待办标为已完成",
+ "Lautstärke pro App öffnen": "打开各应用音量",
+ "Öffnet das Musik-Tool direkt bei „Lautstärke pro App“, von überall": "从任何位置直接打开音乐工具的各应用音量",
  "Die Taskleiste ist aus; das Tastenkürzel wirkt, sobald du sie einschaltest": "任务栏已关闭；开启后快捷键即生效",
  "Das Widget „Nächstes To-do“ ist nicht auf der Leiste; das Tastenkürzel wirkt, sobald du es hinzufügst": "下一项待办小组件不在任务栏上；添加后快捷键即生效",
  "Repository für die Übersicht": "概览使用的仓库",

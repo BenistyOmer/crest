@@ -65,7 +65,7 @@ test("the selected tool's name shows unless saved off, also in settings saved be
 test("hotkeys: missing open takes the default, an empty one stays unset, invalid ones are dropped", () => {
   assert.equal(normalizeWindow({}).hotkeys.open, "Ctrl+Alt+Space");
   assert.equal(normalizeWindow({ hotkeys: { open: "" } }).hotkeys.open, "");
-  assert.deepEqual(normalizeWindow({ hotkeys: { open: "KeyK", hide: "ctrl+alt+KeyH", resize: "Alt+Arrows" } }).hotkeys, { open: "", hide: "Ctrl+Alt+KeyH", resize: "", find: "Ctrl+Alt+Shift+KeyF", mic: "", search: "", todoDone: "" });
+  assert.deepEqual(normalizeWindow({ hotkeys: { open: "KeyK", hide: "ctrl+alt+KeyH", resize: "Alt+Arrows" } }).hotkeys, { open: "", hide: "Ctrl+Alt+KeyH", resize: "", find: "Ctrl+Alt+Shift+KeyF", mic: "", search: "", todoDone: "", mixer: "" });
   // The bar search key starts unset: Alt+Space is Windows window menu and PowerToys Run, so it is asked for, never taken.
   assert.equal(normalizeWindow({}).hotkeys.search, "");
   assert.equal(normalizeWindow({ hotkeys: { search: "alt+Space" } }).hotkeys.search, "Alt+Space");
@@ -74,6 +74,10 @@ test("hotkeys: missing open takes the default, an empty one stays unset, invalid
   assert.equal(normalizeWindow({}).hotkeys.mic, "");
   assert.equal(normalizeWindow({ hotkeys: { mic: "alt+shift+KeyM" } }).hotkeys.mic, "Alt+Shift+KeyM");
   assert.equal(normalizeWindow({ hotkeys: { mic: "KeyM" } }).hotkeys.mic, "");
+  // The Volume per app shortcut starts unset, keeps a good combination and drops a bare letter.
+  assert.equal(normalizeWindow({}).hotkeys.mixer, "");
+  assert.equal(normalizeWindow({ hotkeys: { mixer: "ctrl+shift+alt+KeyA" } }).hotkeys.mixer, "Ctrl+Alt+Shift+KeyA");
+  assert.equal(normalizeWindow({ hotkeys: { mixer: "KeyA" } }).hotkeys.mixer, "");
   // The taskbar Next to-do completion shortcut starts unset, keeps a good combination and drops a bare letter.
   assert.equal(normalizeWindow({}).hotkeys.todoDone, "");
   assert.equal(normalizeWindow({ hotkeys: { todoDone: "ctrl+alt+KeyD" } }).hotkeys.todoDone, "Ctrl+Alt+KeyD");
