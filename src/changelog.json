@@ -1,5 +1,32 @@
 [
   {
+    "version": "1.4.2",
+    "date": "2026-12-01",
+    "items": [
+      {
+        "en": "Window animation: windows pour into their button on Crest's bar and come back out of it, and apps grow out of it as they open. On Windows, off by default, not in the Microsoft Store version"
+      },
+      {
+        "en": "Show the notch: turn the notch off and keep only the bar, with alerts shown anyway if you like. Not in the Microsoft Store version"
+      },
+      {
+        "en": "The Portfolio follows stocks entered by hand live, with today's change in each row and a page per stock with its chart"
+      },
+      {
+        "en": "Checklists in the note: bullets, numbers and boxes to tick. Off by default"
+      },
+      {
+        "en": "The first-run setup opens in the settings window and asks about the bar and the notifications on Windows"
+      },
+      {
+        "en": "Tools opened from the bar resize by their edges, and the bar shows the unread counts of the new Outlook and Teams. Not in the Microsoft Store version"
+      },
+      {
+        "en": "Fixes for a notch that disappeared, clicks on the bar over games, tray icons added twice, brightness on other screens and maximized windows read as games"
+      }
+    ]
+  },
+  {
     "version": "1.4.1",
     "date": "2026-11-30",
     "items": [
