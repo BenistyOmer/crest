@@ -379,7 +379,7 @@ fn begin(app: &AppHandle, window: &WebviewWindow, hwnd: isize, zone: Rect, every
 /// Windows' answer to capturing without the yellow border. A yes is kept; a no is asked again at the next start, since a
 /// failure that passes would otherwise leave the switch on with no glass until Crest restarts. The Store build would show a
 /// prompt and wait for it, so this never runs on the main thread.
-fn borderless() -> bool {
+pub(crate) fn borderless() -> bool {
     static ALLOWED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     if ALLOWED.load(Ordering::Relaxed) {
         return true;

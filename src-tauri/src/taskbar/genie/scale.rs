@@ -108,6 +108,7 @@ pub(crate) fn animate(mut p: Play, cancelled: impl Fn() -> bool) -> bool {
     };
     let start = Instant::now();
     let mut shown = false;
+    let mut flushed = 0u32;
     let finished = loop {
         if cancelled() {
             break false;
@@ -135,8 +136,11 @@ pub(crate) fn animate(mut p: Play, cancelled: impl Fn() -> bool) -> bool {
             break true;
         }
         let _ = unsafe { DwmFlush() };
-        // After the first composed frame: the copy now covers the window.
-        run_start();
+        flushed += 1;
+        // After two composed frames the copy is on screen for sure (after one it could still be on its way): the window may go.
+        if flushed == 2 {
+            run_start();
+        }
     };
     run_start();
     unsafe {

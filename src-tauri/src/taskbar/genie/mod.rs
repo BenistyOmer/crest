@@ -2,7 +2,7 @@
 //! restored and opened from the bar, played on a copy of the window in an overlay while the real window is out of sight.
 
 pub(crate) mod buttons;
-pub(crate) mod genie;
+pub(crate) mod d3d;
 pub(crate) mod mesh;
 pub(crate) mod motion;
 pub(crate) mod overlay;
@@ -48,6 +48,7 @@ pub fn taskbar_window_animation(kind: String) {
     set_look(look(&kind));
     if current().is_some() && super::bar::enabled() {
         sysanim::hold();
+        overlay::warm();
     } else {
         sysanim::give_back();
     }

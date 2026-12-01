@@ -8,7 +8,7 @@ use std::sync::{Mutex, OnceLock};
 use windows::Win32::Foundation::RECT;
 
 use super::motion::Kind;
-use super::{genie, scale, Look};
+use super::{d3d, scale, Look};
 
 /// One animation: the window to copy (its handle as a number, so it can cross threads), from where to where, which way.
 pub(crate) struct Play {
@@ -31,11 +31,14 @@ fn queue() -> &'static Mutex<Sender<(Play, Done, u64)>> {
     QUEUE.get_or_init(|| {
         let (tx, rx) = channel::<(Play, Done, u64)>();
         let _ = std::thread::Builder::new().name("genie".into()).spawn(move || {
+            if super::current() == Some(Look::Genie) {
+                d3d::warm();
+            }
             for (play, done, gen) in rx {
                 let live = || GEN.load(Ordering::SeqCst) == gen;
                 run_one(play, done, live(), |play| match super::current() {
-                    // Genie, else Scale where its strips cannot be drawn.
-                    Some(Look::Genie) => genie::animate(play, || !live()).unwrap_or_else(|play| scale::animate(play, || !live())),
+                    // Genie from a captured frame, else Scale (a window already minimized cannot be captured).
+                    Some(Look::Genie) => d3d::animate(play, || !live()).unwrap_or_else(|play| scale::animate(play, || !live())),
                     _ => scale::animate(play, || !live()),
                 });
             }
@@ -66,6 +69,11 @@ pub(crate) fn play(p: Play, done: Done) {
         }
         done(false);
     }
+}
+
+/// Starts the animation's thread, which readies Genie's device when Genie is chosen (`d3d::warm`).
+pub(crate) fn warm() {
+    let _ = queue();
 }
 
 /// Ends the animation playing, if any, before its end.
