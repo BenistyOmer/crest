@@ -589,7 +589,7 @@ mod tests {
         assert!(watchdog_shows(Some(3), 3));
         assert!(!watchdog_shows(Some(4), 3));
         assert!(!watchdog_shows(None, 3));
-        assert!(WATCHDOG >= OPEN_SETTLE + GROW_WAIT + super::super::scale::LONGEST);
+        assert!(WATCHDOG >= OPEN_SETTLE + GROW_WAIT + super::super::popup::LONGEST);
         let list = vec![Hidden { hwnd: 5, ex: 0x100, alpha: None, pid: 9, gen: 2 }];
         assert_eq!(parse_hidden(&format_hidden(&list)), list);
     }

@@ -145,18 +145,7 @@ export function TaskbarGeneral() {
           label={t("Fensteranimation")}
           hint={t("Fenster schrumpfen in ihr Symbol auf der Leiste und wachsen daraus. Schaltet die Windows-Animation beim Minimieren und Maximieren aus")}
         >
-          <Segmented
-            id="taskbar-window-animation"
-            size="sm"
-            label={t("Fensteranimation")}
-            value={windowAnimation}
-            onChange={(windowAnimation) => setTaskbar({ windowAnimation })}
-            options={[
-              { value: "off", label: t("Aus") },
-              { value: "scale", label: t("Skalieren") },
-              { value: "genie", label: t("Genie") },
-            ]}
-          />
+          <Switch label={t("Fensteranimation")} checked={windowAnimation === "genie"} onChange={(on) => setTaskbar({ windowAnimation: on ? "genie" : "off" })} />
         </Row>
       )}
       <Row

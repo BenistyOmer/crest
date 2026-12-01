@@ -8,7 +8,7 @@ use std::sync::{Mutex, OnceLock};
 use windows::Win32::Foundation::RECT;
 
 use super::motion::Kind;
-use super::{d3d, scale, Look};
+use super::{d3d, Look};
 
 /// One animation: the window to copy (its handle as a number, so it can cross threads), from where to where, which way.
 pub(crate) struct Play {
@@ -37,9 +37,14 @@ fn queue() -> &'static Mutex<Sender<(Play, Done, u64)>> {
             for (play, done, gen) in rx {
                 let live = || GEN.load(Ordering::SeqCst) == gen;
                 run_one(play, done, live(), |play| match super::current() {
-                    // Genie from a captured frame, else Scale (a window already minimized cannot be captured).
-                    Some(Look::Genie) => d3d::animate(play, || !live()).unwrap_or_else(|play| scale::animate(play, || !live())),
-                    _ => scale::animate(play, || !live()),
+                    // No Genie (no frame of the window, no GPU): no animation, but the minimize waiting on `start` still goes.
+                    Some(Look::Genie) => d3d::animate(play, || !live()).unwrap_or_else(|mut play| {
+                        if let Some(start) = play.start.take() {
+                            start();
+                        }
+                        false
+                    }),
+                    None => false,
                 });
             }
         });
@@ -84,31 +89,6 @@ pub(crate) fn cancel() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::mpsc::channel;
-    use windows::Win32::Foundation::HWND;
-    use windows::Win32::UI::HiDpi::{SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2};
-    use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, GetWindowRect};
-
-    /// Live: a copy of the window titled GENIE_TITLE (exact) shrinks to the bottom left and back; the real window is not touched.
-    #[test]
-    #[ignore]
-    fn a_copy_of_a_window_shrinks_to_the_bottom_left_and_back() {
-        unsafe {
-            let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-        }
-        let title: Vec<u16> = std::env::var("GENIE_TITLE").unwrap().encode_utf16().chain([0]).collect();
-        let hwnd: HWND = unsafe { FindWindowW(None, windows::core::PCWSTR(title.as_ptr())) }.unwrap();
-        let mut from = RECT::default();
-        unsafe { GetWindowRect(hwnd, &mut from) }.unwrap();
-        let button = RECT { left: 200, top: from.bottom - 120, right: 280, bottom: from.bottom - 40 };
-        for (kind, a, b) in [(Kind::Minimize, from, button), (Kind::Restore, button, from)] {
-            let (tx, rx) = channel();
-            let start = std::time::Instant::now();
-            play(Play { source: hwnd.0 as isize, from: a, to: b, kind, start: None }, Box::new(move |done| tx.send(done).unwrap()));
-            assert!(rx.recv().unwrap(), "{kind:?} did not finish");
-            println!("{kind:?} took {:?}", start.elapsed());
-        }
-    }
 
     #[test]
     fn a_play_no_longer_live_still_runs_its_start() {

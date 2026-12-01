@@ -959,7 +959,7 @@ test("the bar reports each app button's box with the windows it lists, never a f
 
 test("the window animation is off unless it is Scale or Genie", () => {
   assert.equal(normalizeTaskbar({}).windowAnimation, "off");
-  assert.equal(normalizeTaskbar({ windowAnimation: "scale" }).windowAnimation, "scale");
+  assert.equal(normalizeTaskbar({ windowAnimation: "scale" }).windowAnimation, "genie");
   assert.equal(normalizeTaskbar({ windowAnimation: "genie" }).windowAnimation, "genie");
   assert.equal(normalizeTaskbar({ windowAnimation: "wobble" }).windowAnimation, "off");
 });

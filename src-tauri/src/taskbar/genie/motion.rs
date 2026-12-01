@@ -1,8 +1,6 @@
 //! The window animation's timing and geometry, pure: springs with the formula of `physics()` in src/design/motion.ts, the
 //! window's rect moving toward its button, and the fade near the button.
 
-use windows::Win32::Foundation::RECT;
-
 /// Which way a window goes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -63,12 +61,6 @@ impl Spring {
     }
 }
 
-/// The rect `p` of the way from `from` to `to`, rounded to whole pixels; `p` may pass 1 with a bounce.
-pub fn lerp_rect(from: RECT, to: RECT, p: f64) -> RECT {
-    let l = |a: i32, b: i32| (a as f64 + (b - a) as f64 * p).round() as i32;
-    RECT { left: l(from.left, to.left), top: l(from.top, to.top), right: l(from.right, to.right), bottom: l(from.bottom, to.bottom) }
-}
-
 /// The copy's opacity at progress `p`: a minimize fades to 0.6 over its last 30 %, a restore comes from 0.6 over its first 30 %,
 /// an open is never faded (it grows from the button already whole).
 pub fn opacity(kind: Kind, p: f64) -> f64 {
@@ -84,10 +76,6 @@ pub fn opacity(kind: Kind, p: f64) -> f64 {
 mod tests {
     use super::*;
 
-    fn r(left: i32, top: i32, right: i32, bottom: i32) -> RECT {
-        RECT { left, top, right, bottom }
-    }
-
     #[test]
     fn spring_starts_at_rest_and_settles() {
         let s = spring(0.42, 0.0);
@@ -101,14 +89,6 @@ mod tests {
         let b = spring(0.42, 0.12);
         assert!((0..200).map(|i| b.at(i as f64 / 100.0)).any(|p| p > 1.0));
         assert!(b.settled(0.42 * 3.0));
-    }
-
-    #[test]
-    fn lerp_rect_ends_on_its_targets() {
-        let (from, to) = (r(0, 0, 1000, 800), r(500, 1700, 560, 1760));
-        assert_eq!(lerp_rect(from, to, 0.0), from);
-        assert_eq!(lerp_rect(from, to, 1.0), to);
-        assert_eq!(lerp_rect(from, to, 0.5), r(250, 850, 780, 1280));
     }
 
     #[test]

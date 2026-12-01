@@ -6,16 +6,15 @@ pub(crate) mod d3d;
 pub(crate) mod mesh;
 pub(crate) mod motion;
 pub(crate) mod overlay;
-pub(crate) mod scale;
+pub(crate) mod popup;
 pub(crate) mod sysanim;
 pub(crate) mod triggers;
 
 use std::sync::atomic::{AtomicU8, Ordering};
 
-/// How windows animate: the option's choice (Settings, Taskbar); off when None.
+/// How windows animate: the option's choice (Settings, Taskbar); off when None. Genie only: Scale was tried and dropped (1/12).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Look {
-    Scale,
     Genie,
 }
 
@@ -25,7 +24,6 @@ pub(crate) fn set_look(look: Option<Look>) {
     LOOK.store(
         match look {
             None => 0,
-            Some(Look::Scale) => 1,
             Some(Look::Genie) => 2,
         },
         Ordering::SeqCst,
@@ -35,8 +33,8 @@ pub(crate) fn set_look(look: Option<Look>) {
 /// The setting's value (settings taskbar.windowAnimation) as a look; anything else is off.
 fn look(kind: &str) -> Option<Look> {
     match kind {
-        "scale" => Some(Look::Scale),
-        "genie" => Some(Look::Genie),
+        // A Scale saved before it was dropped plays as Genie.
+        "genie" | "scale" => Some(Look::Genie),
         _ => None,
     }
 }
@@ -56,7 +54,6 @@ pub fn taskbar_window_animation(kind: String) {
 
 pub(crate) fn current() -> Option<Look> {
     match LOOK.load(Ordering::SeqCst) {
-        1 => Some(Look::Scale),
         2 => Some(Look::Genie),
         _ => None,
     }
@@ -69,7 +66,8 @@ mod tests {
     #[test]
     fn the_setting_names_a_look_or_none() {
         assert_eq!(look("genie"), Some(Look::Genie));
-        assert_eq!(look("scale"), Some(Look::Scale));
+        // Scale is gone: a saved Scale plays as Genie.
+        assert_eq!(look("scale"), Some(Look::Genie));
         assert_eq!(look("off"), None);
         assert_eq!(look("x"), None);
     }

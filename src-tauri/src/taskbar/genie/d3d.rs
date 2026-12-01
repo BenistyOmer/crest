@@ -12,6 +12,8 @@ use windows::Graphics::Capture::{Direct3D11CaptureFramePool, GraphicsCaptureItem
 use windows::Graphics::DirectX::Direct3D11::IDirect3DDevice;
 use windows::Graphics::DirectX::DirectXPixelFormat;
 use windows::Win32::Foundation::{HMODULE, HWND, RECT};
+use windows::Win32::Graphics::Dwm::{DwmFlush, DwmRegisterThumbnail, DwmUnregisterThumbnail, DwmUpdateThumbnailProperties, DWM_THUMBNAIL_PROPERTIES, DWM_TNP_RECTDESTINATION, DWM_TNP_VISIBLE};
+use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST};
 use windows::Win32::Graphics::Direct2D::Common::{D2D1_ALPHA_MODE_PREMULTIPLIED, D2D1_COLOR_F, D2D1_PIXEL_FORMAT, D2D_RECT_F};
 use windows::Win32::Graphics::Direct2D::{
     D2D1CreateFactory, ID2D1Bitmap1, ID2D1DeviceContext, ID2D1Factory1, D2D1_BITMAP_OPTIONS_CANNOT_DRAW, D2D1_BITMAP_OPTIONS_NONE,
@@ -31,14 +33,14 @@ use windows::Win32::Graphics::Dxgi::{
 use windows::Win32::System::WinRT::Direct3D11::{CreateDirect3D11DeviceFromDXGIDevice, IDirect3DDxgiInterfaceAccess};
 use windows::Win32::System::WinRT::Graphics::Capture::IGraphicsCaptureItemInterop;
 use windows::Win32::UI::WindowsAndMessaging::{
-    DestroyWindow, ShowWindow, SW_HIDE, SW_SHOWNOACTIVATE, WINDOW_EX_STYLE, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
+    DestroyWindow, IsIconic, ShowWindow, SW_HIDE, SW_SHOWNOACTIVATE, WINDOW_EX_STYLE, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
     WS_EX_TRANSPARENT,
 };
 
 use super::mesh::genie_rows;
 use super::motion::{opacity, preset, spring, Kind};
 use super::overlay::Play;
-use super::scale::{popup, pump, LONGEST};
+use super::popup::{popup, pump, LONGEST};
 
 /// No surface of its own (DirectComposition draws it); layered, so the pointer goes through; never activated; out of captures
 /// (`popup`).
@@ -159,6 +161,59 @@ fn union(a: RECT, b: RECT) -> RECT {
     RECT { left: a.left.min(b.left), top: a.top.min(b.top), right: a.right.max(b.right), bottom: a.bottom.max(b.bottom) }
 }
 
+/// Where a popup of the animation may stand: around both rects, inside the monitor, and never the whole monitor, which Windows
+/// reads as a full-screen app and answers with Do not disturb (measured: QUNS_BUSY for the whole monitor, not 1 px short). Pure.
+fn popup_bound(a: RECT, b: RECT, monitor: RECT) -> RECT {
+    let u = union(a, b);
+    let mut r = RECT { left: u.left.max(monitor.left), top: u.top.max(monitor.top), right: u.right.min(monitor.right), bottom: u.bottom.min(monitor.bottom) };
+    if r == monitor {
+        r.top += 1;
+    }
+    r
+}
+
+fn monitor_of(hwnd: HWND) -> RECT {
+    let mut info = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
+    let _ = unsafe { GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &mut info) };
+    info.rcMonitor
+}
+
+/// A window already minimized gives its frame only after about half a second (measured 507 ms), but its DWM picture at once: that
+/// picture goes into a popup over the window's last place, which covers the gap, and the popup itself is captured. Returns the
+/// frame and the cover, to take away once the Genie draws.
+fn capture_down(source: HWND, at: RECT) -> Option<(ID3D11Texture2D, u32, u32, HWND)> {
+    let cover_ex = WINDOW_EX_STYLE(WS_EX_LAYERED.0 | WS_EX_TRANSPARENT.0 | WS_EX_TOPMOST.0 | WS_EX_TOOLWINDOW.0 | WS_EX_NOACTIVATE.0);
+    let hwnd = popup(at, cover_ex, true)?;
+    let thumb = match unsafe { DwmRegisterThumbnail(hwnd, source) } {
+        Ok(t) => t,
+        Err(_) => {
+            let _ = unsafe { DestroyWindow(hwnd) };
+            return None;
+        }
+    };
+    let props = DWM_THUMBNAIL_PROPERTIES {
+        dwFlags: DWM_TNP_RECTDESTINATION | DWM_TNP_VISIBLE,
+        rcDestination: RECT { left: 0, top: 0, right: at.right - at.left, bottom: at.bottom - at.top },
+        fVisible: true.into(),
+        ..Default::default()
+    };
+    unsafe {
+        let _ = DwmUpdateThumbnailProperties(thumb, &props);
+        let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+        let _ = DwmFlush();
+    }
+    pump();
+    let shot = capture(hwnd);
+    let _ = unsafe { DwmUnregisterThumbnail(thumb) };
+    match shot {
+        Some((t, w, h)) => Some((t, w, h, hwnd)),
+        None => {
+            let _ = unsafe { DestroyWindow(hwnd) };
+            None
+        }
+    }
+}
+
 /// The popup's swap chain, visual and target, kept alive while it draws.
 struct Surface {
     chain: IDXGISwapChain1,
@@ -194,19 +249,41 @@ fn surface(gpu: &Gpu, hwnd: HWND, w: u32, h: u32) -> windows::core::Result<Surfa
 /// Plays `p` as a Genie from one captured frame; Err gives `p` back, untouched, when it cannot (no capture: the window is
 /// minimized, or capture is refused), for the strips of thumbnails to play instead.
 pub(crate) fn animate(mut p: Play, cancelled: impl Fn() -> bool) -> Result<bool, Play> {
-    // The window in sight now: the one going down, or the one already back (and transparent) for a restore or an open.
-    let Some((texture, tw, th)) = capture(windows::Win32::Foundation::HWND(p.source as _)) else { return Err(p) };
-    let bound = union(p.from, p.to);
+    // The window in sight now (going down from the bar, or already back and transparent for a restore or an open), or, minimized
+    // already (from the app itself), its picture through a cover.
+    let source = HWND(p.source as _);
+    let (texture, tw, th, cover) = if unsafe { IsIconic(source) }.as_bool() {
+        match capture_down(source, p.from) {
+            Some((t, w, h, cover)) => (t, w, h, Some(cover)),
+            None => return Err(p),
+        }
+    } else {
+        match capture(source) {
+            Some((t, w, h)) => (t, w, h, None),
+            None => return Err(p),
+        }
+    };
+    let drop_cover = |cover: Option<HWND>| {
+        if let Some(c) = cover {
+            let _ = unsafe { DestroyWindow(c) };
+        }
+    };
+    let bound = popup_bound(p.from, p.to, monitor_of(source));
     let (w, h) = ((bound.right - bound.left).max(1) as u32, (bound.bottom - bound.top).max(1) as u32);
-    let Some(hwnd) = popup(bound, POPUP_EX) else { return Err(p) };
+    let Some(hwnd) = popup(bound, POPUP_EX, false) else {
+        drop_cover(cover);
+        return Err(p);
+    };
     let made = with_gpu(|gpu| unsafe {
         let source: ID2D1Bitmap1 = gpu.d2d.CreateBitmapFromDxgiSurface(&texture.cast::<IDXGISurface>()?, Some(&bitmap_props(false)))?;
         Ok((surface(gpu, hwnd, w, h)?, source))
     });
-    let Some((surf, source)) = made else {
+    let Some((surf, bitmap)) = made else {
         let _ = unsafe { DestroyWindow(hwnd) };
+        drop_cover(cover);
         return Err(p);
     };
+    let mut cover = cover;
     let mut start_cb = p.start.take();
     let mut run_start = || {
         if let Some(f) = start_cb.take() {
@@ -248,7 +325,7 @@ pub(crate) fn animate(mut p: Play, cancelled: impl Fn() -> bool) -> Result<bool,
                 let band = |k: usize| th as f32 * k as f32 / rows as f32;
                 let dest = D2D_RECT_F { left: (row.left - bound.left) as f32, top: (row.top - bound.top) as f32, right: (row.right - bound.left) as f32, bottom: (row.bottom - bound.top) as f32 };
                 let src = D2D_RECT_F { left: 0.0, top: band(i), right: tw as f32, bottom: band(i + 1) };
-                gpu.d2d.DrawBitmap(&source, Some(&dest), alpha, D2D1_INTERPOLATION_MODE_LINEAR, Some(&src), None);
+                gpu.d2d.DrawBitmap(&bitmap, Some(&dest), alpha, D2D1_INTERPOLATION_MODE_LINEAR, Some(&src), None);
             }
             gpu.d2d.EndDraw(None, None)?;
             gpu.d2d.SetTarget(None);
@@ -259,6 +336,10 @@ pub(crate) fn animate(mut p: Play, cancelled: impl Fn() -> bool) -> Result<bool,
         }
         if frames == 0 {
             let _ = unsafe { ShowWindow(hwnd, SW_SHOWNOACTIVATE) };
+        }
+        // The Genie is drawn now: the cover of a window minimized from the app goes.
+        if frames == 1 {
+            drop_cover(cover.take());
         }
         frames += 1;
         pump();
@@ -271,6 +352,7 @@ pub(crate) fn animate(mut p: Play, cancelled: impl Fn() -> bool) -> Result<bool,
         }
     };
     run_start();
+    drop_cover(cover.take());
     unsafe {
         let _ = ShowWindow(hwnd, SW_HIDE);
         let _ = DestroyWindow(hwnd);
@@ -314,7 +396,77 @@ mod tests {
         }
     }
 
+    /// Live: a window minimized from the app itself genies from its picture through the cover, quickly; the direct capture of a
+    /// minimized window took about 0.5 s.
+    #[test]
+    #[ignore]
+    fn a_window_minimized_from_the_app_genies_from_its_picture() {
+        use windows::Win32::Foundation::{LPARAM, WPARAM};
+        use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, SC_MINIMIZE, SC_RESTORE, WM_SYSCOMMAND};
+        let hwnd = target();
+        let mut window = RECT::default();
+        unsafe { GetWindowRect(hwnd, &mut window) }.unwrap();
+        let mid = (window.left + window.right) / 2;
+        let button = RECT { left: mid - 40, top: window.bottom - 110, right: mid + 40, bottom: window.bottom - 30 };
+        warm();
+        unsafe {
+            let _ = PostMessageW(Some(hwnd), WM_SYSCOMMAND, WPARAM(SC_MINIMIZE as usize), LPARAM(0));
+        }
+        std::thread::sleep(Duration::from_millis(300));
+        let begin = Instant::now();
+        let first = std::sync::Arc::new(std::sync::Mutex::new(None));
+        let seen = first.clone();
+        let result = animate(Play { source: hwnd.0 as isize, from: window, to: button, kind: Kind::Minimize, start: Some(Box::new(move || *seen.lock().unwrap() = Some(begin.elapsed()))) }, || false);
+        println!("minimized: {:?}, drawing after {:?}, done in {:?}", result.as_ref().ok(), first.lock().unwrap(), begin.elapsed());
+        assert!(matches!(result, Ok(true)));
+        unsafe {
+            let _ = PostMessageW(Some(hwnd), WM_SYSCOMMAND, WPARAM(SC_RESTORE as usize), LPARAM(0));
+        }
+    }
+
+    /// Live: whether a topmost popup the size of the monitor, or 1 px short of it, makes Windows report a full-screen app (which
+    /// turns on Do not disturb).
+    #[test]
+    #[ignore]
+    fn a_monitor_sized_popup_reads_as_full_screen() {
+        use windows::Win32::UI::Shell::SHQueryUserNotificationState;
+        unsafe {
+            let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        }
+        let state = || unsafe { SHQueryUserNotificationState() }.map(|s| s.0).unwrap_or(-1);
+        println!("before: {}", state());
+        let monitor = RECT { left: 0, top: 0, right: 2880, bottom: 1800 };
+        for (name, at) in [("whole", monitor), ("1px short", RECT { top: 1, ..monitor })] {
+            let hwnd = popup(at, POPUP_EX, false).unwrap();
+            let surf = with_gpu(|gpu| surface(gpu, hwnd, (at.right - at.left) as u32, (at.bottom - at.top) as u32)).unwrap();
+            unsafe {
+                let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+            }
+            std::thread::sleep(Duration::from_millis(400));
+            println!("{name}: {}", state());
+            drop(surf);
+            unsafe {
+                let _ = DestroyWindow(hwnd);
+            }
+            std::thread::sleep(Duration::from_millis(400));
+        }
+    }
+
     /// Live: the Genie of GENIE_TITLE into a button at the bottom middle and back, the window untouched; prints the frame rate.
+    #[test]
+    fn the_popup_never_covers_the_whole_monitor() {
+        // Windows reads a topmost window over the whole monitor as a full-screen app and turns on Do not disturb.
+        let monitor = RECT { left: 0, top: 0, right: 2880, bottom: 1800 };
+        let maximized = RECT { left: -14, top: -14, right: 2894, bottom: 1814 };
+        let button = RECT { left: 1400, top: 1720, right: 1480, bottom: 1790 };
+        let b = popup_bound(maximized, button, monitor);
+        assert!(b.left >= monitor.left && b.top >= monitor.top && b.right <= monitor.right && b.bottom <= monitor.bottom);
+        assert_ne!(b, monitor);
+        // A small window keeps its own bound.
+        let small = RECT { left: 100, top: 100, right: 900, bottom: 700 };
+        assert_eq!(popup_bound(small, button, monitor), RECT { left: 100, top: 100, right: 1480, bottom: 1790 });
+    }
+
     #[test]
     fn a_window_gets_thin_strips_within_bounds() {
         assert_eq!(strip_count(1800), 600);
