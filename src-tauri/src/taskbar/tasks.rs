@@ -21,12 +21,12 @@ use windows::Win32::Graphics::Gdi::{MonitorFromWindow, HMONITOR, MONITOR_DEFAULT
 use windows::Win32::Storage::Packaging::Appx::{GetApplicationUserModelId, APPLICATION_USER_MODEL_ID_MAX_LENGTH};
 use windows::Win32::System::Com::StructuredStorage::{PropVariantClear, PropVariantToBoolean, PropVariantToStringAlloc};
 use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_ALL};
-use windows::Win32::System::Threading::{GetCurrentProcessId, OpenProcess, TerminateProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE};
+use windows::Win32::System::Threading::{AttachThreadInput, GetCurrentProcessId, GetCurrentThreadId, OpenProcess, TerminateProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE};
 use windows::Win32::UI::Input::KeyboardAndMouse::IsWindowEnabled;
 use windows::Win32::UI::Shell::PropertiesSystem::{IPropertyStore, SHGetPropertyStoreForWindow};
 use windows::Win32::UI::Shell::{IVirtualDesktopManager, VirtualDesktopManager};
 use windows::Win32::UI::WindowsAndMessaging::{
-    AllowSetForegroundWindow, GetAncestor, GetDesktopWindow, GetForegroundWindow, GetLastActivePopup, GetPropW, GetShellWindow, GetWindow, GetWindowLongPtrW,
+    AllowSetForegroundWindow, BringWindowToTop, GetAncestor, GetWindowThreadProcessId, GetDesktopWindow, GetForegroundWindow, GetLastActivePopup, GetPropW, GetShellWindow, GetWindow, GetWindowLongPtrW,
     CascadeWindows, GetWindowTextW, IsHungAppWindow, IsIconic, IsWindowVisible, IsZoomed, SwitchToThisWindow, TileWindows, KillTimer, PostMessageW, SetForegroundWindow, SetTimer, ShowWindowAsync, EVENT_OBJECT_CLOAKED,
     EVENT_OBJECT_DESTROY, EVENT_OBJECT_HIDE, EVENT_OBJECT_NAMECHANGE, EVENT_OBJECT_SHOW, EVENT_OBJECT_UNCLOAKED, EVENT_SYSTEM_FOREGROUND,
     EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART, GA_ROOT, GA_ROOTOWNER, GWL_EXSTYLE, GWL_STYLE, GW_OWNER, HSHELL_HIGHBIT,
@@ -963,17 +963,35 @@ fn front_of(hwnd: HWND) -> HWND {
     if popup != hwnd && unsafe { IsWindowVisible(popup) }.as_bool() { popup } else { hwnd }
 }
 
+/// `window` in front with this thread's input attached to the input of the window in front for the call: attached, Windows
+/// treats the two as one and its foreground lock lets the change through. Detached again whatever happens.
+unsafe fn attached(window: HWND) {
+    let me = GetCurrentThreadId();
+    let theirs = GetWindowThreadProcessId(GetForegroundWindow(), None);
+    let joined = theirs != 0 && theirs != me && AttachThreadInput(me, theirs, true).as_bool();
+    let _ = SetForegroundWindow(window);
+    let _ = BringWindowToTop(window);
+    if joined {
+        let _ = AttachThreadInput(me, theirs, false);
+    }
+}
+
 /// A click's `activate`: refused, the window is switched to as Alt+Tab switches, which brought back a minimized window that
-/// SetForegroundWindow had left down (issue #94); still "refused" when it is not in front after that. Not for a hung app, which
-/// that switch would wait on, and only off the main thread (`taskbar_window`), as it may wait a moment on the app.
+/// SetForegroundWindow had left down (issue #94); refused again, as on Windows 10 (#138), it is brought forward with this
+/// thread attached to the input of the window in front (`attached`). Still "refused" when it is not in front after that. Not for
+/// a hung app, which those would wait on, and only off the main thread (`taskbar_window`), as it may wait a moment on the app.
 fn bring(hwnd: HWND) -> Result<(), String> {
     activate(hwnd).or_else(|refused| unsafe {
         if IsHungAppWindow(hwnd).as_bool() {
             return Err(refused);
         }
-        SwitchToThisWindow(front_of(hwnd), true);
         let root = |h: HWND| GetAncestor(h, GA_ROOTOWNER);
-        if root(GetForegroundWindow()) == root(hwnd) { Ok(()) } else { Err(refused) }
+        let front = || root(GetForegroundWindow()) == root(hwnd);
+        SwitchToThisWindow(front_of(hwnd), true);
+        if !front() {
+            attached(front_of(hwnd));
+        }
+        if front() { Ok(()) } else { Err(refused) }
     })
 }
 
@@ -1055,6 +1073,17 @@ mod tests {
         assert!(body.find("sys(hwnd, SC_RESTORE)").unwrap() < body.find("ShowWindowAsync").unwrap());
         assert!(code.contains("\"restore\" => sys(hwnd, SC_RESTORE).and_then(|_| foreground(hwnd))"));
         assert!(code.contains("sys(hwnd, SC_MAXIMIZE).and_then(|_| foreground(hwnd))"));
+    }
+
+    #[test]
+    fn a_refused_click_tries_the_alt_tab_switch_then_the_input_of_the_window_in_front() {
+        // #138: on Windows 10 both SetForegroundWindow and the Alt+Tab switch were refused for a click on the bar.
+        let src = include_str!("tasks.rs");
+        let code = &src[..src.find("#[cfg(test)]").unwrap()];
+        let body = &code[code.find("fn bring(").unwrap()..code.find("fn minimize(").unwrap()];
+        assert!(body.find("SwitchToThisWindow").unwrap() < body.find("attached(").unwrap(), "{body}");
+        let att = &code[code.find("fn attached(").unwrap()..code.find("fn bring(").unwrap()];
+        assert!(att.find("AttachThreadInput(me, theirs, true)").unwrap() < att.find("AttachThreadInput(me, theirs, false)").unwrap(), "{att}");
     }
 
     #[test]
