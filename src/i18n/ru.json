@@ -2445,5 +2445,8 @@
   "Abzeichen der App": "Значок приложения",
   "Wert": "Стоимость",
   "Einstand": "Средняя цена",
-  "Kein Verlauf": "Нет графика"
+  "Kein Verlauf": "Нет графика",
+  "Lange Pause": "Длинный перерыв",
+  "Nach jeder 4. Fokus-Runde folgt die 15-Minuten-Pause": "После каждого 4-го раунда фокуса идёт 15-минутный перерыв",
+  "Fokus-Runden bis zur langen Pause": "Раунды фокуса до длинного перерыва"
 }

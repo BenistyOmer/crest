@@ -2445,5 +2445,8 @@
   "Abzeichen der App": "ऐप बैज",
   "Wert": "मूल्य",
   "Einstand": "औसत लागत",
-  "Kein Verlauf": "कोई चार्ट नहीं"
+  "Kein Verlauf": "कोई चार्ट नहीं",
+  "Lange Pause": "लंबा ब्रेक",
+  "Nach jeder 4. Fokus-Runde folgt die 15-Minuten-Pause": "हर चौथे फ़ोकस राउंड के बाद 15 मिनट का ब्रेक आता है",
+  "Fokus-Runden bis zur langen Pause": "लंबे ब्रेक तक फ़ोकस राउंड"
 }

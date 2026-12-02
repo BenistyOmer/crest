@@ -110,7 +110,7 @@ export interface Settings {
   /** Check for a new version every 4 hours, anonymously (installs only on click). `count`: the anonymous daily count (src/lib/dailyCount.ts). */
   updates: { auto: boolean; count: boolean };
   /** Look of the big countdown in the Timer tool and the detached timer window; background sound while a focus timer runs, volume 0 to 1. */
-  timer: { look: TimerLook; clockLook: ClockLook; color: LookColor; clockColor: LookColor; focusSound: FocusSound; focusVolume: number };
+  timer: { look: TimerLook; clockLook: ClockLook; color: LookColor; clockColor: LookColor; focusSound: FocusSound; focusVolume: number; longBreak: boolean };
   /** To-do reminders (sound), dates in plain words in the new-task field, the water reminder and the quote line in Overview. */
   /** `search`: Overview's web search line and its engine, or "off". `overview`: which of Overview's other parts show (overview/parts.ts). */
   productivity: { reminderSound: boolean; nlDates: boolean; quotes: boolean; search: SearchSetting; water: WaterConfig; overview: OverviewParts };
@@ -236,7 +236,7 @@ const defaults: Settings = {
   units: regionUnits(),
   presentation: { manual: false, auto: true, hideFromCapture: false },
   updates: { auto: true, count: true },
-  timer: { look: "clean", clockLook: "standard", color: "orange", clockColor: "white", focusSound: "off", focusVolume: 0.3 },
+  timer: { look: "clean", clockLook: "standard", color: "orange", clockColor: "white", focusSound: "off", focusVolume: 0.3, longBreak: false },
   productivity: { reminderSound: true, nlDates: true, quotes: false, search: "off", water: WATER_DEFAULTS, overview: OVERVIEW_PARTS_DEFAULT },
   terminal: { shell: "pwsh", fontSize: 13, startDir: "", endOnClose: false },
   music: {
@@ -382,6 +382,7 @@ function migrate({ language: _old, ...s }: Settings & { language?: unknown }): S
       color: normalizeLookColor(s.timer?.color, "orange"),
       clockColor: normalizeLookColor(s.timer?.clockColor, "white"),
       focusSound: normalizeFocusSound(s.timer?.focusSound),
+      longBreak: s.timer?.longBreak === true,
     },
     productivity: {
       ...defaults.productivity,

@@ -8,6 +8,7 @@ import { focusSoundFor, setFocusSound } from "./focusSound";
 import { clampDuration, customsOf, remember } from "./duration";
 import { STOPWATCH_IDLE, lapAt, toggleAt, type Stopwatch } from "./stopwatch";
 import { logRound, roundsOf, roundsWanted, type FocusRound } from "./rounds";
+import { afterFocus, isLong, type FocusSet } from "./longBreak";
 
 export type TimerMode = "focus" | "break";
 
@@ -25,6 +26,8 @@ interface TimerState {
   custom?: Partial<Record<TimerMode, number>>;
   /** The last custom durations started per mode (seconds), newest first, each shown as its own chip. */
   recent?: Partial<Record<TimerMode, number[]>>;
+  /** The focus rounds dismissed toward the next long break, counted only while the long break is on (longBreak.ts). */
+  set?: FocusSet;
 }
 
 export const presets: Record<TimerMode, number[]> = {
@@ -81,14 +84,18 @@ export const timerActions = {
     window.clearTimeout(ringTimeout);
     ringing.set(false);
   },
-  /** Dismiss a finished timer: after focus a short break is prepared (not started). */
+  /** Dismiss a finished timer: after focus a short break is prepared (not started), with the long break on the longest after every 4th round. */
   dismiss() {
     timerActions.silence();
     timer.set((s) => {
       if (!s.finished) return s;
       const mode: TimerMode = s.mode === "focus" ? "break" : "focus";
-      const duration = remembered(s, mode)[0] ?? (mode === "break" ? presets.break[0] : presets.focus[1]);
-      return { ...s, mode, duration, remaining: duration, endsAt: null, finished: false };
+      const now = Date.now();
+      // The long break ends its set; a short one leaves it as it is.
+      const set = !settings.get().timer.longBreak ? undefined : mode === "break" ? afterFocus(s.set, now) : isLong(s.set, now) ? undefined : s.set;
+      const long = mode === "break" && isLong(set, now);
+      const duration = long ? presets.break[presets.break.length - 1] : (remembered(s, mode)[0] ?? (mode === "break" ? presets.break[0] : presets.focus[1]));
+      return { ...s, mode, duration, remaining: duration, endsAt: null, finished: false, set };
     });
   },
   /** A custom duration is remembered here, when it is started, so typing or wheeling through others never pushes one out. */

@@ -2445,5 +2445,8 @@
   "Abzeichen der App": "شارة التطبيق",
   "Wert": "القيمة",
   "Einstand": "متوسط التكلفة",
-  "Kein Verlauf": "لا يوجد رسم بياني"
+  "Kein Verlauf": "لا يوجد رسم بياني",
+  "Lange Pause": "استراحة طويلة",
+  "Nach jeder 4. Fokus-Runde folgt die 15-Minuten-Pause": "بعد كل جولة تركيز رابعة تأتي استراحة الـ 15 دقيقة",
+  "Fokus-Runden bis zur langen Pause": "جولات التركيز حتى الاستراحة الطويلة"
 }

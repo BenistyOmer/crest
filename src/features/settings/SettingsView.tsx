@@ -1724,8 +1724,8 @@ function Alarm() {
 
 /** Timer: background sound while a focus timer runs, and its volume. */
 function FocusSoundSettings() {
-  const { focusSound, focusVolume } = settings.use().timer;
-  const set = (patch: Partial<{ focusSound: FocusSound; focusVolume: number }>) => updateSettings((cur) => ({ timer: { ...cur.timer, ...patch } }));
+  const { focusSound, focusVolume, longBreak } = settings.use().timer;
+  const set = (patch: Partial<{ focusSound: FocusSound; focusVolume: number; longBreak: boolean }>) => updateSettings((cur) => ({ timer: { ...cur.timer, ...patch } }));
   return (
     <Group id="settings-focus-sound">
       <Row icon="headphones" label={t("Fokus-Klang")} hint={t("Spielt, solange ein Fokus-Timer läuft")}>
@@ -1736,6 +1736,9 @@ function FocusSoundSettings() {
           <Slider label={t("Lautstärke")} value={Math.round(focusVolume * 100)} min={5} max={100} step={5} onChange={(v) => set({ focusVolume: v / 100 })} />
           <span className="tabular w-8 text-end text-caption text-label-2">{Math.round(focusVolume * 100)}</span>
         </div>
+      </Row>
+      <Row icon="coffee" label={t("Lange Pause")} hint={t("Nach jeder 4. Fokus-Runde folgt die 15-Minuten-Pause")}>
+        <Switch label={t("Lange Pause")} checked={longBreak} onChange={(longBreak) => set({ longBreak })} />
       </Row>
     </Group>
   );
