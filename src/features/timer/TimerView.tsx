@@ -24,6 +24,7 @@ import { lookTint, modeTint } from "./looks";
 import { durationText, parseDuration, wheelStep } from "./duration";
 import { MAX_LAPS, elapsedOf, elapsedText, idle, lapText, splits, swPhase } from "./stopwatch";
 import { detached, toggleDetached } from "./detach";
+import { SET_SIZE, doneIn } from "./longBreak";
 import { settings } from "../../settings/store";
 import { HeaderActions, HeaderButton } from "../../notch/header";
 import { isNative } from "../../platform/native";
@@ -162,6 +163,7 @@ function FinishedView() {
 
 function SetupView() {
   const s = timer.use();
+  const longBreak = settings.use().timer.longBreak;
   const look = settings.use().timer.look;
   // Only the HUD shows tenths; the other looks change once a second.
   const remaining = useRemaining(look === "hud");
@@ -189,14 +191,21 @@ function SetupView() {
   return (
     <div className="flex h-full flex-col justify-between px-5 pt-1 pb-2">
       <div className="flex h-7 items-center justify-between">
-        <Segmented
-          locked={running ? s.mode : null}
-          value={s.mode}
-          onChange={(m) => {
-            setEditing(false);
-            pickTab(m);
-          }}
-        />
+        <div className="flex items-center gap-2">
+          <Segmented
+            locked={running ? s.mode : null}
+            value={s.mode}
+            onChange={(m) => {
+              setEditing(false);
+              pickTab(m);
+            }}
+          />
+          {longBreak && (
+            <span className="tabular text-caption text-label-2" title={t("Fokus-Runden bis zur langen Pause")}>
+              {doneIn(s.set, Date.now())}/{SET_SIZE}
+            </span>
+          )}
+        </div>
         {/* Chips and duration field are stacked right-aligned, so nothing jumps sideways on switch, and kept to the room beside the
             Segmented: chips past it scroll sideways while the pencil stays. */}
         <div className="relative ms-2 flex h-6 min-w-0 flex-1 justify-end">

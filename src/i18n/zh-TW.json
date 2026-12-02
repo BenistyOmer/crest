@@ -2444,5 +2444,8 @@
   "Abzeichen der App": "應用程式徽章",
   "Wert": "市值",
   "Einstand": "平均成本",
-  "Kein Verlauf": "無圖表"
+  "Kein Verlauf": "無圖表",
+  "Lange Pause": "長休息",
+  "Nach jeder 4. Fokus-Runde folgt die 15-Minuten-Pause": "每完成 4 輪專注後進入 15 分鐘休息",
+  "Fokus-Runden bis zur langen Pause": "距長休息的專注輪數"
 }

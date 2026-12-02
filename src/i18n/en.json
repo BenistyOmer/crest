@@ -2445,5 +2445,8 @@
   "Abzeichen der App": "App badge",
   "Wert": "Value",
   "Einstand": "Avg. cost",
-  "Kein Verlauf": "No chart"
+  "Kein Verlauf": "No chart",
+  "Lange Pause": "Long break",
+  "Nach jeder 4. Fokus-Runde folgt die 15-Minuten-Pause": "After every 4th focus round, the 15-minute break follows",
+  "Fokus-Runden bis zur langen Pause": "Focus rounds until the long break"
 }

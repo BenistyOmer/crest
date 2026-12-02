@@ -2445,5 +2445,8 @@
   "Abzeichen der App": "Badge de l'application",
   "Wert": "Valeur",
   "Einstand": "Prix moyen",
-  "Kein Verlauf": "Pas de graphique"
+  "Kein Verlauf": "Pas de graphique",
+  "Lange Pause": "Longue pause",
+  "Nach jeder 4. Fokus-Runde folgt die 15-Minuten-Pause": "Après chaque 4e session de concentration vient la pause de 15 minutes",
+  "Fokus-Runden bis zur langen Pause": "Sessions de concentration avant la longue pause"
 }

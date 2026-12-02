@@ -2445,5 +2445,8 @@
   "Abzeichen der App": "アプリのバッジ",
   "Wert": "評価額",
   "Einstand": "平均取得単価",
-  "Kein Verlauf": "チャートなし"
+  "Kein Verlauf": "チャートなし",
+  "Lange Pause": "長い休憩",
+  "Nach jeder 4. Fokus-Runde folgt die 15-Minuten-Pause": "集中ラウンド4回ごとに15分の休憩が入ります",
+  "Fokus-Runden bis zur langen Pause": "長い休憩までの集中ラウンド"
 }
