@@ -6,24 +6,25 @@ import { Row, Switch } from "../../ui/controls";
 import { DotsSixVertical } from "../../ui/iconset";
 import { t } from "../../i18n";
 import { noWinApis } from "../../platform/native";
-import { supportsOverviewPowerButton, type OverviewPowerAction, type OverviewPowerButton } from "./powerActions";
+import { useQuick } from "./QuickControls";
+import { reorderOverviewPowerButtons, supportsOverviewPowerButton, type OverviewPowerAction, type OverviewPowerButton } from "./powerActions";
 import { powerButtonInfo } from "./powerButtonInfo";
 
 export function OverviewPowerSettings() {
   const { overview, overviewPowerButtons } = settings.use().productivity;
   const [dragging, setDragging] = useState<OverviewPowerAction | null>(null);
+  const [quick] = useQuick(overview.controls && !noWinApis);
+  const hibernateAvailable = quick?.hibernate === true;
   if (!overview.controls) return null;
 
-  const shown = overviewPowerButtons.filter(({ id }) => supportsOverviewPowerButton(id, !noWinApis));
+  const shown = overviewPowerButtons.filter(({ id }) => supportsOverviewPowerButton(id, !noWinApis, hibernateAvailable));
   const change = (edit: (buttons: OverviewPowerButton[]) => OverviewPowerButton[]) =>
     updateSettings(({ productivity }) => ({
       productivity: { ...productivity, overviewPowerButtons: edit(productivity.overviewPowerButtons) },
     }));
-  const reorder = (ids: OverviewPowerAction[]) => change((buttons) => {
-    const byId = new Map(buttons.map((button) => [button.id, button]));
-    const ordered = ids.map((id) => byId.get(id)!).values();
-    return buttons.map((button) => supportsOverviewPowerButton(button.id, !noWinApis) ? ordered.next().value ?? button : button);
-  });
+  const reorder = (ids: OverviewPowerAction[]) => change((buttons) =>
+    reorderOverviewPowerButtons(buttons, ids, !noWinApis, hibernateAvailable),
+  );
 
   return (
     <div>
