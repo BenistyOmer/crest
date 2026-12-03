@@ -7,7 +7,8 @@ import { noWinApis } from "../../platform/native";
 import { windowKind } from "../../lib/windowKind";
 import { openFile, revealFile } from "../../platform/services";
 import { demo } from "../../dev/showcase-data";
-import { glassShape } from "../../notch/glass/params";
+import { glassShape, windowsBlock } from "../../notch/glass/params";
+import { contrastMore, reducedTransparency } from "../../notch/glass/media";
 import { liveSupport } from "../../notch/glass/live";
 import { settings, updateSettings } from "../../settings/store";
 import { design, type Design } from "../../design/design";
@@ -341,6 +342,7 @@ function ThemeChoice() {
           hint={
             <>
               {fits ? t("Das offene Panel lässt den Bildschirm dahinter durchscheinen, wie Glas") : t("Nur mit der Kapsel oder wenn das offene Panel oben am Bildschirmrand hängt")}
+              <WindowsBlockNote />
               {/* The copy of the screen behind keeps Crest out of captures while it is made, which NVIDIA reads as protected content (#88). */}
               <span className="mt-1 block">{t("NVIDIA Instant Replay schaltet sich aus, sobald Crest sich aus Aufnahmen heraushält, und bleibt aus, bis du es in der NVIDIA-App wieder einschaltest")}</span>
             </>
@@ -354,6 +356,23 @@ function ThemeChoice() {
       {!noWinApis && !demo && themes.glass && support?.supported === true && <GlassAlerts />}
       {!noWinApis && !demo && themes.glass && support?.supported === true && <GlassFps />}
     </Group>
+  );
+}
+
+/** The Windows setting that keeps the glass and the bar's transparency off now (params.ts `windowsBlock`). */
+export function useWindowsBlock(): string | null {
+  return windowsBlock({ forcedColors: forcedColors.use(), contrastMore: contrastMore.use(), reducedTransparency: reducedTransparency.use() });
+}
+
+/** Under a glass or transparency control: the Windows setting that keeps it off (#141), else nothing. */
+export function WindowsBlockNote() {
+  const reason = useWindowsBlock();
+  if (!reason) return null;
+  return (
+    <span className="mt-1 flex items-start gap-1 text-caution">
+      <WarningCircle aria-hidden size={12} weight="fill" className="mt-px shrink-0" />
+      {t(reason)}
+    </span>
   );
 }
 

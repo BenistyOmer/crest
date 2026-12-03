@@ -2448,5 +2448,7 @@
   "Kein Verlauf": "لا يوجد رسم بياني",
   "Lange Pause": "استراحة طويلة",
   "Nach jeder 4. Fokus-Runde folgt die 15-Minuten-Pause": "بعد كل جولة تركيز رابعة تأتي استراحة الـ 15 دقيقة",
-  "Fokus-Runden bis zur langen Pause": "جولات التركيز حتى الاستراحة الطويلة"
+  "Fokus-Runden bis zur langen Pause": "جولات التركيز حتى الاستراحة الطويلة",
+  "Aus, solange die Transparenzeffekte von Windows aus sind": "متوقف ما دامت تأثيرات الشفافية في Windows متوقفة",
+  "Aus, solange in Windows ein Kontrastdesign an ist": "متوقف ما دام التباين العالي في Windows مفعّلًا"
 }

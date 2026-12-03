@@ -2448,5 +2448,7 @@
   "Kein Verlauf": "无图表",
   "Lange Pause": "长休息",
   "Nach jeder 4. Fokus-Runde folgt die 15-Minuten-Pause": "每完成 4 轮专注后进入 15 分钟休息",
-  "Fokus-Runden bis zur langen Pause": "距长休息的专注轮数"
+  "Fokus-Runden bis zur langen Pause": "距长休息的专注轮数",
+  "Aus, solange die Transparenzeffekte von Windows aus sind": "Windows 的透明效果关闭期间保持关闭",
+  "Aus, solange in Windows ein Kontrastdesign an ist": "Windows 高对比度开启期间保持关闭"
 }

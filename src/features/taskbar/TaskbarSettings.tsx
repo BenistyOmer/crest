@@ -19,7 +19,7 @@ import { FavoriteList } from "../launcher/FavoriteList";
 import { MoveButton } from "../launcher/FavoriteList";
 import { normalizeFavorites } from "../launcher/apps";
 import { activeTheme, darkInk } from "../themes/store";
-import { GlassFps, GlassSlider } from "../themes/ThemeSettings";
+import { GlassFps, GlassSlider, WindowsBlockNote, useWindowsBlock } from "../themes/ThemeSettings";
 import { barLook, barVeil, themeVeils } from "./look";
 import { fitIcon, HEIGHT, ICON, moveItem, START_ICONS, stepFocus, stepItem, taskbarShown, TOOL_BUTTONS, TRANSPARENCY, WIDGET_SIZE, STATUS_STYLES, type BarItem, type AppsOn, type BarEdge, type BarShape, type Combine, type EmptyDouble, type MarkStyle, type StartIcon, type StatusIcons, type StatusStyle, type SysItem, type ToolItem, type Zone } from "./model";
 import { demoBarOffered, setTaskbar } from "./store";
@@ -468,6 +468,7 @@ export function TaskbarLook() {
   // surface's Dark tokens, unless the theme colours the closed notch too, and always under Liquid Glass + (useBarSurface).
   const veils = themeVeils((surface === "notch" && !theme.closedNotch) || plus ? darkInk() : theme.vars);
   const seen = Math.round((1 - barVeil({ transparency, glass: glass && live, reduced: false, ...veils })) * 100);
+  const blocked = useWindowsBlock() !== null;
   return (
     <Group id="settings-taskbar-look">
       <Row icon="style" label={t("Stil")} hint={t("Gilt für die ganze App; ändern unter Themen")}>
@@ -550,7 +551,7 @@ export function TaskbarLook() {
           ]}
         />
       </Row>
-      <Row icon="opacity" label={t("Transparenz")}>
+      <Row icon="opacity" label={t("Transparenz")} hint={blocked ? <WindowsBlockNote /> : undefined}>
         <div className="flex w-52 items-center gap-2">
           <Slider label={t("Transparenz")} value={transparency} min={TRANSPARENCY[0]} max={TRANSPARENCY[1]} step={5} valueText={`${seen} %`} onChange={(transparency) => setTaskbar({ transparency })} />
           <span className="tabular w-14 shrink-0 text-end text-caption text-label-2">{seen} %</span>
@@ -562,6 +563,7 @@ export function TaskbarLook() {
           hint={
             <>
               {t("Zeigt live, was hinter der Taskleiste liegt, bis zu {n}-mal pro Sekunde. Solange das an ist, fehlt die Taskleiste in Screenshots, Aufnahmen und Bildschirmfreigaben.", { n: fps })}
+              <WindowsBlockNote />
               {plus && <span className="mt-1 block">{t("Mit {name} ist der Inhalt der Taskleiste immer weiß, und der Hintergrund gilt nicht", { name })}</span>}
               {plus && <span className="mt-1 block">{t("Mit {name} ist auch die Werkzeugleiste der offenen Notch live aus Glas, wenn Glas der Notch an ist; solange die Notch dann offen ist, fehlt sie in Screenshots, Aufnahmen und Bildschirmfreigaben", { name })}</span>}
               <span className="mt-1 block">{t("NVIDIA Instant Replay schaltet sich aus, sobald Crest sich aus Aufnahmen heraushält, und bleibt aus, bis du es in der NVIDIA-App wieder einschaltest")}</span>

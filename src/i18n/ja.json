@@ -2448,5 +2448,7 @@
   "Kein Verlauf": "チャートなし",
   "Lange Pause": "長い休憩",
   "Nach jeder 4. Fokus-Runde folgt die 15-Minuten-Pause": "集中ラウンド4回ごとに15分の休憩が入ります",
-  "Fokus-Runden bis zur langen Pause": "長い休憩までの集中ラウンド"
+  "Fokus-Runden bis zur langen Pause": "長い休憩までの集中ラウンド",
+  "Aus, solange die Transparenzeffekte von Windows aus sind": "Windows の透明効果がオフの間はオフです",
+  "Aus, solange in Windows ein Kontrastdesign an ist": "Windows のハイコントラストがオンの間はオフです"
 }

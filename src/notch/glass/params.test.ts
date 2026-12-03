@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   GLASS, canvasBox, copyHolds, dockNeed, dropLens, dropShape, dropTransform, glassAllowed, glassShape, liveAccepts, liveMetaOk, liveNeed, liveStep, liveZone, lodFor, metaOk, parseTint,
-  sameZone, shapeUniform, snapshotLead, takes, textureMap, visiblePart, zoneHolds, type GlassInput, type LiveMeta, type SnapshotMeta,
+  sameZone, shapeUniform, snapshotLead, takes, textureMap, visiblePart, windowsBlock, zoneHolds, type GlassInput, type LiveMeta, type SnapshotMeta,
 } from "./params.ts";
 
 const near = (a: readonly number[], b: readonly number[]) => assert.ok(a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 1e-9), `${a} vs ${b}`);
@@ -12,6 +12,16 @@ const BASE: GlassInput = {
   forcedColors: false, contrastMore: false, reducedTransparency: false, saver: false,
   fullscreen: false, hidden: false, presenting: false, cover: false, dragging: false, editing: false,
 };
+
+test("settings say which Windows setting keeps the glass and the bar's transparency off (#141)", () => {
+  const none = { forcedColors: false, contrastMore: false, reducedTransparency: false };
+  assert.equal(windowsBlock(none), null);
+  assert.equal(windowsBlock({ ...none, reducedTransparency: true }), "Aus, solange die Transparenzeffekte von Windows aus sind");
+  // A contrast theme reports forced colours, More contrast its own query: either names the contrast theme, before transparency.
+  for (const on of ["forcedColors", "contrastMore"] as const) {
+    assert.equal(windowsBlock({ ...none, [on]: true, reducedTransparency: true }), "Aus, solange in Windows ein Kontrastdesign an ist", on);
+  }
+});
 
 test("glass: on with everything it needs, off with any one thing missing or in the way", () => {
   assert.equal(glassAllowed(BASE), true);

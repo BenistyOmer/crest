@@ -2448,5 +2448,7 @@
   "Kein Verlauf": "Sem gráfico",
   "Lange Pause": "Pausa longa",
   "Nach jeder 4. Fokus-Runde folgt die 15-Minuten-Pause": "Depois de cada 4ª rodada de foco vem a pausa de 15 minutos",
-  "Fokus-Runden bis zur langen Pause": "Rodadas de foco até a pausa longa"
+  "Fokus-Runden bis zur langen Pause": "Rodadas de foco até a pausa longa",
+  "Aus, solange die Transparenzeffekte von Windows aus sind": "Desativado enquanto os efeitos de transparência do Windows estiverem desativados",
+  "Aus, solange in Windows ein Kontrastdesign an ist": "Desativado enquanto o alto contraste do Windows estiver ativado"
 }

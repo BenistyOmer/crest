@@ -2448,5 +2448,7 @@
   "Kein Verlauf": "कोई चार्ट नहीं",
   "Lange Pause": "लंबा ब्रेक",
   "Nach jeder 4. Fokus-Runde folgt die 15-Minuten-Pause": "हर चौथे फ़ोकस राउंड के बाद 15 मिनट का ब्रेक आता है",
-  "Fokus-Runden bis zur langen Pause": "लंबे ब्रेक तक फ़ोकस राउंड"
+  "Fokus-Runden bis zur langen Pause": "लंबे ब्रेक तक फ़ोकस राउंड",
+  "Aus, solange die Transparenzeffekte von Windows aus sind": "जब तक Windows के पारदर्शिता प्रभाव बंद हैं, यह बंद रहता है",
+  "Aus, solange in Windows ein Kontrastdesign an ist": "जब तक Windows उच्च कंट्रास्ट चालू है, यह बंद रहता है"
 }

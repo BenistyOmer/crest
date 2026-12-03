@@ -43,6 +43,16 @@ export interface GlassInput {
   fullscreen: boolean; hidden: boolean; presenting: boolean; cover: boolean; dragging: boolean; editing: boolean;
 }
 
+/**
+ * The Windows setting that keeps the glass off, and the bar opaque, as a note for Settings (a key for t()); null when none does (#141).
+ * shortcut: Energy saver, which stops the glass too, is read by the notch alone (status/store.ts) and not named here; add it if the
+ * settings window gets the power state.
+ */
+export function windowsBlock(i: Pick<GlassInput, "forcedColors" | "contrastMore" | "reducedTransparency">): string | null {
+  if (i.forcedColors || i.contrastMore) return "Aus, solange in Windows ein Kontrastdesign an ist";
+  return i.reducedTransparency ? "Aus, solange die Transparenzeffekte von Windows aus sind" : null;
+}
+
 /** Whether the glass may show now. Running on battery does not count: the glass costs at the opening, not at rest. */
 export function glassAllowed(i: GlassInput): boolean {
   if (!i.on || !i.windows || !i.fits || !i.webgl) return false;
