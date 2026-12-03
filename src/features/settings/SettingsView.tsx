@@ -21,6 +21,7 @@ import {
   Play,
   Plugs,
   PuzzlePiece,
+  Gauge,
   Bug,
   SlidersHorizontal,
   Sparkle,
@@ -118,6 +119,7 @@ import { HUE_PILL } from "../themes/themes";
 import { ClipboardSettings } from "../clipboard/ClipboardSettings";
 import { TranslateSettings } from "../translate/TranslateSettings";
 import { NotesSettings } from "../notes/NotesSettings";
+import { ResourcesSettings } from "./ResourcesSettings";
 import { TaskbarApps, TaskbarGeneral, TaskbarItems, TaskbarLook, useTaskbarShown } from "../taskbar/TaskbarSettings";
 import { WidgetsPage } from "../taskbar/WidgetsPage";
 import { PomeloMain, PomeloSchemaPage } from "../pomelo/PomeloSettings";
@@ -135,6 +137,7 @@ type PageId =
   | "themes"
   | "notices"
   | "plugins"
+  | "resources"
   | "taskbar"
   | "taskbar-items"
   | "taskbar-widgets"
@@ -159,6 +162,7 @@ const allPages: NavPage[] = [
   { id: "themes", label: "Themen", icon: Palette, hue: "pink" },
   { id: "notices", label: "Mitteilungen", icon: BellSimple, hue: "red" },
   { id: "plugins", label: "Plugins", icon: PuzzlePiece, hue: "green" },
+  { id: "resources", label: "Ressourcen", icon: Gauge, hue: "teal" },
   { id: "taskbar", label: "Allgemein", icon: SlidersHorizontal, hue: "slate" },
   { id: "taskbar-items", label: "Elemente", icon: Columns, hue: "blue" },
   { id: "taskbar-widgets", label: "Widgets", icon: SquaresFour, hue: "teal" },
@@ -251,6 +255,7 @@ const sectionPage: Record<string, PageId> = {
   calendar: "accounts",
   notices: "notices",
   plugins: "plugins",
+  resources: "resources",
   taskbar: "taskbar",
   "taskbar-items": "taskbar-items",
   "taskbar-widgets": "taskbar-widgets",
@@ -334,7 +339,7 @@ export function SettingsView({ chrome }: { chrome?: Chrome }) {
   const pomeloPages = usePomeloPages();
   // Plugin pages are served over http://crestplugin.localhost, which only works on Windows, and live notices have no Mac
   // version (the tool is in WINDOWS_ONLY, src/notch/tabs.ts). The Taskbar's pages show only where the bar can run.
-  const pages = [...allPages.filter((p) => (scopeOf(p.id) === "taskbar" ? taskbarShown : !(noWinApis && (p.id === "plugins" || p.id === "notices")))), ...pomeloPages];
+  const pages = [...allPages.filter((p) => (scopeOf(p.id) === "taskbar" ? taskbarShown : !(noWinApis && (p.id === "plugins" || p.id === "notices" || p.id === "resources")))), ...pomeloPages];
   // A page the list does not show (the Taskbar's, once they hide; a schema page not loaded yet) falls back to its scope's first, then General.
   const page = pages.some((p) => p.id === saved[saved.scope]) ? saved[saved.scope] : (pages.find((p) => scopeOf(p.id) === saved.scope)?.id ?? "general");
   const info = pages.find((p) => p.id === page) ?? allPages[0];
@@ -800,6 +805,7 @@ function PageContent({ page }: { page: PageId }) {
       )}
       {page === "notices" && <NoticesSettings />}
       {page === "plugins" && <PluginSettings />}
+      {page === "resources" && <ResourcesSettings />}
       {page === "ai" && (
         <>
           <Ask />

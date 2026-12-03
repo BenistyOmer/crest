@@ -41,6 +41,8 @@ mod leetcode;
 mod stripe;
 mod cloudflare;
 mod hit_test;
+#[cfg(windows)]
+mod resources;
 mod idle;
 #[cfg(windows)]
 mod loopback;
@@ -378,6 +380,7 @@ pub fn run() {
     let builder = builder
         .manage(mixer::MixerState::default())
         .manage(system::SystemState::default())
+        .manage(resources::ResourcesState::default())
         .manage(mirror::MirrorState::default())
         .manage(discord::DiscordState::default())
         .manage(vault::VaultState::default())
@@ -460,6 +463,8 @@ pub fn run() {
             usage::usage_tokens,
             #[cfg(windows)]
             system::system_stats,
+            #[cfg(windows)]
+            resources::resources_now,
             #[cfg(windows)]
             sysevents::status_seed,
             #[cfg(windows)]

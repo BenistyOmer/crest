@@ -1086,6 +1086,14 @@ export const mixer = {
   },
 };
 
+/** Crest's own processes now (src-tauri/src/resources.rs): RAM as Task Manager counts it, CPU of all cores, GPU's busiest engine. */
+export interface ResourcesNow { ramMb: number; cpuPercent: number; gpuPercent: number; crestMb: number; webviewMb: number; graphicsMb: number; pomeloMb: number }
+
+/** Settings → Resources' live figures; null where nothing reads them (a Mac, Linux, the browser). */
+export const resources = {
+  now: (): Promise<ResourcesNow | null> => (isNative && !noWinApis ? invoke<ResourcesNow | null>("resources_now") : Promise.resolve(null)),
+};
+
 export const systemControls = {
   volume: (): Promise<VolumeState> => (isNative ? invoke<VolumeState>("volume_get") : Promise.resolve({ ...mockVolume })),
   setVolume: (patch: { level?: number; muted?: boolean }): Promise<VolumeState> => {

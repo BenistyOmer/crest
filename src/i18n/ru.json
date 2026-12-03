@@ -2450,5 +2450,22 @@
   "Nach jeder 4. Fokus-Runde folgt die 15-Minuten-Pause": "После каждого 4-го раунда фокуса идёт 15-минутный перерыв",
   "Fokus-Runden bis zur langen Pause": "Раунды фокуса до длинного перерыва",
   "Aus, solange die Transparenzeffekte von Windows aus sind": "Выключено, пока в Windows отключены эффекты прозрачности",
-  "Aus, solange in Windows ein Kontrastdesign an ist": "Выключено, пока включена контрастная тема Windows"
+  "Aus, solange in Windows ein Kontrastdesign an ist": "Выключено, пока включена контрастная тема Windows",
+  "Ressourcen": "Ресурсы",
+  "Arbeitsspeicher": "Память",
+  "CPU": "ЦП",
+  "GPU": "ГП",
+  "Anteil an allen Prozessorkernen": "Доля всех ядер процессора",
+  "Crest {crest}, WebView2 {webview} (davon Grafik {graphics}), Pomelo-Rad {pomelo}": "Crest {crest}, WebView2 {webview} (из них графика {graphics}), Колесо Pomelo {pomelo}",
+  "Die am stärksten genutzte Einheit der Grafikkarte, wie im Task-Manager": "Самый загруженный блок видеокарты, как в диспетчере задач",
+  "Was am meisten kostet": "Что стоит больше всего",
+  "Die Werte sind Schätzungen, auf einem PC gemessen wie die Spalte Arbeitsspeicher im Task-Manager; auf anderen PCs weichen sie ab.": "Это оценки, измеренные на одном ПК так, как их показывает столбец «Память» диспетчера задач; на других ПК они отличаются.",
+  "Glas der Taskleiste": "Стекло панели",
+  "Glas der geschlossenen Notch und Kapsel": "Стекло закрытой выемки и капсулы",
+  "Etwa 220 MB Arbeitsspeicher, dazu Grafikspeicher, solange die Leiste zeichnet": "Около 220 МБ памяти и видеопамять, пока панель рисуется",
+  "Etwa 20 bis 35 MB Arbeitsspeicher, dazu CPU und GPU, solange sich hinter der Leiste etwas bewegt": "От 20 до 35 МБ памяти, а также ЦП и ГП, пока за панелью что-то движется",
+  "Etwa 1,5 % eines Prozessorkerns, solange sich hinter der Notch etwas ändert; Arbeitsspeicher nicht gemessen": "Около 1,5 % одного ядра, пока за выемкой что-то меняется; память не измерена",
+  "Etwa 20 bis 40 MB Arbeitsspeicher, nur in der Minute nach dem Zeigen auf die Leiste": "От 20 до 40 МБ памяти, только в течение минуты после наведения на панель",
+  "Etwa 90 MB Arbeitsspeicher beim Start, als eigener Prozess": "Около 90 МБ памяти при запуске, отдельным процессом",
+  "Mehr CPU mit jeder Stufe über 10; wie viel, ist nicht gemessen": "Больше ЦП с каждым шагом выше 10; насколько, не измерено"
 }

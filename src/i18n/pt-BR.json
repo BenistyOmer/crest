@@ -2450,5 +2450,22 @@
   "Nach jeder 4. Fokus-Runde folgt die 15-Minuten-Pause": "Depois de cada 4ª rodada de foco vem a pausa de 15 minutos",
   "Fokus-Runden bis zur langen Pause": "Rodadas de foco até a pausa longa",
   "Aus, solange die Transparenzeffekte von Windows aus sind": "Desativado enquanto os efeitos de transparência do Windows estiverem desativados",
-  "Aus, solange in Windows ein Kontrastdesign an ist": "Desativado enquanto o alto contraste do Windows estiver ativado"
+  "Aus, solange in Windows ein Kontrastdesign an ist": "Desativado enquanto o alto contraste do Windows estiver ativado",
+  "Ressourcen": "Recursos",
+  "Arbeitsspeicher": "Memória",
+  "CPU": "CPU",
+  "GPU": "GPU",
+  "Anteil an allen Prozessorkernen": "Parcela de todos os núcleos do processador",
+  "Crest {crest}, WebView2 {webview} (davon Grafik {graphics}), Pomelo-Rad {pomelo}": "Crest {crest}, WebView2 {webview} (dos quais gráficos {graphics}), Roda do Pomelo {pomelo}",
+  "Die am stärksten genutzte Einheit der Grafikkarte, wie im Task-Manager": "O mecanismo mais ocupado da placa de vídeo, como no Gerenciador de Tarefas",
+  "Was am meisten kostet": "O que mais custa",
+  "Die Werte sind Schätzungen, auf einem PC gemessen wie die Spalte Arbeitsspeicher im Task-Manager; auf anderen PCs weichen sie ab.": "São estimativas, medidas em um PC como a coluna Memória do Gerenciador de Tarefas mostra; em outros PCs variam.",
+  "Glas der Taskleiste": "Vidro da barra",
+  "Glas der geschlossenen Notch und Kapsel": "Vidro do notch fechado e da cápsula",
+  "Etwa 220 MB Arbeitsspeicher, dazu Grafikspeicher, solange die Leiste zeichnet": "Cerca de 220 MB de memória, mais memória gráfica enquanto a barra desenha",
+  "Etwa 20 bis 35 MB Arbeitsspeicher, dazu CPU und GPU, solange sich hinter der Leiste etwas bewegt": "Cerca de 20 a 35 MB de memória, mais CPU e GPU enquanto algo se move atrás da barra",
+  "Etwa 1,5 % eines Prozessorkerns, solange sich hinter der Notch etwas ändert; Arbeitsspeicher nicht gemessen": "Cerca de 1,5% de um núcleo enquanto algo muda atrás do notch; memória não medida",
+  "Etwa 20 bis 40 MB Arbeitsspeicher, nur in der Minute nach dem Zeigen auf die Leiste": "Cerca de 20 a 40 MB de memória, só no minuto depois de apontar para a barra",
+  "Etwa 90 MB Arbeitsspeicher beim Start, als eigener Prozess": "Cerca de 90 MB de memória ao iniciar, como processo próprio",
+  "Mehr CPU mit jeder Stufe über 10; wie viel, ist nicht gemessen": "Mais CPU a cada passo acima de 10; quanto não foi medido"
 }

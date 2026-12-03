@@ -640,13 +640,13 @@ fn net_totals() -> Option<[u64; 2]> {
 }
 
 /// One PDH query with a few counters; a counter that does not exist on this machine stays None.
-struct Pdh {
+pub(crate) struct Pdh {
     query: PDH_HQUERY,
     counters: Vec<Option<PDH_HCOUNTER>>,
 }
 
 impl Pdh {
-    fn open(paths: &[PCWSTR]) -> Option<Self> {
+    pub(crate) fn open(paths: &[PCWSTR]) -> Option<Self> {
         unsafe {
             let mut query = PDH_HQUERY::default();
             if PdhOpenQueryW(None, 0, &mut query) != 0 {
@@ -669,12 +669,12 @@ impl Pdh {
         }
     }
 
-    fn collect(&self) -> bool {
+    pub(crate) fn collect(&self) -> bool {
         unsafe { PdhCollectQueryData(self.query) == 0 }
     }
 
     /// (instance, value) of counter `i`; empty when it has no valid instance.
-    fn read(&self, i: usize) -> Vec<(String, f64)> {
+    pub(crate) fn read(&self, i: usize) -> Vec<(String, f64)> {
         let Some(Some(counter)) = self.counters.get(i).copied() else { return Vec::new() };
         unsafe {
             let (mut size, mut count) = (0u32, 0u32);

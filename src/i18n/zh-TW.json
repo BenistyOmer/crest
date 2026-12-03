@@ -2449,5 +2449,22 @@
   "Nach jeder 4. Fokus-Runde folgt die 15-Minuten-Pause": "每完成 4 輪專注後進入 15 分鐘休息",
   "Fokus-Runden bis zur langen Pause": "距長休息的專注輪數",
   "Aus, solange die Transparenzeffekte von Windows aus sind": "Windows 的透明效果關閉期間保持關閉",
-  "Aus, solange in Windows ein Kontrastdesign an ist": "Windows 高對比開啟期間保持關閉"
+  "Aus, solange in Windows ein Kontrastdesign an ist": "Windows 高對比開啟期間保持關閉",
+  "Ressourcen": "資源",
+  "Arbeitsspeicher": "記憶體",
+  "CPU": "CPU",
+  "GPU": "GPU",
+  "Anteil an allen Prozessorkernen": "佔全部處理器核心的比例",
+  "Crest {crest}, WebView2 {webview} (davon Grafik {graphics}), Pomelo-Rad {pomelo}": "Crest {crest}，WebView2 {webview}（其中圖形 {graphics}），Pomelo 轉盤 {pomelo}",
+  "Die am stärksten genutzte Einheit der Grafikkarte, wie im Task-Manager": "顯示卡中最忙的引擎，與工作管理員一致",
+  "Was am meisten kostet": "最耗資源的項目",
+  "Die Werte sind Schätzungen, auf einem PC gemessen wie die Spalte Arbeitsspeicher im Task-Manager; auf anderen PCs weichen sie ab.": "這些是估計值，在一台電腦上依工作管理員「記憶體」欄的方式測得；在其他電腦上會有所不同。",
+  "Glas der Taskleiste": "工作列玻璃",
+  "Glas der geschlossenen Notch und Kapsel": "收起的瀏海和膠囊的玻璃",
+  "Etwa 220 MB Arbeitsspeicher, dazu Grafikspeicher, solange die Leiste zeichnet": "約 220 MB 記憶體，另加工作列繪製時的顯示記憶體",
+  "Etwa 20 bis 35 MB Arbeitsspeicher, dazu CPU und GPU, solange sich hinter der Leiste etwas bewegt": "約 20 到 35 MB 記憶體，另加工作列後方有內容移動時的 CPU 和 GPU",
+  "Etwa 1,5 % eines Prozessorkerns, solange sich hinter der Notch etwas ändert; Arbeitsspeicher nicht gemessen": "瀏海後方有內容變化時約佔一個處理器核心的 1.5%；記憶體未測量",
+  "Etwa 20 bis 40 MB Arbeitsspeicher, nur in der Minute nach dem Zeigen auf die Leiste": "約 20 到 40 MB 記憶體，僅在指標指向工作列後的一分鐘內",
+  "Etwa 90 MB Arbeitsspeicher beim Start, als eigener Prozess": "啟動時約 90 MB 記憶體，作為獨立處理程序",
+  "Mehr CPU mit jeder Stufe über 10; wie viel, ist nicht gemessen": "高於 10 後每多一級 CPU 就更多；具體多少未測量"
 }

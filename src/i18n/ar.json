@@ -2450,5 +2450,22 @@
   "Nach jeder 4. Fokus-Runde folgt die 15-Minuten-Pause": "بعد كل جولة تركيز رابعة تأتي استراحة الـ 15 دقيقة",
   "Fokus-Runden bis zur langen Pause": "جولات التركيز حتى الاستراحة الطويلة",
   "Aus, solange die Transparenzeffekte von Windows aus sind": "متوقف ما دامت تأثيرات الشفافية في Windows متوقفة",
-  "Aus, solange in Windows ein Kontrastdesign an ist": "متوقف ما دام التباين العالي في Windows مفعّلًا"
+  "Aus, solange in Windows ein Kontrastdesign an ist": "متوقف ما دام التباين العالي في Windows مفعّلًا",
+  "Ressourcen": "الموارد",
+  "Arbeitsspeicher": "الذاكرة",
+  "CPU": "المعالج",
+  "GPU": "معالج الرسومات",
+  "Anteil an allen Prozessorkernen": "حصة من كل أنوية المعالج",
+  "Crest {crest}, WebView2 {webview} (davon Grafik {graphics}), Pomelo-Rad {pomelo}": "Crest {crest}، WebView2 {webview} (منها الرسومات {graphics})، عجلة Pomelo {pomelo}",
+  "Die am stärksten genutzte Einheit der Grafikkarte, wie im Task-Manager": "أكثر محركات بطاقة الرسومات انشغالًا، كما في مدير المهام",
+  "Was am meisten kostet": "ما يكلّف أكثر",
+  "Die Werte sind Schätzungen, auf einem PC gemessen wie die Spalte Arbeitsspeicher im Task-Manager; auf anderen PCs weichen sie ab.": "هذه تقديرات قيست على جهاز واحد كما يعرضها عمود الذاكرة في مدير المهام، وتختلف على الأجهزة الأخرى.",
+  "Glas der Taskleiste": "زجاج الشريط",
+  "Glas der geschlossenen Notch und Kapsel": "زجاج النتوء المغلق والكبسولة",
+  "Etwa 220 MB Arbeitsspeicher, dazu Grafikspeicher, solange die Leiste zeichnet": "نحو 220 ميغابايت من الذاكرة، إضافة إلى ذاكرة الرسومات أثناء رسم الشريط",
+  "Etwa 20 bis 35 MB Arbeitsspeicher, dazu CPU und GPU, solange sich hinter der Leiste etwas bewegt": "نحو 20 إلى 35 ميغابايت من الذاكرة، إضافة إلى المعالج ومعالج الرسومات أثناء تحرك شيء خلف الشريط",
+  "Etwa 1,5 % eines Prozessorkerns, solange sich hinter der Notch etwas ändert; Arbeitsspeicher nicht gemessen": "نحو 1.5% من نواة معالج واحدة أثناء تغيّر شيء خلف النتوء؛ الذاكرة لم تُقس",
+  "Etwa 20 bis 40 MB Arbeitsspeicher, nur in der Minute nach dem Zeigen auf die Leiste": "نحو 20 إلى 40 ميغابايت من الذاكرة، فقط في الدقيقة التي تلي الإشارة إلى الشريط",
+  "Etwa 90 MB Arbeitsspeicher beim Start, als eigener Prozess": "نحو 90 ميغابايت من الذاكرة عند البدء، كعملية مستقلة",
+  "Mehr CPU mit jeder Stufe über 10; wie viel, ist nicht gemessen": "استهلاك أكبر للمعالج مع كل خطوة فوق 10؛ المقدار لم يُقس"
 }

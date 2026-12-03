@@ -2450,5 +2450,22 @@
   "Nach jeder 4. Fokus-Runde folgt die 15-Minuten-Pause": "After every 4th focus round, the 15-minute break follows",
   "Fokus-Runden bis zur langen Pause": "Focus rounds until the long break",
   "Aus, solange die Transparenzeffekte von Windows aus sind": "Off while Windows' transparency effects are off",
-  "Aus, solange in Windows ein Kontrastdesign an ist": "Off while a contrast theme is on in Windows"
+  "Aus, solange in Windows ein Kontrastdesign an ist": "Off while a contrast theme is on in Windows",
+  "Ressourcen": "Resources",
+  "Arbeitsspeicher": "Memory",
+  "CPU": "CPU",
+  "GPU": "GPU",
+  "Anteil an allen Prozessorkernen": "Share of all processor cores",
+  "Crest {crest}, WebView2 {webview} (davon Grafik {graphics}), Pomelo-Rad {pomelo}": "Crest {crest}, WebView2 {webview} (graphics {graphics} of it), Pomelo wheel {pomelo}",
+  "Die am stärksten genutzte Einheit der Grafikkarte, wie im Task-Manager": "The graphics card's busiest engine, as in Task Manager",
+  "Was am meisten kostet": "What costs the most",
+  "Die Werte sind Schätzungen, auf einem PC gemessen wie die Spalte Arbeitsspeicher im Task-Manager; auf anderen PCs weichen sie ab.": "These are estimates, measured on one PC as Task Manager's Memory column shows it; on other PCs they differ.",
+  "Glas der Taskleiste": "Taskbar glass",
+  "Glas der geschlossenen Notch und Kapsel": "Glass on the closed notch and capsule",
+  "Etwa 220 MB Arbeitsspeicher, dazu Grafikspeicher, solange die Leiste zeichnet": "About 220 MB of memory, plus graphics memory while the bar draws",
+  "Etwa 20 bis 35 MB Arbeitsspeicher, dazu CPU und GPU, solange sich hinter der Leiste etwas bewegt": "About 20 to 35 MB of memory, plus CPU and GPU while something moves behind the bar",
+  "Etwa 1,5 % eines Prozessorkerns, solange sich hinter der Notch etwas ändert; Arbeitsspeicher nicht gemessen": "About 1.5% of a processor core while something changes behind the notch; memory not measured",
+  "Etwa 20 bis 40 MB Arbeitsspeicher, nur in der Minute nach dem Zeigen auf die Leiste": "About 20 to 40 MB of memory, only in the minute after you point at the bar",
+  "Etwa 90 MB Arbeitsspeicher beim Start, als eigener Prozess": "About 90 MB of memory at the start, as a process of its own",
+  "Mehr CPU mit jeder Stufe über 10; wie viel, ist nicht gemessen": "More CPU with each step above 10; how much is not measured"
 }

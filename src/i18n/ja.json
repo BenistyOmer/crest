@@ -2450,5 +2450,22 @@
   "Nach jeder 4. Fokus-Runde folgt die 15-Minuten-Pause": "集中ラウンド4回ごとに15分の休憩が入ります",
   "Fokus-Runden bis zur langen Pause": "長い休憩までの集中ラウンド",
   "Aus, solange die Transparenzeffekte von Windows aus sind": "Windows の透明効果がオフの間はオフです",
-  "Aus, solange in Windows ein Kontrastdesign an ist": "Windows のハイコントラストがオンの間はオフです"
+  "Aus, solange in Windows ein Kontrastdesign an ist": "Windows のハイコントラストがオンの間はオフです",
+  "Ressourcen": "リソース",
+  "Arbeitsspeicher": "メモリ",
+  "CPU": "CPU",
+  "GPU": "GPU",
+  "Anteil an allen Prozessorkernen": "すべてのプロセッサ コアに対する割合",
+  "Crest {crest}, WebView2 {webview} (davon Grafik {graphics}), Pomelo-Rad {pomelo}": "Crest {crest}、WebView2 {webview} (うちグラフィックス {graphics})、Pomelo ホイール {pomelo}",
+  "Die am stärksten genutzte Einheit der Grafikkarte, wie im Task-Manager": "タスク マネージャーと同じく、グラフィックス カードで最も使われているエンジン",
+  "Was am meisten kostet": "負荷が大きいもの",
+  "Die Werte sind Schätzungen, auf einem PC gemessen wie die Spalte Arbeitsspeicher im Task-Manager; auf anderen PCs weichen sie ab.": "これは推定値で、1 台の PC でタスク マネージャーのメモリ列と同じ方法で測りました。ほかの PC では異なります。",
+  "Glas der Taskleiste": "タスクバーのガラス",
+  "Glas der geschlossenen Notch und Kapsel": "閉じたノッチとカプセルのガラス",
+  "Etwa 220 MB Arbeitsspeicher, dazu Grafikspeicher, solange die Leiste zeichnet": "約 220 MB のメモリと、バーの描画中のグラフィックス メモリ",
+  "Etwa 20 bis 35 MB Arbeitsspeicher, dazu CPU und GPU, solange sich hinter der Leiste etwas bewegt": "約 20〜35 MB のメモリと、バーの後ろで何かが動いている間の CPU と GPU",
+  "Etwa 1,5 % eines Prozessorkerns, solange sich hinter der Notch etwas ändert; Arbeitsspeicher nicht gemessen": "ノッチの後ろで何かが変わる間、プロセッサ コア 1 つの約 1.5%。メモリは未計測",
+  "Etwa 20 bis 40 MB Arbeitsspeicher, nur in der Minute nach dem Zeigen auf die Leiste": "約 20〜40 MB のメモリ。バーを指した後の 1 分間だけ",
+  "Etwa 90 MB Arbeitsspeicher beim Start, als eigener Prozess": "起動時に約 90 MB のメモリ。別のプロセスとして",
+  "Mehr CPU mit jeder Stufe über 10; wie viel, ist nicht gemessen": "10 を超える段階ごとに CPU が増えます。どれだけかは未計測"
 }
