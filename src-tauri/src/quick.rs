@@ -1,4 +1,4 @@
-//! Overview's quick controls: Wi-Fi and Bluetooth radios, the dark theme, and lock, sleep, restart and shut down.
+//! Overview's quick controls: Wi-Fi and Bluetooth radios, the dark theme, and lock, sleep, display off, restart and shut down.
 //!
 //! - Radios: `Windows.Devices.Radios`, the API the quick settings use; a PC without a Wi-Fi or Bluetooth radio reports none.
 //! - Dark theme: the two values Settings, Personalisation, Colours writes, then the broadcast that makes open windows repaint.
@@ -10,7 +10,7 @@ use windows::Devices::Radios::{Radio, RadioAccessStatus, RadioKind, RadioState};
 use windows::Win32::Foundation::{LPARAM, WPARAM};
 use windows::Win32::System::Com::{CoInitializeEx, COINIT_MULTITHREADED};
 use windows::Win32::System::Registry::{RegGetValueW, RegSetKeyValueW, HKEY_CURRENT_USER, REG_DWORD, RRF_RT_REG_DWORD};
-use windows::Win32::UI::WindowsAndMessaging::{SendMessageTimeoutW, HWND_BROADCAST, SMTO_ABORTIFHUNG, WM_SETTINGCHANGE};
+use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, SendMessageTimeoutW, HWND_BROADCAST, SC_MONITORPOWER, SMTO_ABORTIFHUNG, WM_SETTINGCHANGE, WM_SYSCOMMAND};
 
 pub(crate) const PERSONALIZE: windows::core::PCWSTR = w!(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
 
@@ -119,7 +119,14 @@ pub fn quick_dark(on: bool) -> Result<(), String> {
     Ok(())
 }
 
-/// "lock", "sleep", "hibernate", "restart" or "shutdown". The frontend asks for a second click before all but lock.
+/// Turns the displays off after the click's event has settled, leaving the session and computer running.
+fn display_off() -> Result<(), String> {
+    // Let the WebView finish dispatching the click before Windows turns off the display that owns it.
+    std::thread::sleep(std::time::Duration::from_millis(100));
+    unsafe { PostMessageW(Some(HWND_BROADCAST), WM_SYSCOMMAND, WPARAM(SC_MONITORPOWER as usize), LPARAM(2)) }.map_err(|e| e.to_string())
+}
+
+/// "lock", "sleep", "hibernate", "displayOff", "restart" or "shutdown". The frontend asks for a second click before all but lock and displayOff.
 #[tauri::command(async)]
 pub fn quick_power(action: String) -> Result<(), String> {
     use windows::Win32::System::Power::SetSuspendState;
@@ -129,6 +136,7 @@ pub fn quick_power(action: String) -> Result<(), String> {
         // Not hibernate, not forced, wake events kept.
         "sleep" => unsafe { SetSuspendState(false, false, false) }.then_some(()).ok_or_else(|| "failed".to_string()),
         "hibernate" => unsafe { SetSuspendState(true, false, false) }.then_some(()).ok_or_else(|| "failed".to_string()),
+        "displayOff" => display_off(),
         "restart" | "shutdown" => {
             use std::os::windows::process::CommandExt;
             const CREATE_NO_WINDOW: u32 = 0x0800_0000;

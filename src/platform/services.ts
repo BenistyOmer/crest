@@ -988,7 +988,7 @@ export interface QuickState {
   /** Hibernation is on in Windows, so Overview shows its button (#103); always false on a Mac. */
   hibernate: boolean;
 }
-export type PowerAction = "lock" | "sleep" | "hibernate" | "restart" | "shutdown";
+export type PowerAction = "lock" | "sleep" | "hibernate" | "restart" | "shutdown" | "displayOff";
 const mockQuick: QuickState = { wifi: true, bluetooth: true, dark: true, micMuted: false, hibernate: true };
 /** The quick panel's Wi-Fi page in the dev server: one network of each kind. */
 const SAMPLE_WIFI: WifiList = {
@@ -1133,7 +1133,11 @@ export const systemControls = {
     const off = listen("status://mic", handler);
     return () => void off.then((f) => f());
   },
-  power: (action: PowerAction): Promise<void> => (isNative ? invoke("quick_power", { action }) : Promise.resolve()),
+  /** Turns the displays off without suspending Windows; only the Windows native build supports this action. */
+  power: (action: PowerAction): Promise<void> => {
+    if (isNative && noWinApis && action === "displayOff") return Promise.reject(new Error("unsupported"));
+    return isNative ? invoke("quick_power", { action }) : Promise.resolve();
+  },
   outputs: (): Promise<AudioOutput[]> => (isNative ? invoke<AudioOutput[]>("audio_outputs") : Promise.resolve(mockOutputs.map((o) => ({ ...o })))),
   setOutput: (id: string): Promise<void> => {
     if (isNative) return invoke("audio_set_output", { id });
