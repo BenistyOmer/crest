@@ -177,7 +177,12 @@ fn follow() -> bool {
                 return;
             }
         }
-        let _ = Command::new("kill").arg(pid.to_string()).status();
+        // Only while the process is still the one followed (`running` is cleared once it has been waited for), so a pid that was
+        // reused is never signalled.
+        if shared().running {
+            // SAFETY: kill(2) with a pid and a signal number touches no memory.
+            unsafe { libc::kill(pid as libc::pid_t, libc::SIGTERM) };
+        }
     });
     let mut model = Model::default();
     for array in serde_json::Deserializer::from_reader(BufReader::new(stdout)).into_iter::<Value>().flatten() {

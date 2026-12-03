@@ -5,10 +5,12 @@
 pub mod audio;
 pub mod clipboard;
 pub mod files;
+pub mod controls;
 pub mod input;
 pub mod media;
 pub mod mixer;
 pub mod pipewire;
+pub mod quick;
 pub mod secrets;
 pub mod mirror;
 

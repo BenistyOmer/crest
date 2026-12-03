@@ -51,6 +51,8 @@ TLS is rustls on Linux, so there is no `libssl-dev`. `npm run tauri dev` and `ca
 
 A Wayland client cannot place its own window or read the pointer, so on a Wayland session Crest runs through XWayland (`GDK_BACKEND=x11`, set in `main.rs`). `CREST_WAYLAND=1` keeps native Wayland, where the notch will not stay at the screen edge. The Rust side of the port is `src-tauri/src/linux/`, which mirrors `macos/`; call sites reach either through the `native` alias in `lib.rs`. The app does not look for updates on Linux (`latest.json` has no Linux entry).
 
+Global shortcuts (Settings, Window) are X11 key grabs, and on a Wayland session they did not work from other apps on GNOME 50: the notch opens by hover or from the tray icon instead. The `GlobalShortcuts` portal is the way to make them work there; it is not done yet.
+
 ### Microsoft Store build
 
 The Store gets its own package, built with the `store` Cargo feature:

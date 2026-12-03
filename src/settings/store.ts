@@ -1,5 +1,5 @@
 import { createStore, setAside } from "../lib/store";
-import { isLinux, noWinApis } from "../platform/native";
+import { isMac, isLinux, noWinApis } from "../platform/native";
 import { isLanguage, type LanguageSetting } from "../i18n/core";
 import type { AlarmDuration, AlarmSound } from "../lib/sound";
 import { CLOSED_DEFAULTS, normalizeClosed, type ClosedSettings } from "../notch/row/parts";
@@ -389,7 +389,7 @@ function migrate({ language: _old, ...s }: Settings & { language?: unknown }): S
       ...s.productivity,
       search: normalizeSearch(s.productivity?.search),
       water: normalizeWater(s.productivity?.water),
-      overview: normalizeOverviewParts(s.productivity?.overview, noWinApis),
+      overview: normalizeOverviewParts(s.productivity?.overview, isMac),
     },
     terminal: { ...defaults.terminal, ...s.terminal },
     music: { ...defaults.music, ...s.music, lyricSources: normalizeSources(s.music?.lyricSources) },
