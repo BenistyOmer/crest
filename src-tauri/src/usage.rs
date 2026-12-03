@@ -694,16 +694,28 @@ fn app_data() -> Option<PathBuf> {
     }
 }
 
+/// `agy.exe` in winget's package folder for the CLI (`%LOCALAPPDATA%\Microsoft\WinGet\Packages\Google.AntigravityCLI_<source>`).
+fn winget_agy(local: &Path) -> Option<PathBuf> {
+    std::fs::read_dir(local.join("Microsoft").join("WinGet").join("Packages"))
+        .ok()?
+        .flatten()
+        .map(|entry| entry.path().join("agy.exe"))
+        .find(|exe| exe.parent().and_then(Path::file_name).is_some_and(|n| n.to_string_lossy().starts_with("Google.AntigravityCLI_")) && exe.is_file())
+}
+
 /// Runs the CLI's own `/usage` and returns what it prints. `agy` from PATH, otherwise
 /// from its default install folder.
 fn run_agy() -> Result<String, Fail> {
     use std::io::Read;
     use std::process::{Command, Stdio};
 
-    let installed = std::env::var_os("LOCALAPPDATA").map(|dir| PathBuf::from(dir).join("agy").join("bin").join("agy.exe"));
+    let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+    let installed = local.as_ref().map(|dir| dir.join("agy").join("bin").join("agy.exe"));
+    // winget's install adds its folder to PATH, which a Crest started before it does not have yet.
+    let winget = local.as_deref().filter(|_| cfg!(windows)).and_then(winget_agy);
     // A Mac app opened from the Finder has no shell PATH: also where Homebrew and installers put the CLI.
     let mac: &[&str] = if cfg!(target_os = "macos") { &["/opt/homebrew/bin/agy", "/usr/local/bin/agy"] } else { &[] };
-    let mut child = [Some(PathBuf::from("agy")), installed]
+    let mut child = [Some(PathBuf::from("agy")), installed, winget]
         .into_iter()
         .flatten()
         .chain(mac.iter().map(PathBuf::from))
@@ -1165,6 +1177,22 @@ fn parse_iso_ms(s: &str) -> Option<u64> {
 mod tests {
     use super::{claude_org, claude_web_plan, desktop_token, open_chromium_secret, claude_windows, csrf_token, find_jwt_after, find_jwt_in_file, logged_http_port, quota_windows, next_utc, parse_agy_usage, parse_deepseek, parse_iso_ms, parse_openrouter, parse_retry_after, parse_zai, read_tail};
     use serde_json::json;
+
+    #[test]
+    fn agy_installed_by_winget_is_found_in_its_package_folder() {
+        let local = std::env::temp_dir().join(format!("crest-agy-winget-{}", std::process::id()));
+        let packages = local.join("Microsoft").join("WinGet").join("Packages");
+        let _ = std::fs::remove_dir_all(&local);
+        std::fs::create_dir_all(packages.join("Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe")).unwrap();
+        assert_eq!(super::winget_agy(&local), None);
+        let folder = packages.join("Google.AntigravityCLI_Microsoft.Winget.Source_8wekyb3d8bbwe");
+        std::fs::create_dir_all(&folder).unwrap();
+        // The folder alone, without the executable, is not a CLI.
+        assert_eq!(super::winget_agy(&local), None);
+        std::fs::write(folder.join("agy.exe"), b"").unwrap();
+        assert_eq!(super::winget_agy(&local), Some(folder.join("agy.exe")));
+        let _ = std::fs::remove_dir_all(&local);
+    }
 
     #[test]
     fn tail_starts_at_a_whole_line() {
