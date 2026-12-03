@@ -146,6 +146,11 @@ pub(crate) fn warm() {
     let _ = with_gpu(|_| Ok(()));
 }
 
+/// On the animation's thread after a while without an animation (overlay.rs `IDLE`): the device goes, with its memory.
+pub(crate) fn release() {
+    GPU.with_borrow_mut(|slot| *slot = None);
+}
+
 fn bitmap_props(target: bool) -> D2D1_BITMAP_PROPERTIES1 {
     D2D1_BITMAP_PROPERTIES1 {
         pixelFormat: D2D1_PIXEL_FORMAT { format: DXGI_FORMAT_B8G8R8A8_UNORM, alphaMode: D2D1_ALPHA_MODE_PREMULTIPLIED },

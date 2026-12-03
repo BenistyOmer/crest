@@ -46,9 +46,15 @@ pub fn taskbar_window_animation(kind: String) {
     set_look(look(&kind));
     if current().is_some() && super::bar::enabled() {
         sysanim::hold();
-        overlay::warm();
     } else {
         sysanim::give_back();
+    }
+}
+
+/// The pointer reached a bar (hit_test.rs): Genie's device gets ready for the click that may follow, unless no look is chosen.
+pub(crate) fn ready() {
+    if current().is_some() {
+        overlay::warm();
     }
 }
 

@@ -8,6 +8,7 @@ import { t } from "../../../i18n";
 import { partInfo } from "../../../notch/row/partInfo";
 import type { PartId } from "../../../notch/row/parts";
 import { isNative } from "../../../platform/native";
+import { BarRest } from "./BarRest";
 import { postFiles } from "../../../platform/drop";
 import { launcher, openCloudflareDashboard, openStripeDashboard, systemControls, taskbar } from "../../../platform/services";
 import { settings } from "../../../settings/store";
@@ -1017,6 +1018,7 @@ export function TaskbarWindow() {
   const drop = <TrayDrop bar={bar} more={trayMore} size={trayIcon(size)} gap={between} />;
   return (
     <BarEdgeContext value={edge}>
+    <BarRest panel={Boolean(open)} menu={menu !== null} card={preview !== null} dragging={dragging} />
     <div
       // Clipped, so the bar slid off the screen leaves #root nothing to scroll to when one of its buttons takes the focus.
       className={`flex h-full flex-col ${edge === "top" ? "justify-start" : "justify-end"} overflow-clip`}
