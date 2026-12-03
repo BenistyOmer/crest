@@ -6,7 +6,7 @@ import { Waves } from "./Waves";
 import { News } from "./News";
 import { Catalog } from "./Catalog";
 import { DEMO_FULL, DEMO_ORIGIN } from "./demo";
-import { num, useStats, weekTotal } from "./live";
+import { num, useDownloads, useStats, weekTotal } from "./live";
 import { useWide } from "./wide";
 import { RELEASE } from "./release";
 import { Faq, Footer, Install, Make, Mark, Nav, Privacy, REPO, Rise } from "./Sections";
@@ -175,15 +175,15 @@ function Desk({ live }: { live: boolean }) {
   );
 }
 
-/** The download total of the GitHub releases, read when the site is built (downloads.ts), linked to them; nothing without it. */
+/** The download total of the GitHub releases (live.ts `useDownloads`), linked to them; nothing until it is read. */
 function Downloads() {
-  const d = __SITE_DOWNLOADS__;
-  if (!d?.total) return null;
+  const total = useDownloads();
+  if (!total) return null;
   return (
     <a className="hero-live" href={`${REPO}/releases`}>
       <GithubLogo size={16} weight="fill" aria-hidden="true" />
       <span>
-        <strong>{num(d.total)}</strong> downloads
+        <strong>{num(total)}</strong> downloads
       </span>
     </a>
   );

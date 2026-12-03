@@ -24,6 +24,20 @@ export function useStats() {
   return s;
 }
 
+/**
+ * The download total, the installers, portable zips and Mac builds taken from GitHub (site/stats-worker/src/handle.js), the README
+ * badge's figure. Undefined while reading, null once it fails.
+ */
+export function useDownloads() {
+  const [n, setN] = useState<number | null | undefined>(undefined);
+  useEffect(() => {
+    fetch("/api/downloads")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((d: { total: number }) => setN(d.total), () => setN(null));
+  }, []);
+  return n;
+}
+
 export const num = (n: number) => n.toLocaleString("en-GB");
 
 /** The last seven days' counts added up, today included. Each day counts a computer once, so one that ran every day counts seven times. */

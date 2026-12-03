@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
-import { DAYS, handle, parsePing } from '../src/handle.js';
+import { DAYS, handle, installDownloads, parsePing, readDownloads } from '../src/handle.js';
 import { d1Store } from '../src/store.js';
 
 function d1() {
@@ -87,4 +87,40 @@ test('prune keeps the totals of past days and drops their breakdowns', async () 
 
 test('other paths are not this Worker', async () => {
   assert.equal((await handle(new Request('https://crestisland.app/api/other'), d1Store(d1()))).status, 404);
+});
+
+const release = (...files) => ({ assets: files.map(([name, download_count]) => ({ name, download_count })) });
+
+test('only the files that install or update Crest count as downloads', () => {
+  const releases = [
+    release(
+      ['Crest_1.4.2_x64-setup.exe', 400], ['Crest_1.4.2_x64-setup.exe.sig', 6], ['Crest_1.4.2_arm64-setup.exe', 20],
+      ['Crest-1.4.2-Portable-x64.zip', 170], ['Crest-1.4.2-Portable-arm64.zip', 40], ['Crest-1.4.2-Portable-x64.zip.sig', 5],
+      ['Crest_1.4.2_aarch64.dmg', 12], ['Crest_aarch64.app.tar.gz', 9], ['Crest_aarch64.app.tar.gz.sig', 3],
+      ['latest.json', 3200], ['SHA256SUMS', 4],
+    ),
+    // The wallpapers' release
+    release(['simon-lee-egWTpKFu8rU.jpg', 30], ['CREDITS.md', 2]),
+    release(),
+  ];
+  assert.equal(installDownloads(releases), 400 + 20 + 170 + 40 + 12 + 9);
+});
+
+test('the releases are read page by page until a short one', async () => {
+  const asked = [];
+  const pages = [Array.from({ length: 100 }, () => release(['a-setup.exe', 1])), [release(['b.dmg', 5])]];
+  const total = await readDownloads(async (page) => (asked.push(page), pages[page - 1]));
+  assert.deepEqual(asked, [1, 2]);
+  assert.equal(total, 105);
+});
+
+test('/api/downloads answers the total, or 503 while it cannot be read', async () => {
+  const now = new Date('2026-12-03T19:00:00Z');
+  const ok = await handle(new Request('https://crestisland.app/api/downloads'), d1Store(d1()), { now, downloads: async () => 5527 });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(await ok.json(), { total: 5527, read: '2026-12-03T19:00:00.000Z' });
+  const none = await handle(new Request('https://crestisland.app/api/downloads'), d1Store(d1()), { now, downloads: async () => null });
+  assert.equal(none.status, 503);
+  const post = await handle(new Request('https://crestisland.app/api/downloads', { method: 'POST' }), d1Store(d1()), { downloads: async () => 1 });
+  assert.equal(post.status, 405);
 });

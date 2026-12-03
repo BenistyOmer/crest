@@ -1,4 +1,5 @@
-# The Worker behind the daily count: the app's ping and the site's /stats/ page. Deploy from this folder.
+# The Worker behind the daily count (the app's ping and the site's /stats/ page) and the download total of the site and the
+# README's badge. Deploy from this folder.
 # Once, before the first deploy:
 #   npx wrangler d1 create crest-stats                          (done: its id is in database_id below)
 #   npx wrangler d1 execute crest-stats --remote --file schema.sql
@@ -9,8 +10,10 @@ compatibility_date = "2026-10-01"
 routes = [
   { pattern = "crestisland.app/api/ping", zone_name = "crestisland.app" },
   { pattern = "crestisland.app/api/stats", zone_name = "crestisland.app" },
+  { pattern = "crestisland.app/api/downloads", zone_name = "crestisland.app" },
   { pattern = "www.crestisland.app/api/ping", zone_name = "crestisland.app" },
   { pattern = "www.crestisland.app/api/stats", zone_name = "crestisland.app" },
+  { pattern = "www.crestisland.app/api/downloads", zone_name = "crestisland.app" },
 ]
 # Only those routes: no *.workers.dev address and no preview addresses
 workers_dev = false

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { num, useStats, weekTotal } from "../live";
+import { num, useDownloads, useStats, weekTotal } from "../live";
 import { mount, Page } from "../Page";
 import { REPO, Rise } from "../Sections";
 import { ArrowUpRight } from "../icons";
@@ -84,15 +84,15 @@ function Today() {
 /** The two figures in the page's green head: this week's live count, the last seven days added up (zero until anyone is counted), and the README's download total. */
 function HeadFigures() {
   const s = useStats();
-  const d = __SITE_DOWNLOADS__;
+  const total = useDownloads();
   return (
     <>
       <span className="head-fig">
         <strong>{s === undefined ? "…" : num(s ? weekTotal(s.days) : 0)}</strong> computers ran Crest this week, live
       </span>
-      {d && (
+      {total !== null && (
         <span className="head-fig">
-          <strong>{num(d.total)}</strong> downloads from GitHub
+          <strong>{total === undefined ? "…" : num(total)}</strong> downloads from GitHub
         </span>
       )}
     </>
@@ -109,7 +109,7 @@ function StatsPage() {
       <section className="sec stats" aria-labelledby="downloads-title">
         <Rise><h2 id="downloads-title">Downloads</h2></Rise>
         <p className="body stats-note">
-          The figure at the top is every file of every release on GitHub, the same total as the README's badge, updates included. The Microsoft Store keeps its own figures, which are not public.{" "}
+          The figure at the top counts the installers, the portable zips and the Mac builds downloaded from GitHub, the same total as the README's badge. Updates count too, since Crest downloads the same files to update; their signatures and the update checks do not. The Microsoft Store keeps its own figures, which are not public.{" "}
           <a className="textlink" href={`${REPO}/releases`}>Every release <ArrowUpRight size={16} weight="bold" aria-hidden="true" /></a>
         </p>
       </section>
