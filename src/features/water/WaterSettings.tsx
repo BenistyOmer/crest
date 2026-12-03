@@ -8,6 +8,7 @@ import { formatMl } from "./format";
 import { SEARCH_ENGINES, type SearchSetting } from "../overview/search";
 import { OVERVIEW_PARTS, WINDOWS_ONLY, setOverviewPart, type OverviewPart } from "../overview/parts";
 import { stopAwake } from "../overview/store";
+import { OverviewPowerSettings } from "../overview/OverviewPowerSettings";
 import { hueVar, useIconColors, type Hue } from "../themes/hues";
 import { isMac, noWinApis } from "../../platform/native";
 import { Clock, CloudSun, Coffee, Moon, Play, SlidersHorizontal, SpeakerHigh, Sun, Trash, type Icon } from "../../ui/iconset";
@@ -101,6 +102,7 @@ export function ProductivitySettings() {
           />
         </Row>
         <OverviewParts />
+        <OverviewPowerSettings />
       </Group>
       <Group id="settings-water" title={t("Wasser")}>
         <Row icon="water_drop" label={t("Erinnerungen")} hint={toolOn("water") ? t("Ein Hinweis in der geschlossenen Notch, bis das Tagesziel erreicht ist") : t("Braucht das Tool Wasser")}>

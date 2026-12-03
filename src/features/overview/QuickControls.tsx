@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowClockwise, Bed, HardDrives, Lock, Microphone, MicrophoneSlash, Power, MoonStars, type Icon } from "../../ui/iconset";
+import { Microphone, MicrophoneSlash, MoonStars, type Icon } from "../../ui/iconset";
 import { springs } from "../../design/motion";
 import { systemControls, type PowerAction, type QuickState } from "../../platform/services";
 import type { Hue } from "../themes/hues";
@@ -8,10 +8,13 @@ import { design } from "../../design/design";
 import { discLook } from "./quickDisc";
 import { t } from "../../i18n";
 import { BluetoothGlyph, NetGlyph } from "../../ui/glyphs";
+import { noWinApis } from "../../platform/native";
+import { visibleOverviewPowerButtons, type OverviewPowerButton } from "./powerActions";
+import { powerButtonInfo } from "./powerButtonInfo";
 
 /*
  * Overview's quick controls, like the quick settings: Wi-Fi, Bluetooth, the dark theme and the microphone mute as switches, then
- * lock, sleep, restart and shut down. The last three take a second click within a few seconds. A radio or a microphone the PC lacks is left out.
+ * the configured power actions. A radio or a microphone the PC lacks is left out.
  */
 
 /** The row (h-11) and the gap above it (gap-2.5), for Overview's size. */
@@ -72,7 +75,7 @@ export function useSwitchJob(reload: () => void): SwitchJob {
   return { busy, note, run, fail };
 }
 
-export function QuickControls({ state, reload }: { state: QuickState; reload: () => void }) {
+export function QuickControls({ state, reload, powerButtons }: { state: QuickState; reload: () => void; powerButtons: OverviewPowerButton[] }) {
   const job = useSwitchJob(reload);
   return (
     <div className="flex h-11 shrink-0 items-center gap-1.5 rounded-[12px] bg-fill-1 px-1.5 material:rounded-full">
@@ -85,11 +88,8 @@ export function QuickControls({ state, reload }: { state: QuickState; reload: ()
       <span role="status" className="min-w-0 flex-1 truncate ps-1 text-caption text-label-3">
         {job.note}
       </span>
-      <PowerButton icon={Lock} label={t("Sperren")} action="lock" onError={job.fail} />
-      <PowerButton icon={Bed} label={t("Energie sparen")} action="sleep" confirm onError={job.fail} />
-      {state.hibernate && <PowerButton icon={HardDrives} label={t("Ruhezustand")} action="hibernate" confirm onError={job.fail} />}
-      <PowerButton icon={ArrowClockwise} label={t("Neu starten")} action="restart" confirm onError={job.fail} />
-      <PowerButton icon={Power} label={t("Herunterfahren")} action="shutdown" confirm onError={job.fail} />
+      {visibleOverviewPowerButtons(powerButtons, !noWinApis, state.hibernate)
+        .map(({ id }) => <PowerButton key={id} action={id} {...powerButtonInfo(id)} onError={job.fail} />)}
     </div>
   );
 }
@@ -143,7 +143,7 @@ function Switch({ icon: I, glyph, hue, label, on, busy, onToggle }: { icon?: Ico
   );
 }
 
-/** Lock runs at once; the others arm on the first click (a red ring) and run on the second, or disarm after ARM_MS. */
+/** Actions that require confirmation arm on the first click and run on the second, or disarm after ARM_MS. */
 function PowerButton({ icon: I, label, action, confirm, onError }: { icon: Icon; label: string; action: PowerAction; confirm?: boolean; onError: (e: unknown) => void }) {
   const [armed, setArmed] = useState(false);
   const disarm = useRef(0);
