@@ -30,6 +30,7 @@ import { contentScale, lineFill, lineProgressFill, sideLength } from "./collapse
 import { monitor, monitorMetrics, monitors, notchBusy, sharedSpan } from "./monitor";
 import { useMirror } from "./mirror";
 import { ROW, rowRoom, surfaceWidth } from "./row/layout";
+import { fontEpoch, measureText } from "./row/measure";
 import { limits, toPageCss } from "../features/window/panelSize";
 import { HeaderButton, ToolScope, activeTool, headerSlot } from "./header";
 import { sizeExtra, sizeOverride } from "./size";
@@ -194,8 +195,10 @@ export function Notch() {
   const extraH = !overridden && extra?.tabId === tab.id ? extra.h : 0;
   const maxH = limits(tab.size, monitorMetrics().height).maxH;
   const own = overridden ? { w: override.w, h: Math.min(override.h, maxH) } : extraH ? { w: toolSize.w, h: Math.min(toolSize.h + extraH, maxH) } : toolSize;
-  // Never narrower than the tool bar at full size, where the monitor holds it (#82), with the selected tool's name where it fits.
-  const nameW = behavior.toolNames ? nameRoom([...visible, settingsTab].map((tool) => textWidth(t(tool.label)))) : 0;
+  // Never narrower than the tool bar at full size, where the monitor holds it (#82), with the selected tool's name where it fits,
+  // measured again once a font has loaded (textWidth).
+  fontEpoch.use();
+  const nameW =behavior.toolNames ? nameRoom([...visible, settingsTab].map((tool) => textWidth(t(tool.label)))) : 0;
   const size = { w: openWidth(own.w, visible.length, monitorMetrics().width, nameW), h: own.h };
   // The idle line never passes through the small notch: line → slightly bigger line on
   // hover → open, and straight back to the line on close.
@@ -1173,17 +1176,13 @@ function DockButton(props: {
 /** The current tool's icon with its name beside it (behavior.toolNames), as much as the drop's lens lifts one at its default. */
 const ICON_GROW = 1.15;
 
-let measure: { ctx: CanvasRenderingContext2D | null; font: string; widths: Map<string, number> } | null = null;
-/** How wide `text` draws as the tool bar's name (DockButton's text-footnote font-semibold, in the page's font), in CSS px; 0 where it cannot tell. */
+/**
+ * How wide `text` draws as the tool bar's name (DockButton's text-footnote font-semibold, in the page's font), in CSS px; 0 where it
+ * cannot tell. Through row/measure.ts, which forgets its widths once a font loads: Inter's Cyrillic face loads only when first drawn,
+ * and a width kept from the fallback left the bar 8 px short of "Сейчас играет", so it scrolled (#145).
+ */
 function textWidth(text: string): number {
-  const font = `600 12px ${getComputedStyle(document.body).fontFamily}`;
-  if (measure?.font !== font) measure = { ctx: document.createElement("canvas").getContext("2d"), font, widths: new Map() };
-  let w = measure.widths.get(text);
-  if (w === undefined && measure.ctx) {
-    measure.ctx.font = font;
-    measure.widths.set(text, (w = measure.ctx.measureText(text).width));
-  }
-  return w ?? 0;
+  return measureText(text, `600 12px ${getComputedStyle(document.body).fontFamily}`);
 }
 
 /**
