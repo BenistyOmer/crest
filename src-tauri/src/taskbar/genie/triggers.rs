@@ -2,10 +2,10 @@
 //!
 //! - Minimize from the bar (`minimize`): the copy covers the window first, then Crest sends the minimize, then the copy goes into
 //!   the button. Windows' own animation is off (sysanim.rs), so the window is gone at once under its copy.
-//! - Minimize from the app or elsewhere (`EVENT_SYSTEM_MINIMIZESTART`): the window is already down; its copy (a minimized window
-//!   keeps its last picture, R1) goes from where it was (`placed`) into the button.
-//! - Restore from the bar (`restoring`) or from elsewhere (`EVENT_SYSTEM_MINIMIZEEND`): the window is made transparent (R2: layered,
-//!   alpha 0), restored, and its copy grows from the button onto the window's real place, which then shows.
+//! - Restore from the bar (`restoring`): the window is made transparent (R2: layered, alpha 0), restored, and its copy grows from
+//!   the button onto the window's real place, which then shows.
+//! - Never from elsewhere (a gesture, the app's own button, Alt+Tab): Windows reports those once done, with the window already
+//!   gone or back, and a copy put over it only flashed it in sight again (2/12).
 //! - Open from the bar (`expect_launch`, then the first new app window shown within 5 s): the same as a restore, once the window
 //!   has drawn and holds its size (R3).
 //!
@@ -24,7 +24,7 @@ use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromWindow, MONITORI
 use windows::Win32::UI::HiDpi::{GetDpiForWindow, GetSystemMetricsForDpi};
 use windows::Win32::UI::WindowsAndMessaging::{
     GetAncestor, GetLayeredWindowAttributes, GetWindowLongPtrW, GetWindowPlacement, GetWindowRect, IsIconic, IsWindow, SetLayeredWindowAttributes,
-    SetWindowLongPtrW, EVENT_OBJECT_SHOW, EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART, GA_ROOT, GWL_EXSTYLE, GWL_STYLE,
+    SetWindowLongPtrW, EVENT_OBJECT_SHOW, GA_ROOT, GWL_EXSTYLE, GWL_STYLE,
     LAYERED_WINDOW_ATTRIBUTES_FLAGS, LWA_ALPHA, LWA_COLORKEY, SM_CXPADDEDBORDER, SM_CXSIZEFRAME, WINDOWPLACEMENT, WPF_RESTORETOMAXIMIZED, WS_CAPTION,
     WS_EX_LAYERED, WS_MINIMIZEBOX, WS_THICKFRAME,
 };
@@ -166,33 +166,11 @@ fn seen(hwnd: HWND, window: RECT, button: Option<RECT>) -> Seen {
     }
 }
 
-/// Windows Crest itself just minimized or restored: their own events are not triggers again.
-static OURS: Mutex<Vec<(isize, Instant)>> = Mutex::new(Vec::new());
-
-fn ours(hwnd: HWND, take: bool) -> bool {
-    let mut list = OURS.lock().unwrap_or_else(|e| e.into_inner());
-    list.retain(|&(_, at)| at.elapsed() < Duration::from_millis(1500));
-    let found = list.iter().position(|&(h, _)| h == hwnd.0 as isize);
-    match (found, take) {
-        (Some(i), true) => {
-            list.remove(i);
-            true
-        }
-        (Some(_), false) => true,
-        (None, false) => {
-            list.push((hwnd.0 as isize, Instant::now()));
-            false
-        }
-        (None, true) => false,
-    }
-}
-
 /// A minimize from the bar: true when Crest animates it and runs `then` (the minimize itself) once the copy covers the window;
 /// false, `then` not run, when the caller minimizes as before.
 pub(crate) fn minimize(hwnd: HWND, then: Box<dyn FnOnce() + Send>) -> bool {
     let Some(window) = rect_of(hwnd) else { return false };
     let Decision::Play { from, to } = decide(Kind::Minimize, &seen(hwnd, window, buttons::button_for(hwnd))) else { return false };
-    ours(hwnd, false);
     overlay::play(Play { source: hwnd.0 as isize, from, to, kind: Kind::Minimize, start: Some(then) }, Box::new(|_| {}));
     true
 }
@@ -207,7 +185,6 @@ pub(crate) fn restoring(hwnd: HWND, restore: impl FnOnce() -> Result<(), String>
     if !matches!(decide(Kind::Restore, &seen(hwnd, RECT::default(), button)), Decision::Play { .. }) || !conceal(hwnd) {
         return restore();
     }
-    ours(hwnd, false);
     let done = restore();
     if done.is_err() {
         show(hwnd);
@@ -241,49 +218,28 @@ pub(crate) fn expect_launch(key: &str, monitor: isize) {
 /// From the taskbar thread's WinEvents (mod.rs), for windows of other processes; never waits: a hide, which writes a file and
 /// sets another process's window style, runs on a thread of its own.
 pub(crate) fn on_event(event: u32, hwnd: HWND, listable: impl FnOnce() -> bool) {
-    if current().is_none() {
+    if current().is_none() || event != EVENT_OBJECT_SHOW {
         return;
     }
-    match event {
-        EVENT_SYSTEM_MINIMIZESTART if !ours(hwnd, true) => {
-            let (Some(window), button) = (last_place(hwnd), buttons::button_for(hwnd)) else { return };
-            if let Decision::Play { from, to } = decide(Kind::Minimize, &seen(hwnd, window, button)) {
-                overlay::play(Play { source: hwnd.0 as isize, from, to, kind: Kind::Minimize, start: None }, Box::new(|_| {}));
+    let expected = {
+        let mut e = EXPECT.lock().unwrap_or_else(|e| e.into_inner());
+        match *e {
+            Some((_, at)) if at.elapsed() > Duration::from_secs(5) => {
+                *e = None;
+                None
             }
+            Some((button, _)) if opens_window(unsafe { GetAncestor(hwnd, GA_ROOT) } == hwnd, listable()) => e.take().map(|_| button),
+            _ => None,
         }
-        EVENT_SYSTEM_MINIMIZEEND if !ours(hwnd, true) => {
-            let h = hwnd.0 as isize;
-            std::thread::spawn(move || {
-                let hwnd = HWND(h as _);
-                let button = buttons::button_for(hwnd);
-                if matches!(decide(Kind::Restore, &seen(hwnd, RECT::default(), button)), Decision::Play { .. }) && conceal(hwnd) {
-                    grow_here(hwnd, button, Kind::Restore, Duration::ZERO);
-                }
-            });
-        }
-        EVENT_OBJECT_SHOW => {
-            let expected = {
-                let mut e = EXPECT.lock().unwrap_or_else(|e| e.into_inner());
-                match *e {
-                    Some((_, at)) if at.elapsed() > Duration::from_secs(5) => {
-                        *e = None;
-                        None
-                    }
-                    Some((button, _)) if opens_window(unsafe { GetAncestor(hwnd, GA_ROOT) } == hwnd, listable()) => e.take().map(|_| button),
-                    _ => None,
-                }
-            };
-            if let Some(button) = expected {
-                let h = hwnd.0 as isize;
-                std::thread::spawn(move || {
-                    let hwnd = HWND(h as _);
-                    if matches!(decide(Kind::Open, &seen(hwnd, RECT::default(), Some(button))), Decision::Play { .. }) && conceal(hwnd) {
-                        grow_here(hwnd, Some(button), Kind::Open, OPEN_SETTLE);
-                    }
-                });
+    };
+    if let Some(button) = expected {
+        let h = hwnd.0 as isize;
+        std::thread::spawn(move || {
+            let hwnd = HWND(h as _);
+            if matches!(decide(Kind::Open, &seen(hwnd, RECT::default(), Some(button))), Decision::Play { .. }) && conceal(hwnd) {
+                grow_here(hwnd, Some(button), Kind::Open, OPEN_SETTLE);
             }
-        }
-        _ => {}
+        });
     }
 }
 
@@ -426,6 +382,14 @@ fn conceal(hwnd: HWND) -> bool {
         SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex | WS_EX_LAYERED.0 as isize);
         let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), 0, LWA_ALPHA);
     }
+    // A window of a higher integrity (Task Manager, an app run as administrator) refuses another process's style and stays in
+    // sight: not animated, and nothing of it recorded.
+    if alpha_of(hwnd).0 != Some(0) {
+        unsafe { SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex) };
+        list.retain(|h| h.gen != gen);
+        write_hidden(&list);
+        return false;
+    }
     let h = hwnd.0 as isize;
     std::thread::spawn(move || {
         std::thread::sleep(WATCHDOG);
@@ -554,6 +518,26 @@ mod tests {
             let spawn = body[..i].rfind("std::thread::spawn(move ||").expect("conceal outside a spawn");
             assert!(body[spawn..i].matches('{').count() > body[spawn..i].matches('}').count(), "conceal outside its spawn");
         }
+    }
+
+    #[test]
+    fn only_the_bar_minimizes_and_restores_with_the_genie() {
+        // A minimize or restore from elsewhere (gesture, the app's own button, Alt+Tab) is reported once Windows has done it: the
+        // window had gone or was back already, and its copy flashed it in sight again (recording of 2/12, Andrea: bar only).
+        let src = include_str!("triggers.rs");
+        let body = &src[src.find("pub(crate) fn on_event").unwrap()..src.find("/// R3:").unwrap()];
+        assert!(!body.contains("EVENT_SYSTEM_MINIMIZESTART") && !body.contains("EVENT_SYSTEM_MINIMIZEEND"));
+    }
+
+    #[test]
+    fn a_window_that_refuses_the_alpha_is_not_hidden() {
+        // Task Manager and apps run as administrator refuse another process's style (access denied, recording of 2/12): conceal
+        // must read the alpha back and give up, or the window comes back in sight under its own animation.
+        let src = include_str!("triggers.rs");
+        let body = &src[src.find("fn conceal(").unwrap()..src.find("fn put_back(").unwrap()];
+        let set = body.find("SetLayeredWindowAttributes(hwnd, COLORREF(0), 0, LWA_ALPHA)").unwrap();
+        let check = body[set..].find("alpha_of(hwnd)").expect("the alpha is read back after it is set");
+        assert!(body[set + check..].contains("return false"), "a refused alpha gives up");
     }
 
     #[test]

@@ -27,9 +27,9 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
     }
 }
 
-/// A popup of the animation at `at` with extended style `ex`, layered and shown at full alpha, kept out of captures unless
-/// `capturable` (Genie's cover, captured itself); None, with nothing left, when that fails.
-pub(super) fn popup(at: RECT, ex: WINDOW_EX_STYLE, capturable: bool) -> Option<HWND> {
+/// A popup of the animation at `at` with extended style `ex`, layered and shown at full alpha, kept out of captures; None, with
+/// nothing left, when that fails.
+pub(super) fn popup(at: RECT, ex: WINDOW_EX_STYLE) -> Option<HWND> {
     unsafe {
         let instance = GetModuleHandleW(None).ok()?;
         REGISTER.call_once(|| {
@@ -39,7 +39,7 @@ pub(super) fn popup(at: RECT, ex: WINDOW_EX_STYLE, capturable: bool) -> Option<H
         let (w, h) = (at.right - at.left, at.bottom - at.top);
         let hwnd = CreateWindowExW(ex, CLASS, w!(""), WS_POPUP, at.left, at.top, w, h, None, None, Some(instance.into()), None).ok()?;
         // Where the copy cannot be kept out of captures, no copy at all.
-        if SetLayeredWindowAttributes(hwnd, COLORREF(0), 255, LWA_ALPHA).is_err() || (!capturable && SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE).is_err()) {
+        if SetLayeredWindowAttributes(hwnd, COLORREF(0), 255, LWA_ALPHA).is_err() || SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE).is_err() {
             let _ = DestroyWindow(hwnd);
             return None;
         }
