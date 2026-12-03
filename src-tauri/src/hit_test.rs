@@ -350,6 +350,15 @@ fn button_down() -> bool {
     [VK_LBUTTON, VK_RBUTTON, VK_MBUTTON].iter().any(|key| unsafe { GetAsyncKeyState(key.0 as i32) } as u16 & 0x8000 != 0)
 }
 
+/// Whether a window is being moved or sized: dragged to the top edge, Windows shows its Snap Layouts there, under the notch (#143).
+#[cfg(windows)]
+fn window_moving() -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{GetGUIThreadInfo, GUITHREADINFO, GUI_INMOVESIZE};
+    let mut info = GUITHREADINFO { cbSize: std::mem::size_of::<GUITHREADINFO>() as u32, ..Default::default() };
+    // Thread 0 is the foreground one, which runs the move.
+    unsafe { GetGUIThreadInfo(0, &mut info) }.is_ok() && info.flags.contains(GUI_INMOVESIZE)
+}
+
 /// Tells the window Crest took the pointer from that the mouse left it, as Windows does when the pointer moves onto
 /// another window. Windows only tells a window that asked, and a Chromium browser (Edge, Chrome) stops asking once it has
 /// read such a notice with the pointer back over itself, which happens when Crest takes the pointer and lets it go within
@@ -541,9 +550,11 @@ pub fn spawn(app: AppHandle, window: WebviewWindow) {
             let inside = if drag_active { rect.grown(state.edge.load(Ordering::Relaxed)) } else { rect }.contains(x, y);
             let on_pet = !inside && pet.is_some_and(|p| p.contains(x, y));
             // Resting under the other windows (Behind), a window over the notch takes the pointer: no hover opens it beneath.
-            // shortcut: Windows only; on a Mac a notch under a window can still open beneath it, as it has no such check yet.
+            // Nor does a window being dragged or sized, which counts as a drag from away and would grow the zone (#143).
+            // shortcut: Windows only; on a Mac a notch under a window, or under one being dragged, can still open, as it has no such check yet.
             #[cfg(windows)]
-            let (inside, on_pet) = if (inside || on_pet) && crate::display::covered(hwnd) { (false, false) } else { (inside, on_pet) };
+            let (inside, on_pet) =
+                if (inside || on_pet) && (crate::display::covered(hwnd) || (dragging && window_moving())) { (false, false) } else { (inside, on_pet) };
             let ignore = !inside && !on_pet && !*state.pinned.lock().unwrap();
             if (on_pet && !last_on_pet) || (inside && last_inside != Some(true)) {
                 crate::remember_foreground(&window);

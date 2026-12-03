@@ -504,6 +504,7 @@ Format, API, limits and the security model: [plugins.md](plugins.md).
 - Crest tells you when another program, the launcher's Alt keys, one of Crest's shortcuts or another tool's already use it.
 - Opening Crest on purpose (shortcut, tray) shows it even while a rule hides it, until it closes again. A second launch opens the settings window and brings back a Crest hidden with the shortcut, while a rule keeps hiding the notch.
 - Right click on the notch opens the settings window, and the mouse wheel switches tools.
+- While you drag or resize a window, the notch stays closed with the pointer on it, so Windows' Snap Layouts can show at the top of the screen (Windows).
 
 <p align="center"><img src="media/features/settings-general.png" alt="Settings, General: clock, open on hover or click, delays, start with Windows and the shortcut" width="560" /></p>
 
