@@ -188,7 +188,7 @@ const SETTINGS_DENIED: &[&str] = &[
     "taskbar_window_order", "taskbar_end_task", "taskbar_decor", "taskbar_decor_images", "taskbar_badges", "taskbar_disks", "taskbar_disk_open",
     "taskbar_disk_scan", "taskbar_disk_scan_stop", "screentime_set", "wallpaper_set", "wallpaper_step", "wallpaper_fit", "wallpaper_folder",
     "wallpaper_pack_download", "wallpaper_pack_remove", "taskbar_desktop_icons", "taskbar_desktop_icons_set", "taskbar_eject", "taskbar_hotspot",
-    "taskbar_hotspot_set", "taskbar_toggles", "taskbar_airplane_set", "taskbar_night_set", "taskbar_dnd_set",
+    "taskbar_hotspot_set", "taskbar_toggles", "taskbar_airplane_set", "taskbar_night_set", "taskbar_dnd_set", "quick_night_light",
 ];
 
 /// What the bar may call: its own hit zones, window list and window in front, listing and starting apps, pinning a listed window,
@@ -224,7 +224,7 @@ const TASKBAR_ALLOWED: &[&str] = &[
     "media_get", "media_control", "media_open_source", "media_sources", "mixer_list", "volume_get", "mixer_set", "volume_set",
     "lyrics_romanize", "translate_file",
     "audio_outputs", "audio_set_output", "brightness_get", "brightness_set", "focus_get", "focus_set", "quick_get", "quick_radio",
-    "quick_dark", "mic_mute", "quick_power", "web_search", "web_search_browser",
+    "quick_dark", "quick_night_light", "mic_mute", "quick_power", "web_search", "web_search_browser",
     "taskbar_wifi_scan", "taskbar_wifi_allow", "taskbar_wifi_focus", "taskbar_wifi_connect", "taskbar_wifi_disconnect", "taskbar_bt_devices",
     "taskbar_preview", "taskbar_buttons", "taskbar_pin_window", "taskbar_launch_window", "taskbar_reveal", "taskbar_input", "taskbar_app_volume",
     "taskbar_jump_list", "taskbar_jump_open", "taskbar_recent", "taskbar_focus", "taskbar_recycle", "taskbar_recycle_do", "taskbar_window_menu", "taskbar_arrange",
@@ -634,6 +634,8 @@ pub fn run() {
             quick::quick_radio,
             #[cfg(windows)]
             quick::quick_dark,
+            #[cfg(windows)]
+            quick::quick_night_light,
             #[cfg(windows)]
             quick::quick_power,
             #[cfg(target_os = "macos")]
@@ -1583,6 +1585,7 @@ mod tests {
         assert!(ok("taskbar", "audio_outputs") && ok("taskbar", "audio_set_output") && ok("taskbar", "brightness_get") && ok("taskbar", "brightness_set"));
         assert!(ok("taskbar", "focus_get") && ok("taskbar", "focus_set") && ok("taskbar", "quick_get") && ok("taskbar", "quick_radio"));
         assert!(ok("taskbar", "quick_dark") && ok("taskbar", "mic_mute") && ok("taskbar", "quick_power") && ok("taskbar", "web_search"));
+        assert!(ok("notch", "quick_night_light") && ok("taskbar", "quick_night_light") && !ok("settings", "quick_night_light"));
         // The bar's Converter and Calculator read the public reference rates themselves; the crypto widget's coin is the notch's.
         assert!(ok("taskbar", "portfolio_prices") && ok("taskbar-1", "portfolio_prices"));
         assert!(!ok("taskbar", "portfolio_coin") && ok("notch", "portfolio_coin"));

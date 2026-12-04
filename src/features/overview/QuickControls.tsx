@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Microphone, MicrophoneSlash, MoonStars, type Icon } from "../../ui/iconset";
+import { Microphone, MicrophoneSlash, MoonStars, SunDim, type Icon } from "../../ui/iconset";
 import { springs } from "../../design/motion";
 import { systemControls, type PowerAction, type QuickState } from "../../platform/services";
 import type { Hue } from "../themes/hues";
@@ -13,8 +13,8 @@ import { visibleOverviewPowerButtons, type OverviewPowerButton } from "./powerAc
 import { powerButtonInfo } from "./powerButtonInfo";
 
 /*
- * Overview's quick controls, like the quick settings: Wi-Fi, Bluetooth, the dark theme and the microphone mute as switches, then
- * the configured power actions. A radio or a microphone the PC lacks is left out.
+ * Overview's quick controls: Wi-Fi, Bluetooth, the dark theme, microphone mute and Night light, then the configured power
+ * actions. Controls whose states are unavailable are left out.
  */
 
 /** The row (h-11) and the gap above it (gap-2.5), for Overview's size. */
@@ -34,9 +34,14 @@ function failure(e: unknown): string {
  * The controls' state, read while Overview shows (a key or the quick settings may change them); null until read or where none exist.
  * `on` false (Overview's Quick controls part switched off) reads nothing and gives null.
  */
-export function useQuick(on = true): [QuickState | null, () => void] {
+export function useQuick(on = true): [QuickState | null, () => Promise<void>] {
   const [state, setState] = useState<QuickState | null>(null);
-  const load = useRef(() => void systemControls.quick().then(setState));
+  const request = useRef(0);
+  const load = useRef(async () => {
+    const id = ++request.current;
+    const next = await systemControls.quick();
+    if (id === request.current) setState(next);
+  });
   useEffect(() => {
     if (!on) return;
     load.current();
@@ -44,6 +49,7 @@ export function useQuick(on = true): [QuickState | null, () => void] {
     // The microphone shortcut changes the mute from outside the page.
     const off = systemControls.onMic(load.current);
     return () => {
+      request.current++;
       clearInterval(id);
       off();
     };
@@ -54,7 +60,7 @@ export function useQuick(on = true): [QuickState | null, () => void] {
 /** A switch's command under way and what went wrong with the last one, shared by the switches of one view. */
 export type SwitchJob = { busy: boolean; note: string | null; run: (job: Promise<void>) => void; fail: (e: unknown) => void };
 
-export function useSwitchJob(reload: () => void): SwitchJob {
+export function useSwitchJob(reload: () => Promise<void>): SwitchJob {
   // A switch is off limits while its command runs (a radio can take a second or two), so a second click cannot repeat it.
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -67,23 +73,22 @@ export function useSwitchJob(reload: () => void): SwitchJob {
   };
   const run = (job: Promise<void>) => {
     setBusy(true);
-    void job.catch(fail).finally(() => {
-      setBusy(false);
-      reload();
-    });
+    void job.catch(fail).then(reload).catch(fail).finally(() => setBusy(false));
   };
   return { busy, note, run, fail };
 }
 
-export function QuickControls({ state, reload, powerButtons }: { state: QuickState; reload: () => void; powerButtons: OverviewPowerButton[] }) {
+export function QuickControls({ state, reload, powerButtons }: { state: QuickState; reload: () => Promise<void>; powerButtons: OverviewPowerButton[] }) {
   const job = useSwitchJob(reload);
+  const { nightLight } = state;
   return (
-    <div className="flex h-11 shrink-0 items-center gap-1.5 rounded-[12px] bg-fill-1 px-1.5 material:rounded-full">
+    <div className="flex h-11 shrink-0 items-center gap-1.5 rounded-[12px] bg-fill-1 px-1.5 material:rounded-full @max-[440px]:gap-1 @max-[440px]:[&>button]:size-7">
       {state.wifi !== null && <RadioSwitch kind="wifi" on={state.wifi} job={job} />}
       {state.bluetooth !== null && <RadioSwitch kind="bluetooth" on={state.bluetooth} job={job} />}
       <Switch icon={MoonStars} hue="violet" label={t("Dunkles Design")} on={state.dark} busy={job.busy} onToggle={() => job.run(systemControls.setDark(!state.dark))} />
       {/* Lit while muted, like the mute button of a call. */}
       {state.micMuted !== null && <Switch icon={state.micMuted ? MicrophoneSlash : Microphone} hue="red" label={t("Mikrofon stummschalten")} on={state.micMuted} busy={job.busy} onToggle={() => job.run(systemControls.setMicMuted(!state.micMuted))} />}
+      {typeof nightLight === "boolean" && <Switch icon={SunDim} hue="amber" label={t("Nachtmodus")} on={nightLight} busy={job.busy} onToggle={() => job.run(systemControls.setNightLight(!nightLight))} />}
       {/* Switches on one end, the power actions on the other; between them, what went wrong. */}
       <span role="status" className="min-w-0 flex-1 truncate ps-1 text-caption text-label-3">
         {job.note}

@@ -985,11 +985,13 @@ export interface QuickState {
   dark: boolean;
   /** The default microphone is muted; null when the PC has no microphone (mic.rs). */
   micMuted: boolean | null;
+  /** Night light; null when Crest cannot control it. */
+  nightLight: boolean | null;
   /** Hibernation is on in Windows, so Overview shows its button (#103); always false on a Mac. */
   hibernate: boolean;
 }
 export type PowerAction = "lock" | "sleep" | "hibernate" | "restart" | "shutdown" | "displayOff";
-const mockQuick: QuickState = { wifi: true, bluetooth: true, dark: true, micMuted: false, hibernate: true };
+const mockQuick: QuickState = { wifi: true, bluetooth: true, dark: true, micMuted: false, nightLight: false, hibernate: true };
 /** The quick panel's Wi-Fi page in the dev server: one network of each kind. */
 const SAMPLE_WIFI: WifiList = {
   state: "allowed",
@@ -1125,6 +1127,12 @@ export const systemControls = {
   setMicMuted: (on: boolean): Promise<void> => {
     if (isNative) return invoke("mic_mute", { on });
     mockQuick.micMuted = on;
+    return Promise.resolve();
+  },
+  /** Switches Windows Night light; rejects with "settings" when the platform cannot write it. */
+  setNightLight: (on: boolean): Promise<void> => {
+    if (isNative) return invoke("quick_night_light", { on });
+    mockQuick.nightLight = on;
     return Promise.resolve();
   },
   /** The microphone shortcut was pressed and flipped the mute (mic.rs). In the browser the next reading picks it up. */
