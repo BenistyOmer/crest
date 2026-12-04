@@ -131,6 +131,15 @@ export function dropTransform(dx: number, [up, hw, hh]: readonly [number, number
   return `translate(${dx - baseW / 2}px, ${baseH / 2 - up}px) scale(${(2 * hw) / baseW}, ${(2 * hh) / baseH})`;
 }
 
+/**
+ * The CSS border-radius that keeps corners of `r` px on screen once a scale of `sx` x `sy` stretches the box (dropTransform): a
+ * scale stretches the corners too, so a wide box squeezed onto a narrow tool would show square ones until its box is set (#155).
+ */
+export function dropRadius(r: number, sx: number, sy: number): string {
+  const px = (s: number) => `${s > 0 ? +(r / s).toFixed(3) : 0}px`;
+  return `${px(sx)} / ${px(sy)}`;
+}
+
 /** The drop's lens for Refraction in %: [the bend at its rim in px, the magnification]; the icon under it grows by the same. */
 export function dropLens(refraction: number): [number, number] {
   const k = refraction / 100;

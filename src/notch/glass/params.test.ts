@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  GLASS, canvasBox, copyHolds, dockNeed, dropLens, dropShape, dropTransform, glassAllowed, glassShape, liveAccepts, liveMetaOk, liveNeed, liveStep, liveZone, lodFor, metaOk, parseTint,
+  GLASS, canvasBox, copyHolds, dockNeed, dropLens, dropRadius, dropShape, dropTransform, glassAllowed, glassShape, liveAccepts, liveMetaOk, liveNeed, liveStep, liveZone, lodFor, metaOk, parseTint,
   sameZone, shapeUniform, snapshotLead, takes, textureMap, visiblePart, windowsBlock, zoneHolds, type GlassInput, type LiveMeta, type SnapshotMeta,
 } from "./params.ts";
 
@@ -265,4 +265,13 @@ test("live steps: the exclusion first, then a start for a zone not running, a st
   assert.equal(liveStep({ ...base, exclude: false, excluded: false, want: A }), null);
   assert.deepEqual(liveStep({ ...base, exclude: false, excluded: false, have: A }), { do: "stop" });
   assert.deepEqual(liveStep({ ...base, excluded: false, want: A }), { do: "exclude", on: true });
+});
+
+test("the plain drop's corners keep their radius on screen whatever the scale stretching its box (#155)", () => {
+  // A 100 px box drawn 42 px wide: its 12 px corners are set wider so they come out 12 px, not 5.
+  assert.equal(dropRadius(12, 0.42, 1), "28.571px / 12px");
+  assert.equal(dropRadius(12, 1, 1), "12px / 12px");
+  assert.equal(dropRadius(18, 2, 0.5), "9px / 36px");
+  // A box drawn at no width has no corners to keep.
+  assert.equal(dropRadius(12, 0, 1), "0px / 12px");
 });

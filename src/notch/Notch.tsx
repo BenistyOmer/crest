@@ -829,7 +829,8 @@ function Header({ title }: { title: string }) {
 
 /**
  * Tool bar at the bottom (like OmniNotch), or under the header (`top`, #76). The gear at the end opens settings like any tool, also when they are open
- * (#49). A drop under the pointed or the current tool moves the same way with the glass and without (glass/bar.ts). Over the glass (`liquid`) the
+ * (#49). A drop under the pointed or the current tool glides with the same spring with the glass and without (glass/bar.ts); without it, a
+ * plain pill with no lift, squash or stretch (#155). Over the glass (`liquid`) the
  * shader draws the bar as a capsule of glass and the drop on it, and the Dock's own fills step aside. With the background off (behavior.toolBarFill)
  * there is no capsule, of glass or fill: the icons keep the panel's ink, and the plain drop shows only under the pointer or the keyboard's focus.
  * `fades`: the glass is on, so the fills fade with it; without it they follow the theme's crossfade, as before the glass. `plus`: the

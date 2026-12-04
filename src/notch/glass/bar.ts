@@ -9,7 +9,7 @@ import { glassInk, type ResolvedTheme } from "../../features/themes/themes";
 import { createStore } from "../../lib/store";
 import { onNativeHover } from "../../platform/native";
 import { viewZoom } from "../viewZoom";
-import { dropShape, dropTransform, visiblePart } from "./params";
+import { dropRadius, dropShape, dropTransform, visiblePart } from "./params";
 
 /** The capsule: its centre's x from the open panel's centre, its top in the panel, its size; CSS px. Width 0 until measured. */
 export const barBox = { x: motionValue(0), top: motionValue(0), w: motionValue(0), h: motionValue(0) };
@@ -165,7 +165,10 @@ export function useBarDrop(capsule: RefObject<HTMLDivElement | null>, strip: Ref
 /** The Dock's fills fade for this long as the glass comes and goes (Notch.tsx FILL_FADE), and a frame more. */
 const FILL_FADE_MS = 320;
 
-/** Where the glass does not show (`on`) the Dock draws the drop itself, as `el`: the same values, as a transform over the tool's box. */
+/**
+ * Where the glass does not show (`on`) the Dock draws the drop itself, as `el`: a plain pill that glides to the tool with the same
+ * spring, as a transform over the tool's box. No lift, squash or stretch: those are the glass's (#155).
+ */
 export function usePlainDrop(el: RefObject<HTMLElement | null>, on: boolean) {
   const drew = useRef(false);
   useLayoutEffect(() => {
@@ -173,9 +176,12 @@ export function usePlainDrop(el: RefObject<HTMLElement | null>, on: boolean) {
     const node = el.current, fading = !on && drew.current;
     drew.current = on;
     if (!node || !(on || fading)) return;
-    // The layout size, as for the tool's box above: offsetWidth would round it.
+    // The layout size, as for the tool's box above: offsetWidth would round it. The corners as the theme sets them (rounded-[12px], 18 under
+    // Material), read with no radius of ours on the node.
+    node.style.borderRadius = "";
     const css = getComputedStyle(node);
     let bw = parseFloat(css.width), bh = parseFloat(css.height);
+    const radius = parseFloat(css.borderTopLeftRadius) || 0;
     const draw = () => {
       // A throw in a frame's callback would stop Motion's whole frame loop: the drop stops following instead.
       try {
@@ -192,12 +198,13 @@ export function usePlainDrop(el: RefObject<HTMLElement | null>, on: boolean) {
         node.style.width = `${(bw = w)}px`;
         node.style.height = `${(bh = h)}px`;
       }
-      // As the glass draws it (GlassLayer.tsx), but no taller than the bar: its fill past the bar's would show in another tone.
-      const speed = drop.x.isAnimating() ? Math.abs(drop.x.getVelocity()) : 0;
-      node.style.transform = dropTransform(drop.x.get() - barBox.x.get(), dropShape(w, h, barBox.h.get(), drop.lift.get(), drop.press.get(), speed, 0), bw, bh);
+      // The tool's box where the drop is, at rest whatever the pointer does, with its corners as round as at rest while a scale stretches it.
+      const shape = dropShape(w, h, barBox.h.get(), 0, 0, 0, 0);
+      node.style.transform = dropTransform(drop.x.get() - barBox.x.get(), shape, bw, bh);
+      node.style.borderRadius = dropRadius(radius, bw > 0 ? (2 * shape[1]) / bw : 0, bh > 0 ? (2 * shape[2]) / bh : 0);
     };
     const again = () => frame.render(draw);
-    const offs = [barBox.x, barBox.h, ...Object.values(drop)].map((v) => v.on("change", again));
+    const offs = [barBox.x, barBox.h, drop.x, drop.w, drop.h].map((v) => v.on("change", again));
     // A spring's last frame still counts as running: the drop unstretched, in its new box, comes with the frame after.
     offs.push(...[drop.x, drop.w, drop.h].map((v) => v.on("animationComplete", again)));
     const stop = () => {
