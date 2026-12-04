@@ -62,6 +62,10 @@ pub(crate) fn load(app: &AppHandle) {
     let Ok(dir) = crate::portable::app_data_dir(app) else { return };
     let path = dir.join(FILE);
     let pins = std::fs::read_to_string(&path).map(|json| parse(&json)).unwrap_or_default();
+    let (pins, changed) = mended(pins, |p| Path::new(p).is_file());
+    if changed {
+        save(Some(&path), &pins);
+    }
     *SAVED.lock().unwrap_or_else(|e| e.into_inner()) = (Some(path), pins);
 }
 
@@ -195,12 +199,42 @@ fn matches(pin: &OwnPin, aumid: Option<&str>, exe: &str) -> bool {
 /// A command line's file and parameters: the first token, quoted with `"` or up to the first space, and the rest trimmed. None
 /// for a blank command or an unterminated quote. Not CommandLineToArgvW, which would lose the parameters' own quoting.
 fn split_command(cmd: &str) -> Option<(String, String)> {
+    split_command_in(cmd, |p| Path::new(p).is_file())
+}
+
+/// split_command with `is_file` for the disk. Unquoted, the file is the shortest run up to a space that `is_file` finds, as
+/// CreateProcess reads it (Steam gives `C:\Program Files (x86)\Steam\steam.exe` unquoted, #157); else the first token.
+fn split_command_in(cmd: &str, is_file: impl Fn(&str) -> bool) -> Option<(String, String)> {
     let cmd = cmd.trim();
     let (file, rest) = match cmd.strip_prefix('"') {
         Some(quoted) => quoted.split_once('"')?,
-        None => cmd.split_once(char::is_whitespace).unwrap_or((cmd, "")),
+        None => {
+            let ends = cmd.char_indices().filter(|(_, c)| c.is_whitespace()).map(|(i, _)| i).chain([cmd.len()]);
+            let found = ends.map(|i| cmd.split_at(i)).find(|(file, _)| is_file(file));
+            found.unwrap_or_else(|| cmd.split_once(char::is_whitespace).unwrap_or((cmd, "")))
+        }
     };
     (!file.trim().is_empty()).then(|| (file.to_string(), rest.trim().to_string()))
+}
+
+/// The pins with any command that an older Crest split at its first space put back together and split again (#157), and whether
+/// any changed. Its id stays: it is the whole command's.
+fn mended(pins: Vec<OwnPin>, is_file: impl Fn(&str) -> bool) -> (Vec<OwnPin>, bool) {
+    let mut changed = false;
+    let pins = pins
+        .into_iter()
+        .map(|mut pin| {
+            if let Target::Command { file, params, .. } = &mut pin.target {
+                if !params.is_empty() && !is_file(file) {
+                    if let Some((f, p)) = split_command_in(&format!("{file} {params}"), &is_file).filter(|(f, _)| is_file(f)) {
+                        (*file, *params, changed) = (f, p, true);
+                    }
+                }
+            }
+            pin
+        })
+        .collect();
+    (pins, changed)
 }
 
 /// The pin Windows would make of a window with AppUserModelID `aumid`: its relaunch command, given as (command, display name
@@ -502,6 +536,37 @@ mod tests {
         assert_eq!(split_command(r"C:\Tools\tool.exe"), Some((r"C:\Tools\tool.exe".into(), String::new())));
         assert_eq!(split_command("   "), None);
         assert_eq!(split_command(r#""C:\Program Files\x.exe --a"#), None); // unterminated quote
+    }
+
+    #[test]
+    fn an_unquoted_command_with_spaces_in_its_path_runs_the_first_file_that_exists_as_windows_does() {
+        // Steam's window gives its relaunch command unquoted (#157).
+        let steam = r"C:\Program Files (x86)\Steam\steam.exe";
+        let here = |p: &str| p == steam || p == r"C:\Program Files\App\app.exe";
+        assert_eq!(split_command_in(steam, here), Some((steam.into(), String::new())));
+        assert_eq!(split_command_in(r"C:\Program Files\App\app.exe  --x y", here), Some((r"C:\Program Files\App\app.exe".into(), "--x y".into())));
+        // Nothing there: the first token, as before.
+        assert_eq!(split_command_in(r"C:\Gone Away\x.exe -a", |_| false), Some((r"C:\Gone".into(), r"Away\x.exe -a".into())));
+        // Quoted, the quotes decide whatever exists.
+        assert_eq!(split_command_in(r#""C:\Program Files\App\app.exe" --x"#, |_| true), Some((r"C:\Program Files\App\app.exe".into(), "--x".into())));
+    }
+
+    #[test]
+    fn a_pin_saved_with_its_command_split_at_the_first_space_is_mended_on_load() {
+        let steam = r"C:\Program Files (x86)\Steam\steam.exe";
+        let broken = OwnPin {
+            id: command_id(steam),
+            name: "Steam".into(),
+            target: Target::Command { file: r"C:\Program".into(), params: r"Files (x86)\Steam\steam.exe".into(), aumid: "Valve.Steam.Client".into() },
+        };
+        let (pins, changed) = mended(vec![broken.clone()], |p| p == steam);
+        assert!(changed);
+        assert_eq!(pins[0].target, Target::Command { file: steam.into(), params: String::new(), aumid: "Valve.Steam.Client".into() });
+        assert_eq!(pins[0].id, broken.id, "the same pin, still matched to its buttons");
+        // One whose program is really gone stays as it is.
+        let (same, changed) = mended(vec![broken.clone()], |_| false);
+        assert!(!changed);
+        assert_eq!(same[0], broken);
     }
 
     #[test]
