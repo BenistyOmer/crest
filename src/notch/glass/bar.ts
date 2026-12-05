@@ -14,7 +14,9 @@ import { dropRadius, dropShape, dropTransform, visiblePart } from "./params";
 /** The capsule: its centre's x from the open panel's centre, its top in the panel, its size; CSS px. Width 0 until measured. */
 export const barBox = { x: motionValue(0), top: motionValue(0), w: motionValue(0), h: motionValue(0) };
 /** barBox for React (Notch.tsx, the live zone of the tool bar under Liquid Glass +): set only when it changes, width 0 while no Dock is measured. */
-export const barRect = createStore({ x: 0, top: 0, w: 0, h: 0 });
+export const barRect = createStore({ x: 0, top: 0, w: 0, h: 0, panel: 0 });
+/** How far the tool bar is moved from its place while it rides the shape's springing edge (Notch.tsx EdgeRider, #155), CSS px: the glass draws it there too. */
+export const barRide = motionValue(0);
 /**
  * The drop: centre x from the panel's centre, the box of the tool under it (width 0: none), lift (0 resting, 1 a lens under the
  * pointer), press (a click's squash).
@@ -47,7 +49,8 @@ export function useBarDrop(capsule: RefObject<HTMLDivElement | null>, strip: Ref
     if (!cap || !panel) return;
     // Relative to the panel's rect, so its slide in and out cancels out; over the browser's CSS zoom (1 in the app).
     const z = viewZoom(), p = panel.getBoundingClientRect(), c = cap.getBoundingClientRect(), mid = p.left + p.width / 2;
-    const rect = { x: (c.left + c.width / 2 - mid) / z, top: (c.top - p.top) / z, w: c.width / z, h: c.height / z };
+    // Its place without the ride: measured mid-ride, the capsule is where the ride has moved it.
+    const rect = { x: (c.left + c.width / 2 - mid) / z, top: (c.top - p.top) / z - barRide.get(), w: c.width / z, h: c.height / z, panel: p.height / z };
     barBox.x.jump(rect.x);
     barBox.top.jump(rect.top);
     barBox.w.jump(rect.w);
@@ -90,7 +93,7 @@ export function useBarDrop(capsule: RefObject<HTMLDivElement | null>, strip: Ref
       drop.lift.jump(0);
       drop.press.jump(0);
       // The next opening's live zone waits for its own measure, not this tool's size.
-      barRect.set({ x: 0, top: 0, w: 0, h: 0 });
+      barRect.set({ x: 0, top: 0, w: 0, h: 0, panel: 0 });
       // Opened again before a spring ends, the first measure jumps instead of sliding on from here.
       [drop.x, drop.w, drop.h].forEach((v) => v.stop());
     };

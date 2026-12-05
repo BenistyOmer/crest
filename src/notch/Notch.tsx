@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
-import { AnimatePresence, animate, frame, motion, useMotionValue, useReducedMotion, useTransform, type AnimationPlaybackControls, type MotionValue, type Transition } from "motion/react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from "react";
+import { AnimatePresence, animate, frame, motion, useIsPresent, useMotionValue, useReducedMotion, useTransform, type AnimationPlaybackControls, type MotionValue, type Transition } from "motion/react";
 import { GearSix, PushPin } from "../ui/iconset";
 import { content, fade as nameFade, springs } from "../design/motion";
 import { bare as bareNotch } from "./reveal";
@@ -31,12 +31,13 @@ import { monitor, monitorMetrics, monitors, notchBusy, sharedSpan } from "./moni
 import { useMirror } from "./mirror";
 import { ROW, rowRoom, surfaceWidth } from "./row/layout";
 import { fontEpoch, measureText } from "./row/measure";
-import { limits, toPageCss } from "../features/window/panelSize";
+import { limits, sizeFor, toPageCss } from "../features/window/panelSize";
 import { HeaderButton, ToolScope, activeTool, headerSlot } from "./header";
 import { sizeExtra, sizeOverride } from "./size";
-import { NotchShape } from "./NotchShape";
+import { NotchShape, ShapeHeight } from "./NotchShape";
+import { rideGap } from "./ride";
 import type { GlassMode } from "./glass/GlassLayer";
-import { barInk, barRect, useBarDrop, usePlainDrop } from "./glass/bar";
+import { barInk, barRect, barRide, useBarDrop, usePlainDrop } from "./glass/bar";
 import { CLOSE_SETTLE_MS, HUD_LIVE_LINGER_MS, SNAPSHOT_STALE_MS, dockNeed, dropLens, glassAllowed, glassShape, liveNeed, snapshotLead } from "./glass/params";
 import { contrastMore, dropSnapshot, glassBroken, reducedTransparency, requestSnapshot, snapshot } from "./glass/snapshot";
 import { dropLive, liveForDock, liveForHud, liveFrame, liveSession, liveSupport, restartLive, wantLive } from "./glass/live";
@@ -524,7 +525,9 @@ export function Notch() {
   const bar = barRect.use();
   const resizing = useResizing();
   const at = { mid: view.width / 2 + (isNative ? 0 : drag.offset * viewZoom()), zoom: viewZoom(), dpr: view.dpr };
-  const need = liveAllowed && status === "closed" ? liveNeed(reach, top, surface === "capsule", at) : dockLive && !resizing ? dockNeed(bar, top, at) : null;
+  // The panel heights of the tools on the bar, shortest and tallest, the one open as it is now: the zone holds the bar for each (#155).
+  const heights = [...visible, settingsTab].map((tool) => (tool.id === tab.id ? own.h : sizeFor(tool.size, behavior.sizes[tool.id], monitorMetrics().height).h));
+  const need = liveAllowed && status === "closed" ? liveNeed(reach, top, surface === "capsule", at) : dockLive && !resizing ? dockNeed(bar, top, at, [Math.min(...heights), Math.max(...heights)]) : null;
   const needKey = need && `${need.x},${need.y},${need.w},${need.h}`;
   // Before the zone: at a close the exclusion goes back first, and Rust stops the session with it.
   useEffect(() => liveForDock(dockLive), [dockLive]);
@@ -725,7 +728,7 @@ export function Notch() {
                 <Header title={t(tab.label)} />
                 {/* Moved in the tree, not by CSS order, so Tab reaches the tools in the order they show (#76). */}
                 {dockTop && dock}
-                <div className="relative min-h-0 flex-1 overflow-clip">
+                <EdgeRider clip on={!dockTop && edge === "top"} className="relative min-h-0 flex-1 overflow-clip">
                   <AnimatePresence mode="popLayout" initial={false}>
                     <motion.div
                       key={tab.id}
@@ -740,8 +743,8 @@ export function Notch() {
                       </ToolScope.Provider>
                     </motion.div>
                   </AnimatePresence>
-                </div>
-                {!dockTop && dock}
+                </EdgeRider>
+                {!dockTop && (edge === "top" ? <EdgeRider on>{dock}</EdgeRider> : dock)}
                 {/* The grips and their sizes assume a panel hanging from the top edge. */}
                 {/* The grips size the user's own size; an extra height (sizeExtra) stays on top of it. */}
                 {!overridden && edge === "top" && behavior.resizeEdges && <ResizeHandles id={tab.id} def={tab.size} size={toolSize} shownW={size.w} />}
@@ -761,6 +764,40 @@ export function Notch() {
 }
 
 /** Where the open panel sits in the upright shape, per edge. */
+/**
+ * Rides the shape's springing bottom edge while a tool of another height opens (ride.ts, #155): the tool bar is moved with it, the tool
+ * view above (`clip`) is cut where the bar now is. Written to the DOM on each frame of the spring, transform and clip only; nothing on
+ * the way out, so a closing panel stays as it is.
+ */
+function EdgeRider({ on, clip = false, className, children }: { on: boolean; clip?: boolean; className?: string; children: ReactNode }) {
+  const shape = useContext(ShapeHeight);
+  const present = useIsPresent();
+  const el = useRef<HTMLDivElement>(null);
+  const settled = useRef(false);
+  useLayoutEffect(() => {
+    const node = el.current;
+    if (!node || !shape || !on || !present) return;
+    const run = () => {
+      const next = rideGap(shape.h.get(), shape.target, settled.current);
+      settled.current = next.settled;
+      if (clip) node.style.clipPath = next.gap < 0 ? `inset(0 0 ${-next.gap}px 0)` : "";
+      else {
+        node.style.transform = next.gap ? `translateY(${next.gap}px)` : "";
+        barRide.set(next.gap);
+      }
+    };
+    run();
+    return shape.h.on("change", run);
+  }, [shape, on, present, clip]);
+  // The next panel's bar starts from its place.
+  useEffect(() => () => void (!clip && barRide.jump(0)), [clip]);
+  return (
+    <div ref={el} className={className}>
+      {children}
+    </div>
+  );
+}
+
 const PANEL_ANCHOR: Record<Edge, string> = { top: "top-0 left-1/2", bottom: "bottom-0 left-1/2", left: "left-0 top-1/2", right: "right-0 top-1/2" };
 /** The panel comes out of its edge and goes back into it (upright, i.e. screen, axes). */
 const SLIDE_IN: Record<Edge, string> = { top: "translate(0px, -6px)", bottom: "translate(0px, 6px)", left: "translate(-6px, 0px)", right: "translate(6px, 0px)" };

@@ -16,7 +16,7 @@ import type { GlassZone } from "../../platform/native";
 import { settings } from "../../settings/store";
 import { DOCK_HEIGHT, HEADER_HEIGHT, type NotchGeometry } from "../geometry";
 import { viewMetrics, viewZoom } from "../viewZoom";
-import { barBox, drop } from "./bar";
+import { barBox, barRide, drop } from "./bar";
 import { freeCopy, storeCopy, type Copy } from "./copy";
 import { dropLive, setLiveRenderer } from "./live";
 import { GLASS, canvasBox, copyHolds, dropLens, dropShape, lodFor, parseTint, shapeUniform, textureMap } from "./params";
@@ -147,7 +147,7 @@ function startGlass(canvas: HTMLCanvasElement, shape: Shape, live: { current: Li
   const plusBox = (): [number, number, number, number] | null => {
     const w = barBox.w.get();
     if (!showing || live.current.look === "closed" || covering || !live.current.plus || !settings.get().behavior.toolBarFill || w <= 0) return null;
-    return [box.w / 2 + barBox.x.get() - w / 2, barBox.top.get(), w, barBox.h.get()];
+    return [box.w / 2 + barBox.x.get() - w / 2, barBox.top.get() + barRide.get(), w, barBox.h.get()];
   };
   /**
    * The copy the tool bar is drawn from: the live one once a frame of it has held the bar's box (past its zone, while a new one comes
@@ -223,7 +223,7 @@ function startGlass(canvas: HTMLCanvasElement, shape: Shape, live: { current: Li
     } else {
       // The tool bar and its drop, in the canvas: x from its centre, which is the panel's. Covering, the Dock's own fills are back;
       // with its background off there is no capsule, and so no drop of glass either: the Dock draws its plain drop (Notch.tsx glassBar).
-      const mid = box.w / 2, bh = barBox.h.get(), bottom = barBox.top.get() + bh, lift = drop.lift.get();
+      const mid = box.w / 2, bh = barBox.h.get(), bottom = barBox.top.get() + barRide.get() + bh, lift = drop.lift.get();
       gl.uniform4f(u.uBar, mid + barBox.x.get(), bottom - bh / 2, covering || !behavior.toolBarFill ? 0 : barBox.w.get() / 2, bh / 2);
       // At rest no stretch: a spring's last frame snaps to its target, and that snap would read as speed.
       const speed = reduced || !drop.x.isAnimating() ? 0 : Math.abs(drop.x.getVelocity());
@@ -382,7 +382,7 @@ function startGlass(canvas: HTMLCanvasElement, shape: Shape, live: { current: Li
     else glassBroken.set(true);
   };
 
-  const offs = [...Object.values(shape), ...Object.values(barBox), ...Object.values(drop)].map((v) => v.on("change", () => frame.render(draw)));
+  const offs = [...Object.values(shape), ...Object.values(barBox), barRide, ...Object.values(drop)].map((v) => v.on("change", () => frame.render(draw)));
   // A long glide reaches its target frames before it ends, with no change left to draw it unstretched.
   offs.push(drop.x.on("animationComplete", () => frame.render(draw)));
   const offTheme = activeTheme.subscribe(() => {

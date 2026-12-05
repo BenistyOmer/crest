@@ -1,8 +1,11 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { createContext, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { animate, motion, useMotionValue, useTransform, type MotionValue, type Transition } from "motion/react";
 import type { NotchGeometry } from "./geometry";
 import { across, uprightCss, type Edge } from "./edge";
 import { GlassLayer, type GlassMode } from "./glass/GlassLayer";
+
+/** The shape's height as it springs and the height it springs to, for what rides its bottom edge (Notch.tsx EdgeRider, #155). */
+export const ShapeHeight = createContext<{ h: MotionValue<number>; target: number } | null>(null);
 
 interface Props {
   geometry: NotchGeometry;
@@ -51,6 +54,7 @@ export function NotchShape({ geometry, transition, elevated, edge = "top", thin 
   // (and the cover pinned to them) on subpixels that shift every frame, which reads as jitter.
   const wPx = useTransform(w, snap);
   const hPx = useTransform(h, thin ? whole : snap);
+  const height = useMemo(() => ({ h: hPx, target: geometry.h }), [hPx, geometry.h]);
 
   const first = useRef(true);
   useEffect(() => {
@@ -126,7 +130,7 @@ export function NotchShape({ geometry, transition, elevated, edge = "top", thin 
         className="absolute inset-0 overflow-clip bg-(--shape)"
         style={{ borderTopLeftRadius: rt, borderTopRightRadius: rt, borderBottomLeftRadius: r, borderBottomRightRadius: r, containerType: edge === "top" ? undefined : "size" }}
       >
-        {edge === "top" ? children : <Upright edge={edge}>{children}</Upright>}
+        <ShapeHeight.Provider value={height}>{edge === "top" ? children : <Upright edge={edge}>{children}</Upright>}</ShapeHeight.Provider>
       </motion.div>
     </motion.div>
   );

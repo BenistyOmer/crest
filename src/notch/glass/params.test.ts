@@ -189,6 +189,18 @@ test("the tool bar's live zone: its capsule from the panel's centre with room fo
   assert.equal(dockNeed({ x: 0, top: 0, w: 0, h: 0 }, 0, view), null);
 });
 
+test("the tool bar's live zone spans where the bar sits for every tool on it, the same zone whichever is open", () => {
+  const view = { mid: 380, zoom: 1, dpr: 2 };
+  // The bar 40 px from the panel's bottom, measured on a 540 px panel and on a 340 px one; the tools are 200 to 600 px tall.
+  const tall = dockNeed({ x: 10, top: 500, w: 300, h: 40, panel: 540 }, 0, view, [200, 600]);
+  const short = dockNeed({ x: 10, top: 300, w: 300, h: 40, panel: 340 }, 0, view, [200, 600]);
+  assert.deepEqual(tall, short);
+  // From where the bar sits on the shortest tool to where it sits on the tallest.
+  assert.deepEqual(tall, liveNeed({ w: 300, h: 440, ear: 0 }, 160, true, { ...view, mid: 390 }));
+  // Without the heights, or before the panel was measured, the capsule alone.
+  assert.deepEqual(dockNeed({ x: 10, top: 500, w: 300, h: 40, panel: 0 }, 0, view, [200, 600]), dockNeed({ x: 10, top: 500, w: 300, h: 40 }, 0, view));
+});
+
 test("a copy holds the tool bar's box only whole", () => {
   // The copy spans the canvas from x -10 to 190 and y 0 to 60, CSS px.
   const map = textureMap({ left: 100, top: 0 }, 1, 2, { x: 180, y: 0, w: 400, h: 120 });
