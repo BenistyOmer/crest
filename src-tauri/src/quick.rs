@@ -21,6 +21,8 @@ pub struct Quick {
     wifi: Option<bool>,
     bluetooth: Option<bool>,
     dark: bool,
+    /// None when Overview cannot control Windows' Night light.
+    night_light: Option<bool>,
     /// The default microphone is muted; None: no microphone (mic.rs).
     mic_muted: Option<bool>,
     /// Hibernation is on, so Overview shows its button (#103).
@@ -73,9 +75,21 @@ pub async fn quick_get() -> Result<Quick, String> {
     blocking(|| {
         // One read of the list for both radios.
         let list = radios().unwrap_or_default();
-        Quick { wifi: radio_on(&list, RadioKind::WiFi), bluetooth: radio_on(&list, RadioKind::Bluetooth), dark: dark(), mic_muted: crate::mic::muted(), hibernate: unsafe { windows::Win32::System::Power::IsPwrHibernateAllowed() } }
+        Quick {
+            wifi: radio_on(&list, RadioKind::WiFi),
+            bluetooth: radio_on(&list, RadioKind::Bluetooth),
+            dark: dark(),
+            night_light: crate::taskbar::toggles::night_light(),
+            mic_muted: crate::mic::muted(),
+            hibernate: unsafe { windows::Win32::System::Power::IsPwrHibernateAllowed() },
+        }
     })
     .await
+}
+
+#[tauri::command]
+pub async fn quick_night_light(on: bool) -> Result<(), String> {
+    crate::taskbar::toggles::taskbar_night_set(on).await
 }
 
 /// Turns a radio ("wifi", "bluetooth") on or off. "denied": Windows' privacy settings keep apps from it.

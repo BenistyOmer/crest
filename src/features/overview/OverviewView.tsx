@@ -72,7 +72,7 @@ export function OverviewView() {
   useEffect(() => () => requestSize("overview", null), []);
 
   return (
-    <div className="flex h-full flex-col gap-2.5 px-4 pt-1 pb-3">
+    <div className="@container flex h-full flex-col gap-2.5 px-4 pt-1 pb-3">
       <HeaderActions>
         <HeaderButton label={presenting ? t("Präsentationsmodus beenden") : t("Präsentationsmodus")} active={presenting} onClick={togglePresentation}>
           {presenting ? <EyeSlash size={14} weight="fill" /> : <Eye size={14} weight="bold" />}

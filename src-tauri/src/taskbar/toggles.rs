@@ -20,7 +20,8 @@ use serde::Serialize;
 use windows::core::{w, Interface, PCWSTR};
 use windows::Networking::Connectivity::NetworkInformation;
 use windows::Networking::NetworkOperators::{NetworkOperatorTetheringManager, TetheringCapability, TetheringOperationStatus, TetheringOperationalState};
-use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
+use windows::Win32::Foundation::{APPMODEL_ERROR_NO_PACKAGE, HWND, LPARAM, WPARAM};
+use windows::Win32::Storage::Packaging::Appx::GetCurrentPackageFullName;
 use windows::Win32::System::Com::{CoCreateInstance, IServiceProvider, CLSCTX_ALL};
 use windows::Win32::System::Registry::{RegGetValueW, RegSetKeyValueW, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, REG_BINARY, RRF_RT_REG_BINARY, RRF_RT_REG_DWORD};
 use windows::Win32::System::Variant::VARIANT;
@@ -252,33 +253,49 @@ mod radio {
 const NIGHT: PCWSTR = w!(r"Software\Microsoft\Windows\CurrentVersion\CloudStore\Store\DefaultAccount\Current\default$windows.data.bluelightreduction.bluelightreductionstate\windows.data.bluelightreduction.bluelightreductionstate");
 const BLOB_HEAD: [u8; 4] = [0x43, 0x42, 0x01, 0x00];
 
-/// Whether the blob says night light is on, None for a shape it does not know: the header twice, the change time as a 5-byte
-/// varint after `2a 06` at 8, and the inner length at 18, 0x13 off, or 0x15 on with the two bytes `10 00` after the second header.
-fn night_of(d: &[u8]) -> Option<bool> {
-    if d.len() < 25 || d[..4] != BLOB_HEAD || d[8..10] != [0x2a, 0x06] || d[10..14].iter().any(|b| b & 0x80 == 0) || d[14] & 0x80 != 0 || d[19..23] != BLOB_HEAD {
+/// The time field and current state. Windows sometimes omits the outer `02 01` field.
+fn night_layout(d: &[u8]) -> Option<(usize, bool)> {
+    let time = match d.strip_prefix(&BLOB_HEAD)? {
+        [0x0a, 0x02, 0x01, 0x00, 0x2a, 0x06, ..] => 10,
+        [0x0a, 0x00, 0x2a, 0x06, ..] => 8,
+        _ => return None,
+    };
+    let stamp = d.get(time..time + 5)?;
+    if stamp[..4].iter().any(|b| b & 0x80 == 0) || stamp[4] & 0x80 != 0 || d.get(time + 9..time + 13)? != BLOB_HEAD {
         return None;
     }
-    match (d[18], &d[23..25]) {
-        (0x15, [0x10, 0x00]) => Some(true),
-        (0x13, _) => Some(false),
+    match (*d.get(time + 8)?, d.get(time + 13..time + 15)?) {
+        (0x15, [0x10, 0x00]) => Some((time, true)),
+        (0x13, _) => Some((time, false)),
         _ => None,
     }
 }
 
+fn night_of(d: &[u8]) -> Option<bool> {
+    night_layout(d).map(|(_, on)| on)
+}
+
+fn next_night_timestamp(d: &[u8], time: usize, now: u64) -> u64 {
+    let previous = d[time..time + 5].iter().enumerate().fold(0, |stamp, (i, byte)| stamp | (u64::from(byte & 0x7f) << (7 * i)));
+    now.max(previous + 1)
+}
+
 /// The blob with night light `on` and the change time `now` (Unix seconds), which Windows needs newer to act on it.
 fn night_blob(d: &[u8], on: bool, now: u64) -> Option<Vec<u8>> {
+    let (time, was_on) = night_layout(d)?;
+    let state = time + 13;
     let mut d = d.to_vec();
-    if night_of(&d)? != on {
+    if was_on != on {
         if on {
-            d.splice(23..23, [0x10, 0x00]);
-            d[18] = 0x15;
+            d.splice(state..state, [0x10, 0x00]);
+            d[time + 8] = 0x15;
         } else {
-            d.drain(23..25);
-            d[18] = 0x13;
+            d.drain(state..state + 2);
+            d[time + 8] = 0x13;
         }
     }
     for i in 0..5 {
-        d[10 + i] = ((now >> (7 * i)) & 0x7f) as u8 | if i < 4 { 0x80 } else { 0 };
+        d[time + i] = ((now >> (7 * i)) & 0x7f) as u8 | if i < 4 { 0x80 } else { 0 };
     }
     Some(d)
 }
@@ -292,6 +309,22 @@ fn night_read() -> Option<Vec<u8>> {
     Some(d)
 }
 
+/// Packaged Windows builds write to a virtualized registry, so only unpackaged builds can switch Night Light.
+fn night_writes_supported() -> bool {
+    !cfg!(feature = "store") && {
+        let mut length = 0;
+        let status = unsafe { GetCurrentPackageFullName(&mut length, None) };
+        status == APPMODEL_ERROR_NO_PACKAGE
+    }
+}
+
+pub(crate) fn night_light() -> Option<bool> {
+    if !night_writes_supported() {
+        return None;
+    }
+    night_read().and_then(|data| night_of(&data))
+}
+
 /// Airplane mode and night light for the quick panel's chips; None where Crest cannot tell, and the chip then opens Settings.
 #[derive(Serialize, Debug)]
 pub struct Toggles {
@@ -301,7 +334,7 @@ pub struct Toggles {
 
 #[tauri::command]
 pub async fn taskbar_toggles() -> Toggles {
-    Toggles { airplane: airplane(), night: night_read().and_then(|d| night_of(&d)) }
+    Toggles { airplane: airplane(), night: night_light() }
 }
 
 /// Turns airplane mode on or off; "failed" when the service refuses, and the chip opens Settings.
@@ -313,9 +346,23 @@ pub async fn taskbar_airplane_set(on: bool) -> Result<(), String> {
 /// Turns night light on or off; "settings" when its blob has a shape Crest does not know.
 #[tauri::command]
 pub async fn taskbar_night_set(on: bool) -> Result<(), String> {
+    if !night_writes_supported() {
+        return Err("settings".into());
+    }
+    // Overview and the taskbar share this setting, including writes within the same second.
+    static LAST_WRITE: std::sync::Mutex<u64> = std::sync::Mutex::new(0);
+    let mut last_write = LAST_WRITE.lock().map_err(|_| "failed")?;
+    let current = night_read().ok_or("settings")?;
+    let (time, is_on) = night_layout(&current).ok_or("settings")?;
+    if is_on == on {
+        return Ok(());
+    }
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_err(|_| "failed")?.as_secs();
-    let d = night_read().and_then(|d| night_blob(&d, on, now)).ok_or("settings")?;
-    unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, NIGHT, w!("Data"), REG_BINARY.0, Some(d.as_ptr().cast()), d.len() as u32) }.ok().map_err(|_| "failed".into())
+    let stamp = next_night_timestamp(&current, time, now.max(*last_write + 1));
+    let d = night_blob(&current, on, stamp).ok_or("settings")?;
+    unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, NIGHT, w!("Data"), REG_BINARY.0, Some(d.as_ptr().cast()), d.len() as u32) }.ok().map_err(|_| "failed")?;
+    *last_write = stamp;
+    Ok(())
 }
 
 /// Do not disturb alone, as the quick settings' chip: no focus session.
@@ -344,6 +391,35 @@ mod tests {
         assert_eq!(&on[23..25], &[0x10, 0x00]);
         // The time written back as it was gives the same blob.
         assert_eq!(night_blob(&on, false, 1_795_892_763).unwrap(), OFF.to_vec());
+    }
+
+    #[test]
+    fn night_light_round_trips_when_windows_omits_the_outer_field() {
+        let mut off = OFF.to_vec();
+        off.drain(5..7);
+        assert_eq!(night_of(&off), Some(false));
+        let on = night_blob(&off, true, 1_795_900_000).unwrap();
+        assert_eq!(night_of(&on), Some(true));
+        assert_eq!(night_blob(&on, false, 1_795_892_763).unwrap(), off);
+    }
+
+    #[test]
+    fn night_light_writes_get_newer_timestamps_within_the_same_second() {
+        let now = 1_795_900_000;
+        let (time, _) = night_layout(&OFF).unwrap();
+        let on = night_blob(&OFF, true, next_night_timestamp(&OFF, time, now)).unwrap();
+        let off = night_blob(&on, false, next_night_timestamp(&on, time, now)).unwrap();
+        assert_eq!(night_of(&off), Some(false));
+        assert_eq!(next_night_timestamp(&off, time, now), now + 2);
+    }
+
+    #[test]
+    fn night_light_availability_matches_the_build_in_an_unpacked_process() {
+        assert_eq!(night_writes_supported(), !cfg!(feature = "store"));
+        if cfg!(feature = "store") {
+            assert_eq!(night_light(), None);
+            assert_eq!(tauri::async_runtime::block_on(taskbar_night_set(true)), Err("settings".into()));
+        }
     }
 
     #[test]

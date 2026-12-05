@@ -12,6 +12,7 @@ pub struct Quick {
     wifi: Option<bool>,
     bluetooth: Option<bool>,
     dark: bool,
+    night_light: Option<bool>,
     mic_muted: Option<bool>,
     /// No hibernate button on a Mac.
     hibernate: bool,
@@ -54,6 +55,7 @@ pub async fn quick_get() -> Result<Quick, String> {
         bluetooth: None,
         // Unset in light mode: `defaults` then fails.
         dark: output("/usr/bin/defaults", &["read", "-g", "AppleInterfaceStyle"]).is_some_and(|s| s.trim() == "Dark"),
+        night_light: None,
         mic_muted: crate::mic::muted(),
         hibernate: false,
     })
