@@ -18,11 +18,11 @@ Everything Crest does, tool by tool. The short version with pictures is in the [
 
 ## The closed notch and its row
 
-Pick the closed look under **Settings → Display**.
+Pick the closed look under **Settings → Display**, where how it opens (**Open**, **Opens on** and the hover delay) sits right under it ([#162](https://github.com/andrealo20/crest/issues/162)).
 
 - **Notch** hugs the top edge like a hardware notch.
 - **Capsule** is a pill you can drag up and down to any height. It snaps to the screen edges and the taskbar.
-- **Line** is a thin bar with a progress bar for the current song. It shows only the song's progress, and a finished timer. Its **Colour**, under its sizes, is the closed notch's (the default), white or the accent, wherever the line shows, in focus mode and under a window rule too; over an accent line the progress is white ([#87](https://github.com/andrealo20/crest/issues/87)).
+- **Line** is a thin bar with a progress bar for the current song. It shows only the song's progress, and a finished timer. Its **Colour**, under its sizes, is the closed notch's (the default), white or the accent, wherever the line shows, in focus mode and under a window rule too; over an accent line the progress is white ([#87](https://github.com/andrealo20/crest/issues/87)). **On hover**, under the looks while Line is chosen, sets what the line shows while the pointer is on it: it grows a little (**Line**, the default), or it turns into the closed **Notch** or **Capsule** with their parts as a preview, and goes back to the line when the pointer leaves. A click opens the notch from the preview; with **Open: Hover** the hover delay does too, so it sets how long the preview shows first. On the top edge only ([#162](https://github.com/andrealo20/crest/issues/162)).
 
 Notch and capsule show a row of parts, centred and in the order you choose:
 
@@ -38,7 +38,7 @@ Notch and capsule show a row of parts, centred and in the order you choose:
 
 Turn each part on or off and drag to reorder them in **Settings → Display**. When the parts do not fit, the row rotates through them like a carousel.
 
-A click on a part opens its tool: the readings open Hardware, the AI rings AI Usage, the cover, title and equalizer the music, the timer and the clock the Timer, the next event the Calendar, the weather the Weather tool, script parts Notices, downloads the Shelf, and Screen Time and the Day timeline the Screen Time tool. With **Open: Hover** the part under the pointer when the notch opens decides the same way, unless **Hovering a part opens its tool** is off (**Settings → General**, under Open). Anywhere else, or when that tool is off, the notch opens as usual: on what is going on (the song while one plays, a running timer), else on the tool open last. **Opens on**, under Open, chooses that instead: **Live activity** (the default), **Tool open last**, or one tool of the tool bar, every time, whatever plays; with **Live activity**, opened again within a minute of a close, it stays on the tool it showed ([#87](https://github.com/andrealo20/crest/issues/87)).
+A click on a part opens its tool: the readings open Hardware, the AI rings AI Usage, the cover, title and equalizer the music, the timer and the clock the Timer, the next event the Calendar, the weather the Weather tool, script parts Notices, downloads the Shelf, and Screen Time and the Day timeline the Screen Time tool. With **Open: Hover** the part under the pointer when the notch opens decides the same way, unless **Hovering a part opens its tool** is off (**Settings → Display**, under Open). Anywhere else, or when that tool is off, the notch opens as usual: on what is going on (the song while one plays, a running timer), else on the tool open last. **Opens on**, under Open, chooses that instead: **Live activity** (the default), **Tool open last**, or one tool of the tool bar, every time, whatever plays; with **Live activity**, opened again within a minute of a close, it stays on the tool it showed ([#87](https://github.com/andrealo20/crest/issues/87)).
 
 **Adjust on the notch**, next to the size in **Settings → Display**, puts the closed notch, capsule or line in a resize mode: drag its ends to change the width (both sides move) and its far side to change the height, double-click a grip for the default, and finish with **Done** or Esc. It neither opens nor moves meanwhile, and the sliders in the settings keep working too.
 
@@ -261,7 +261,7 @@ A text translator, off by default. Turn it on in **Settings → Tools**.
 
 ## AI chat and usage
 
-- **Ask** is a chat with Claude, ChatGPT, OpenRouter or any OpenAI-compatible endpoint, with streaming and adjustable reasoning effort. A local model through LM Studio or Ollama works without a key (see Setting up the integrations). It answers in the language of the question, and in English when a message is too short to tell ([#121](https://github.com/andrealo20/crest/issues/121)).
+- **Ask** is a chat with Claude, ChatGPT, Gemini, OpenRouter or any OpenAI-compatible endpoint, with streaming and adjustable reasoning effort. A local model through LM Studio or Ollama works without a key (see Setting up the integrations). It answers in the language of the question, and in English when a message is too short to tell ([#121](https://github.com/andrealo20/crest/issues/121)).
 - **AI usage** shows your subscription limits for Claude, ChatGPT, Antigravity, Cursor and the Z.ai coding plan, and credits and balances for OpenRouter and DeepSeek.
 - It also shows the tokens and cost of Claude Code and Codex today and over 7 days, read from their local logs. A models page breaks tokens and cost down per model for today, 7 or 30 days.
 - Cards can be reordered, renamed, added and removed.
@@ -506,7 +506,7 @@ Format, API, limits and the security model: [plugins.md](plugins.md).
 - Right click on the notch opens the settings window, and the mouse wheel switches tools.
 - While you drag or resize a window, the notch stays closed with the pointer on it, so Windows' Snap Layouts can show at the top of the screen (Windows).
 
-<p align="center"><img src="media/features/settings-general.png" alt="Settings, General: clock, open on hover or click, delays, start with Windows and the shortcut" width="560" /></p>
+<p align="center"><img src="media/features/settings-general.png" alt="Settings, General: clock, close delay, start with Windows and the shortcut" width="560" /></p>
 
 ## Portable build
 
@@ -541,7 +541,7 @@ Settings are grouped into General, Display, Window, Tools, Timer, AI, Connection
 
 Every integration is optional. Tools you don't connect simply stay out of your way.
 
-**Ask (AI chat).** Under **AI**, choose a provider (Claude, ChatGPT, OpenRouter or a custom endpoint) and paste your API key. For a custom endpoint, enter the base URL (usually ending in `/v1`) and a model ID. A model that runs on this computer needs no key and no account: start the local server of LM Studio (`http://localhost:1234/v1`) or Ollama (`http://localhost:11434/v1`), choose the custom endpoint, enter that address and the model's ID, and leave the key empty. The reasoning effort is set there too.
+**Ask (AI chat).** Under **AI**, choose a provider (Claude, ChatGPT, Gemini, OpenRouter or a custom endpoint) and paste your API key (for Gemini, a key from Google AI Studio). For a custom endpoint, enter the base URL (usually ending in `/v1`) and a model ID. A model that runs on this computer needs no key and no account: start the local server of LM Studio (`http://localhost:1234/v1`) or Ollama (`http://localhost:11434/v1`), choose the custom endpoint, enter that address and the model's ID, and leave the key empty. The reasoning effort is set there too.
 
 **AI usage.** Nothing to enter. If you are signed in to Claude Code, the Codex CLI or Cursor on this device, Crest reads their existing local login and shows your limits. For Antigravity it asks the open Antigravity app over its local connection, or the `agy` CLI when the app is closed, and never touches its login. The ChatGPT card shows your plan's Codex limits: ChatGPT's own chat limits can't be read anywhere.
 

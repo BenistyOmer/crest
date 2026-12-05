@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import type { LinePeek } from "../../notch/preview";
 import { AnimatePresence, LayoutGroup, motion, Reorder, useReducedMotion, type MotionStyle, type Variants } from "motion/react";
 import {
   AppWindow,
@@ -1191,7 +1192,6 @@ function General() {
           ]}
         />
       </Row>
-      <OpenRows />
       <Row icon="hourglass_bottom" label={t("Schließen-Verzögerung")} hint={t("Wie lange die Notch offen bleibt, nachdem der Zeiger sie verlassen hat")}>
         <Segmented
           id="close-delay"
@@ -1324,6 +1324,8 @@ function Display() {
         </Row>
       )}
       <ClosedStyle />
+      {/* Closed, on hover and open together (#162). */}
+      <OpenRows />
       <SizeSettings />
       <ClosedParts />
       <PetSettingsRows />
@@ -1431,9 +1433,9 @@ function Display() {
   );
 }
 
-/** Closed look: notch, capsule or line, with previews (also in the first-run setup). */
+/** Closed look: notch, capsule or line, with previews, and what the line shows on hover (also in the first-run setup). */
 export function ClosedStyle() {
-  const style = settings.use().display.idleStyle;
+  const { idleStyle: style, linePeek } = settings.use().display;
   return (
     <div className="pb-3">
       <Row icon="rounded_corner"
@@ -1458,6 +1460,22 @@ export function ClosedStyle() {
           ]}
         />
       </div>
+      {style === "line" && (
+        <Row icon="arrow_selector_tool" label={t("Beim Darüberfahren")} hint={t("Was die Linie zeigt, solange der Zeiger darauf ist; ein Klick öffnet die Notch, mit Öffnen: Hover auch die Hover-Verzögerung")}>
+          <Segmented<LinePeek>
+            id="line-peek"
+            label={t("Beim Darüberfahren")}
+            size="sm"
+            value={linePeek}
+            onChange={(linePeek) => updateSettings((cur) => ({ display: { ...cur.display, linePeek } }))}
+            options={[
+              { value: "line", label: t("Linie") },
+              { value: "notch", label: t("Notch") },
+              { value: "capsule", label: t("Kapsel") },
+            ]}
+          />
+        </Row>
+      )}
     </div>
   );
 }
