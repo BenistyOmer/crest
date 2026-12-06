@@ -246,7 +246,7 @@
  "Aufnahme-Punkte": "录制指示点",
  "Aus": "关",
  "Fensteranimation": "窗口动画",
- "Fenster schrumpfen in ihr Symbol auf der Leiste und wachsen daraus. Schaltet die Windows-Animation beim Minimieren und Maximieren aus": "窗口缩进栏上的图标，并从图标中展开。会关闭 Windows 最小化和最大化时的动画",
+ "Fenster, die du über die Leiste minimierst und wiederherstellst, schrumpfen in ihr Symbol und wachsen daraus": "从栏上最小化和还原的窗口会缩进图标，并从图标中展开",
  "Aus – Tool „Discord“ einschalten": "已关闭：请开启“Discord”工具",
  "Automatisch": "自动",
  "Automatisch per IP": "通过 IP 自动定位",

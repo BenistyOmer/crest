@@ -246,7 +246,7 @@
  "Aufnahme-Punkte": "録画インジケーター",
  "Aus": "オフ",
  "Fensteranimation": "ウィンドウのアニメーション",
- "Fenster schrumpfen in ihr Symbol auf der Leiste und wachsen daraus. Schaltet die Windows-Animation beim Minimieren und Maximieren aus": "ウィンドウがバーのアイコンに縮んで入り、そこから広がって出てきます。最小化と最大化のときの Windows のアニメーションはオフになります",
+ "Fenster, die du über die Leiste minimierst und wiederherstellst, schrumpfen in ihr Symbol und wachsen daraus": "バーから最小化・復元したウィンドウが、アイコンに縮んで入り、そこから広がって出てきます",
  "Aus – Tool „Discord“ einschalten": "オフ: 「Discord」ツールをオンにしてください",
  "Automatisch": "自動",
  "Automatisch per IP": "IP から自動判定",

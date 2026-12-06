@@ -246,7 +246,7 @@
  "Aufnahme-Punkte": "نقاط التسجيل",
  "Aus": "إيقاف",
  "Fensteranimation": "حركة النوافذ",
- "Fenster schrumpfen in ihr Symbol auf der Leiste und wachsen daraus. Schaltet die Windows-Animation beim Minimieren und Maximieren aus": "تنكمش النوافذ داخل أيقونتها في الشريط وتكبر خارجة منها. يوقف حركة Windows عند التصغير والتكبير",
+ "Fenster, die du über die Leiste minimierst und wiederherstellst, schrumpfen in ihr Symbol und wachsen daraus": "النوافذ التي تصغّرها وتستعيدها من الشريط تنكمش داخل أيقونتها وتكبر خارجة منها",
  "Aus – Tool „Discord“ einschalten": "متوقف: شغّل أداة «Discord»",
  "Automatisch": "تلقائي",
  "Automatisch per IP": "تلقائي عبر IP",
