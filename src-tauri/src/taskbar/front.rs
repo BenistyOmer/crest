@@ -130,6 +130,14 @@ fn held(start_open: bool, other: bool, crest: bool) -> bool {
     start_open || (other && !crest)
 }
 
+/// Windows' window switcher, which holds no bar up (#168), though it has no button: Alt+Tab, Explorer's island over the whole monitor on
+/// Windows 11 (`frame` covers `monitor`; the same class as a small flyout, the volume or a calendar, still holds it), the 0x0 staging
+/// window Explorer brings to the front as a switch ends, and Windows 10's switcher. Windows' own taskbar stays hidden through them too.
+fn switching(class: &str, frame: RECT, monitor: RECT) -> bool {
+    let covers = frame.left <= monitor.left && frame.top <= monitor.top && frame.right >= monitor.right && frame.bottom >= monitor.bottom;
+    matches!(class, "ForegroundStaging" | "MultitaskingViewFrame") || class == "XamlExplorerHostIslandWindow" && covers
+}
+
 /// A bar hides over a full-screen app in front of its monitor, except while Start shows on that monitor (`start_on`): Start
 /// brings Windows' taskbar up over a maximized window or a game, and the bar comes up with it. Once up it stays while it is
 /// being used (`kept`), or a click on it, which closes Start, would hide it before the click lands (#131).
@@ -145,6 +153,13 @@ fn kept(up: bool, pointer_on: bool, crest_front: bool) -> bool {
 
 /// The bars up over a full-screen app at the last poll, by label (`kept`).
 static UP_OVER_FULL: LazyLock<Mutex<Vec<String>>> = LazyLock::new(|| Mutex::new(Vec::new()));
+
+/// Whether `hwnd` is Windows' window switcher (`switching`), from its class and its frame against its monitor's.
+fn switcher(hwnd: HWND) -> bool {
+    let mut frame = RECT::default();
+    let monitor = display::monitor_rect(HMONITOR(tasks::monitor_of(hwnd) as _)).map(|(rect, _)| rect).unwrap_or_default();
+    unsafe { GetWindowRect(hwnd, &mut frame) }.is_ok() && switching(&display::class_name(hwnd), frame, monitor)
+}
 
 /// Whether the pointer is on this bar's window.
 fn pointer_on(bar: HWND) -> bool {
@@ -232,7 +247,7 @@ pub(crate) fn poll(app: &AppHandle, raw: HWND, foreground: HWND) {
     let active_only = ACTIVE_ONLY.load(Ordering::SeqCst);
     let hold = auto_hide && {
         // A null foreground (nothing active) holds nothing, or the bars would stay up as long as it lasts; Start is heard on its own.
-        let other = !raw.is_invalid() && Fg::of(raw, own) == Fg::Other && !screens::is_bar(raw.0 as isize);
+        let other = !raw.is_invalid() && Fg::of(raw, own) == Fg::Other && !screens::is_bar(raw.0 as isize) && !switcher(raw);
         held(start::open(), other, display::window_pid(raw) == own)
     };
     // Each bar on a change, before the frames, so a bar under a surface never starts to slide; false once the option is off.
@@ -446,6 +461,19 @@ mod tests {
         assert!(held(false, true, false)); // a window with no button, not Crest's
         assert!(!held(false, true, true)); // a Crest window
         assert!(!held(false, false, false)); // an app with a button, or the desktop
+    }
+
+    #[test]
+    fn the_window_switcher_holds_no_bar_up_but_a_flyout_does() {
+        let screen = RECT { left: 0, top: 0, right: 2880, bottom: 1800 };
+        // Alt+Tab on Windows 11 (#168): Explorer's island over the whole monitor, then a 0x0 staging window as the switch ends.
+        assert!(switching("XamlExplorerHostIslandWindow", screen, screen));
+        assert!(switching("ForegroundStaging", RECT::default(), screen));
+        // Alt+Tab on Windows 10.
+        assert!(switching("MultitaskingViewFrame", screen, screen));
+        // The same island as a small flyout (the volume, a calendar) still holds the bar up, and so does Win+X.
+        assert!(!switching("XamlExplorerHostIslandWindow", RECT { left: 2000, top: 1000, right: 2800, bottom: 1700 }, screen));
+        assert!(!switching("#32768", RECT { left: 0, top: 900, right: 300, bottom: 1700 }, screen));
     }
 
     #[test]
