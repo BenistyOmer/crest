@@ -8,15 +8,17 @@ import { activeTheme } from "../themes/store";
 import { receivePluginNotice } from "../notices/store";
 import { lang, t } from "../../i18n";
 import { Empty } from "../../ui/controls";
-import { API, allowNotice, clampSize, pageUrl, parseRequest, permitted, plainText, toolId, type PluginManifest, type PluginRequest } from "./model";
+import { API, THEME_TOKENS, allowNotice, clampSize, pageUrl, pageVars, parseRequest, permitted, plainText, toolId, type PluginManifest, type PluginRequest } from "./model";
 
-/** The theme tokens a page gets: Crest's colour variables by their short name, and the font. */
-const TOKENS = ["accent", "label", "label-2", "label-3", "label-4", "fill-1", "fill-2", "fill-3", "separator", "elevated", "notch", "link", "green", "orange", "red", "yellow"];
-
+/** The theme as a page gets it: the tokens as the browser computes them, forced colours included, and the font. */
 function themeTokens(): Record<string, string> {
-  const style = getComputedStyle(document.documentElement);
-  const out: Record<string, string> = Object.fromEntries(TOKENS.map((k) => [k, style.getPropertyValue(`--color-${k}`).trim()]));
-  out.font = getComputedStyle(document.body).fontFamily;
+  const el = document.createElement("div");
+  for (const [name, value] of Object.entries(pageVars(activeTheme.get()))) el.style.setProperty(name, value);
+  document.body.append(el);
+  const style = getComputedStyle(el);
+  const out: Record<string, string> = Object.fromEntries(THEME_TOKENS.map((k) => [k, style.getPropertyValue(`--color-${k}`).trim()]));
+  out.font = style.fontFamily;
+  el.remove();
   return out;
 }
 
@@ -96,8 +98,7 @@ export function PluginView({ manifest }: { manifest: PluginManifest }) {
       );
     };
     window.addEventListener("message", onMessage);
-    // The theme's variables are set in the same tick as the store; read them a frame later.
-    const offTheme = activeTheme.subscribe(() => requestAnimationFrame(() => post({ crest: API, event: "theme", data: themeTokens() })));
+    const offTheme = activeTheme.subscribe(() => post({ crest: API, event: "theme", data: themeTokens() }));
     const tool = toolId(manifest.id);
     return () => {
       window.removeEventListener("message", onMessage);

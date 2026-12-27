@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ICON_NAMES, NOTICE_MAX, NOTICE_WINDOW_MS, allowNotice, clampSize, parseRequest, permitted, plainText, pluginOf, toolId, type PluginManifest } from "./model.ts";
+import { resolveMaterial } from "../themes/material.ts";
+import { BUILT_IN_THEMES, resolveTheme } from "../themes/themes.ts";
+import { ICON_NAMES, NOTICE_MAX, NOTICE_WINDOW_MS, THEME_TOKENS, allowNotice, clampSize, pageVars, parseRequest, permitted, plainText, pluginOf, toolId, type PluginManifest } from "./model.ts";
 
 const msg = (o: Record<string, unknown>) => parseRequest({ crest: 1, id: 7, ...o });
 
@@ -76,6 +78,16 @@ test("sizes, ids, notices, text", () => {
   assert.equal(allowNotice(times, 10), false);
   assert.equal(allowNotice(times, NOTICE_WINDOW_MS), true);
   assert.equal(plainText(" a\u{202E}b\nc\u{0007} "), "a b c");
+});
+
+test("a page gets the theme's own accent, and no colour is left to <html>, which blends for 500 ms after a change", () => {
+  for (const t of BUILT_IN_THEMES) {
+    for (const theme of [resolveTheme(t), resolveMaterial(t)]) {
+      const vars = pageVars(theme);
+      assert.equal(vars["--accent"], theme.vars["--theme-accent"], t.id);
+      for (const k of THEME_TOKENS) assert.ok(vars[`--color-${k}`], `${t.id}: ${k}`);
+    }
+  }
 });
 
 test("icon names match the Rust list and the docs", () => {
