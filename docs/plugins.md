@@ -134,4 +134,6 @@ Scripts can also add parts to the closed row without a plugin: `crest-notify par
 
 ## Icons
 
-`puzzle`, `star`, `heart`, `bell`, `clock`, `timer`, `calendar`, `cloud`, `sun`, `moon`, `chart`, `code`, `terminal`, `music`, `book`, `quote`, `globe`, `rocket`, `lightning`, `check`, `warning`, `flag`, `fire`, `coffee`, `game`, `build`, `bug`, `branch`, `download`, `upload`, `cpu`, `battery`, `wifi`, `money`, `cart`, `mail`, `chat`, `user`, `home`, `leaf`.
+`puzzle`, `star`, `heart`, `bell`, `clock`, `timer`, `calendar`, `cloud`, `sun`, `moon`, `chart`, `code`, `terminal`, `music`, `book`, `quote`, `globe`, `rocket`, `lightning`, `check`, `warning`, `flag`, `fire`, `coffee`, `game`, `build`, `bug`, `branch`, `download`, `upload`, `cpu`, `battery`, `wifi`, `money`, `cart`, `mail`, `chat`, `user`, `home`, `leaf`, `waves`.
+
+`waves` is newer than Crest 1.5.0, which refuses a plugin that names it.

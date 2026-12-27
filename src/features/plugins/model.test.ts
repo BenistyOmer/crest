@@ -78,8 +78,11 @@ test("sizes, ids, notices, text", () => {
   assert.equal(plainText(" a\u{202E}b\nc\u{0007} "), "a b c");
 });
 
-test("icon names match the Rust list", () => {
+test("icon names match the Rust list and the docs", () => {
   const rust = readFileSync(new URL("../../../src-tauri/src/notify_wire.rs", import.meta.url), "utf8");
   const block = /pub const ICONS: &\[&str\] = &\[([\s\S]*?)\];/.exec(rust)![1];
   assert.deepEqual([...block.matchAll(/"([a-z]+)"/g)].map((m) => m[1]), [...ICON_NAMES]);
+  const docs = readFileSync(new URL("../../../docs/plugins.md", import.meta.url), "utf8");
+  const listed = /^## Icons\s+(.+)$/m.exec(docs)![1];
+  assert.deepEqual([...listed.matchAll(/`([a-z]+)`/g)].map((m) => m[1]), [...ICON_NAMES]);
 });

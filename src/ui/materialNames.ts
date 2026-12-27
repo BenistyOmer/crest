@@ -213,6 +213,7 @@ export const MATERIAL_NAMES: Record<string, string> = {
   WarningCircle: "error",
   Watch: "watch",
   Waveform: "graphic_eq",
+  Waves: "waves",
   WifiHigh: "wifi",
   WifiSlash: "wifi_off",
   Wind: "air",
