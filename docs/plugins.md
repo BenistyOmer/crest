@@ -81,7 +81,9 @@ const hello = await crest.hello();
 // { api: 1, plugin: { id, name, version }, permissions, theme, language }
 
 const theme = await crest.theme();
-// { accent, label, "label-2", "label-3", "label-4", "fill-1", "fill-2", "fill-3", separator, elevated, notch, link, green, orange, red, yellow, font }
+// { design, accent, label, "label-2", "label-3", "label-4", "fill-1", "fill-2", "fill-3", separator, elevated, notch, link, green, orange, red, yellow,
+//   primary, "on-primary", "primary-container", "on-primary-container", secondary, "secondary-container", "on-secondary-container",
+//   tertiary, "tertiary-container", "on-tertiary-container", "surface-container", font }
 const stop = crest.on("theme", (theme) => { /* Crest's theme changed */ });
 
 await crest.storage.set("count", 3);        // any JSON value
@@ -96,9 +98,24 @@ await crest.notify("Countdown finished", "Optional text");
 await crest.resize(560, 300);               // returns the size it got
 ```
 
-Under the Material style the same 16 colours carry Material's scheme: `notch` is its surface, `label` its on-surface, `accent` and `link` its primary, `red` its error. The API has no keys for Material's other roles.
+`design` is the style on screen, `"crest"` or `"material"`. Under Material the colours come from Material 3's scheme for the theme's accent; under the Crest style the role keys repeat what Crest's own panels paint in their place, so a page can use the same keys in both:
 
-`accent` is the theme's accent, whatever song plays. Crest up to 1.5.0 gives its own blue, `#0a84ff`, under every theme.
+| Key | Material style | Crest style |
+| --- | --- | --- |
+| `accent`, `link` | primary | the theme's accent, whatever song plays, and its link colour |
+| `notch`, `label`, `label-2` | surface, on-surface, on-surface-variant | the panel's background, its text and its quieter text |
+| `label-3`, `separator` | outline, outline-variant | hints and inactive icons, lines |
+| `elevated` | surface-container-high, or surface-container-lowest on a light theme | what stands above the panel, such as a menu |
+| `red` | error | errors |
+| `primary`, `on-primary` | the roles of the same names | `label`, and the black or white that reads on it |
+| `secondary`, `tertiary` | the roles of the same names | `label-2`, `label` |
+| `primary-container`, `secondary-container`, `tertiary-container` | the roles of the same names | `fill-3` |
+| `on-primary-container`, `on-secondary-container`, `on-tertiary-container` | the roles of the same names | `label` |
+| `surface-container` | the role of the same name | `fill-1` |
+
+The fills are translucent, and so are the containers under the Crest style: they are made to lie on the panel.
+
+Crest up to 1.5.0 sends neither `design` nor the keys from `primary` on, and its `accent` is `#0a84ff` under every theme.
 
 `font` is the stack Crest draws with, so it names Crest's own faces (Inter, and Google Sans Flex under Material). A page cannot load them from Crest: it ships the face in its own folder or lets the stack fall back to the next one.
 

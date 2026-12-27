@@ -33,14 +33,18 @@ export const ICON_NAMES = [
 ] as const;
 export type IconName = (typeof ICON_NAMES)[number];
 
-/** The theme tokens a page gets: Crest's colour variables by their short name. */
-export const THEME_TOKENS = ["accent", "label", "label-2", "label-3", "label-4", "fill-1", "fill-2", "fill-3", "separator", "elevated", "notch", "link", "green", "orange", "red", "yellow"];
+/** The theme tokens a page gets: Crest's colour variables by their short name, then Material's roles, which both styles fill. */
+export const THEME_TOKENS = [
+  "accent", "label", "label-2", "label-3", "label-4", "fill-1", "fill-2", "fill-3", "separator", "elevated", "notch", "link", "green", "orange", "red", "yellow",
+  "primary", "on-primary", "primary-container", "on-primary-container", "secondary", "secondary-container", "on-secondary-container",
+  "tertiary", "tertiary-container", "on-tertiary-container", "surface-container",
+];
 
 /**
  * The variables those tokens are read from, all set on an element of their own (PluginView.tsx): <html> blends its colours for 500 ms
  * after a change (themes.css) and never has the theme's --accent. --color-accent once more, since a child inherits it resolved.
  */
-export const pageVars = ({ vars }: Pick<ResolvedTheme, "vars">): Record<string, string> => ({ ...vars, "--accent": vars["--theme-accent"], "--color-accent": "var(--accent)" });
+export const pageVars = ({ vars, roles }: Pick<ResolvedTheme, "vars" | "roles">): Record<string, string> => ({ ...vars, ...roles, "--accent": vars["--theme-accent"], "--color-accent": "var(--accent)" });
 
 /** The open panel's size bounds for a plugin, header and dock included (as in the manifest check). */
 export const SIZE = { minW: 320, maxW: 740, minH: 160, maxH: 540 } as const;

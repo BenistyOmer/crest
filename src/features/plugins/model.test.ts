@@ -90,6 +90,25 @@ test("a page gets the theme's own accent, and no colour is left to <html>, which
   }
 });
 
+test("the API's first 16 colours stay, and the docs name every key of a theme", () => {
+  assert.deepEqual(THEME_TOKENS.slice(0, 16), [
+    "accent", "label", "label-2", "label-3", "label-4", "fill-1", "fill-2", "fill-3", "separator", "elevated", "notch", "link", "green", "orange", "red", "yellow",
+  ]);
+  const docs = readFileSync(new URL("../../../docs/plugins.md", import.meta.url), "utf8");
+  const listed = /crest\.theme\(\);\s+\/\/ \{([^}]+)\}/.exec(docs)![1];
+  assert.deepEqual(listed.match(/[a-z][a-z\d-]*/g), ["design", ...THEME_TOKENS, "font"]);
+});
+
+test("every colour a page gets is registered, so it reads as rgb(), and has a forced colour", () => {
+  const css = readFileSync(new URL("../themes/themes.css", import.meta.url), "utf8");
+  const forced = /@media \(forced-colors: active\) \{([\s\S]*?)\n\}/.exec(css)![1];
+  // The accent points at --accent, which global.css registers.
+  for (const k of THEME_TOKENS.filter((k) => k !== "accent")) {
+    assert.ok(css.includes(`@property --color-${k} { syntax: "<color>"`), `${k} is not registered`);
+    assert.ok(new RegExp(`--color-${k}: [^;]+ !important;`).test(forced), `${k} has no forced colour`);
+  }
+});
+
 test("icon names match the Rust list and the docs", () => {
   const rust = readFileSync(new URL("../../../src-tauri/src/notify_wire.rs", import.meta.url), "utf8");
   const block = /pub const ICONS: &\[&str\] = &\[([\s\S]*?)\];/.exec(rust)![1];

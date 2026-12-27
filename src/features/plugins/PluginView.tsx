@@ -4,13 +4,14 @@ import { isNative } from "../../platform/native";
 import { demo } from "../../dev/showcase-data";
 import { pluginApi } from "../../platform/services";
 import { requestSize, sizeOverride } from "../../notch/size";
+import { design } from "../../design/design";
 import { activeTheme } from "../themes/store";
 import { receivePluginNotice } from "../notices/store";
 import { lang, t } from "../../i18n";
 import { Empty } from "../../ui/controls";
 import { API, THEME_TOKENS, allowNotice, clampSize, pageUrl, pageVars, parseRequest, permitted, plainText, toolId, type PluginManifest, type PluginRequest } from "./model";
 
-/** The theme as a page gets it: the tokens as the browser computes them, forced colours included, and the font. */
+/** The theme as a page gets it: the style, the tokens as the browser computes them, forced colours included, and the font. */
 function themeTokens(): Record<string, string> {
   const el = document.createElement("div");
   for (const [name, value] of Object.entries(pageVars(activeTheme.get()))) el.style.setProperty(name, value);
@@ -18,6 +19,7 @@ function themeTokens(): Record<string, string> {
   const style = getComputedStyle(el);
   const out: Record<string, string> = Object.fromEntries(THEME_TOKENS.map((k) => [k, style.getPropertyValue(`--color-${k}`).trim()]));
   out.font = style.fontFamily;
+  out.design = design.get();
   el.remove();
   return out;
 }
