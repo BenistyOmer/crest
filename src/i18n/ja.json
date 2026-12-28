@@ -2107,6 +2107,8 @@
  "{name}, {n} Fenster": "{name}、{n} 個のウィンドウ",
  "Mausrad ändert die Lautstärke": "マウスホイールで音量を変更",
  "Über einer App ihre eigene, sonst die von Windows. Über Status immer": "アプリの上ではそのアプリの音量、それ以外では Windows の音量。ステータスの上では常に",
+ "Maustasten steuern die Musik": "マウスのボタンで音楽を操作",
+ "Auf einer freien Stelle: Die mittlere Taste spielt ab oder pausiert, die Seitentasten gehen zum vorherigen und nächsten Titel": "空いている場所では、中ボタンで再生/一時停止、サイドボタンで前の曲と次の曲へ",
  "Akkustand in Prozent": "バッテリー残量（%）",
  "Neben dem Akku in Status und in der Version Klassisch des Akku-Widgets": "ステータスとバッテリーウィジェットのクラシック版で、バッテリーの横に表示",
  "Lautstärke: {n} %": "音量: {n} %",

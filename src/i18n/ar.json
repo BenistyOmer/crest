@@ -2107,6 +2107,8 @@
  "{name}, {n} Fenster": "{name}، {n} نوافذ",
  "Mausrad ändert die Lautstärke": "عجلة الماوس تغيّر مستوى الصوت",
  "Über einer App ihre eigene, sonst die von Windows. Über Status immer": "فوق تطبيق مستوى صوته، وفي غير ذلك مستوى صوت Windows. فوق الحالة دائمًا",
+ "Maustasten steuern die Musik": "أزرار الماوس تتحكم في الموسيقى",
+ "Auf einer freien Stelle: Die mittlere Taste spielt ab oder pausiert, die Seitentasten gehen zum vorherigen und nächsten Titel": "على مساحة فارغة: الزر الأوسط للتشغيل أو الإيقاف المؤقت، والزران الجانبيان للمقطع السابق والتالي",
  "Akkustand in Prozent": "نسبة البطارية",
  "Neben dem Akku in Status und in der Version Klassisch des Akku-Widgets": "بجانب البطارية في الحالة وفي النسخة الكلاسيكية من أداة البطارية",
  "Lautstärke: {n} %": "مستوى الصوت: {n} %",

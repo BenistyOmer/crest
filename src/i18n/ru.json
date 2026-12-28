@@ -2107,6 +2107,8 @@
  "{name}, {n} Fenster": "{name}, окон: {n}",
  "Mausrad ändert die Lautstärke": "Колесо мыши меняет громкость",
  "Über einer App ihre eigene, sonst die von Windows. Über Status immer": "Над приложением его громкость, в остальных местах громкость Windows. Над «Статусом» всегда",
+ "Maustasten steuern die Musik": "Кнопки мыши управляют музыкой",
+ "Auf einer freien Stelle: Die mittlere Taste spielt ab oder pausiert, die Seitentasten gehen zum vorherigen und nächsten Titel": "На пустом месте: средняя кнопка включает воспроизведение или паузу, боковые переключают на предыдущий и следующий трек",
  "Akkustand in Prozent": "Заряд батареи в процентах",
  "Neben dem Akku in Status und in der Version Klassisch des Akku-Widgets": "Рядом с батареей в Статусе и в классическом виде виджета «Батарея»",
  "Lautstärke: {n} %": "Громкость: {n} %",

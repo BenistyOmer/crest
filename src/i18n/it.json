@@ -2107,6 +2107,8 @@
  "{name}, {n} Fenster": "{name}, {n} finestre",
  "Mausrad ändert die Lautstärke": "La rotellina cambia il volume",
  "Über einer App ihre eigene, sonst die von Windows. Über Status immer": "Su un'app il suo volume, altrove quello di Windows. Su Stato sempre",
+ "Maustasten steuern die Musik": "I tasti del mouse controllano la musica",
+ "Auf einer freien Stelle: Die mittlere Taste spielt ab oder pausiert, die Seitentasten gehen zum vorherigen und nächsten Titel": "Su uno spazio vuoto: il tasto centrale riproduce o mette in pausa, quelli laterali passano al brano precedente e al successivo",
  "Akkustand in Prozent": "Percentuale della batteria",
  "Neben dem Akku in Status und in der Version Klassisch des Akku-Widgets": "Accanto alla batteria in Stato e nella versione Classica del widget Batteria",
  "Lautstärke: {n} %": "Volume: {n} %",

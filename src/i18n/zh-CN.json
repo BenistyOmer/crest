@@ -2107,6 +2107,8 @@
  "{name}, {n} Fenster": "{name}，{n} 个窗口",
  "Mausrad ändert die Lautstärke": "鼠标滚轮调节音量",
  "Über einer App ihre eigene, sonst die von Windows. Über Status immer": "在应用上调节该应用的音量，其他位置调节 Windows 音量。在状态上始终可用",
+ "Maustasten steuern die Musik": "鼠标按键控制音乐",
+ "Auf einer freien Stelle: Die mittlere Taste spielt ab oder pausiert, die Seitentasten gehen zum vorherigen und nächsten Titel": "在空白处：中键播放或暂停，侧键切换上一首和下一首",
  "Akkustand in Prozent": "电池百分比",
  "Neben dem Akku in Status und in der Version Klassisch des Akku-Widgets": "在状态和电池小组件的经典版本中显示在电池旁边",
  "Lautstärke: {n} %": "音量：{n} %",

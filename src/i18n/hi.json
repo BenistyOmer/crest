@@ -2107,6 +2107,8 @@
  "{name}, {n} Fenster": "{name}, {n} विंडो",
  "Mausrad ändert die Lautstärke": "माउस व्हील से आवाज़ बदलें",
  "Über einer App ihre eigene, sonst die von Windows. Über Status immer": "किसी ऐप पर उसकी अपनी आवाज़, बाकी जगह Windows की। स्थिति पर हमेशा",
+ "Maustasten steuern die Musik": "माउस के बटन से संगीत नियंत्रित करें",
+ "Auf einer freien Stelle: Die mittlere Taste spielt ab oder pausiert, die Seitentasten gehen zum vorherigen und nächsten Titel": "खाली जगह पर: बीच का बटन चलाता या रोकता है, साइड के बटन पिछले और अगले ट्रैक पर जाते हैं",
  "Akkustand in Prozent": "बैटरी प्रतिशत",
  "Neben dem Akku in Status und in der Version Klassisch des Akku-Widgets": "स्थिति में और बैटरी विजेट के क्लासिक संस्करण में बैटरी के पास",
  "Lautstärke: {n} %": "आवाज़: {n} %",

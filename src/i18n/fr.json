@@ -2107,6 +2107,8 @@
  "{name}, {n} Fenster": "{name}, {n} fenêtres",
  "Mausrad ändert die Lautstärke": "La molette change le volume",
  "Über einer App ihre eigene, sonst die von Windows. Über Status immer": "Sur une application son volume, ailleurs celui de Windows. Sur État toujours",
+ "Maustasten steuern die Musik": "Les boutons de la souris contrôlent la musique",
+ "Auf einer freien Stelle: Die mittlere Taste spielt ab oder pausiert, die Seitentasten gehen zum vorherigen und nächsten Titel": "Sur un espace vide : le bouton du milieu lance ou met en pause, les boutons latéraux passent à la piste précédente ou suivante",
  "Akkustand in Prozent": "Pourcentage de la batterie",
  "Neben dem Akku in Status und in der Version Klassisch des Akku-Widgets": "À côté de la batterie dans État et dans la version Classique du widget Batterie",
  "Lautstärke: {n} %": "Volume : {n} %",

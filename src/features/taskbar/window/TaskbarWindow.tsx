@@ -42,7 +42,7 @@ import { barStatus } from "../status";
 import { batteryGlyph, netGlyph, soundGlyph } from "../statusModel";
 import { barBadges, barDecor, decorPictures, trayFolded, trayState } from "../tray";
 import { appBadge, badgeShown, buttonDecor, type Progress } from "../decorModel";
-import type { FaceKey } from "../faceKeys";
+import { emptyKey, type FaceKey } from "../faceKeys";
 import { splitTray } from "../trayModel";
 import { hasWidgetMenu, isSys, isTool, isWidget, shownZones, sysOf, sysPrimaryOnly, toolOf, trashable, weatherWanted, widgetPanel, widgetScale, widgetTool } from "../widgets";
 import { toolInfo } from "../toolInfo";
@@ -96,6 +96,8 @@ type OpenMenu = Menu & { anchor: Element | null; x: number; w: number };
 type Card = { key: string; x: number; w: number; by: "hover" | "click" };
 /** The menu a right click opens on an app's button or cell: a folder's own, with Shift its window's or its group's (shiftMenu), else the app's. */
 const menuKind = (b: BarButton, shift: boolean) => (shift || b.folder ? shiftMenu(b) : "app");
+/** Whether an event is beside the buttons, on the bar or in the gap under it: not in a menu, a preview or the panel, or a list opened from it. */
+const beside = (e: { target: EventTarget }) => !(e.target as Element).closest("button, [role=menu], [role=dialog], [data-tray-panel], [data-notch-menu]");
 
 /*
  *   ╭──────────────────────────────────────────────────────────────╮
@@ -1050,9 +1052,17 @@ export function TaskbarWindow() {
       // A double click there, as Windows' taskbar takes one: Show desktop or Task Manager when the setting says so. Not in the panel.
       onDoubleClick={(e) => {
         const act = s.taskbar.emptyDouble;
-        if (act === "none" || (e.target as Element).closest("button, [role=menu], [role=dialog], [data-tray-panel]")) return;
+        if (act === "none" || !beside(e)) return;
         holdBriefly();
         void taskbar.shell(act).catch(() => {});
+      }}
+      // The middle button and a mouse's side ones there, once the setting gives them the music. The press is taken away from WebView2,
+      // for which the middle one starts the autoscroll circle and the side ones are the browser's back and forward.
+      onPointerDown={(e) => {
+        const key = s.taskbar.emptyMedia && beside(e) ? emptyKey(e.button) : null;
+        if (!key) return;
+        e.preventDefault();
+        runFaceKey(key, () => {});
       }}
     >
       {/* On the closed notch's black, and always under Liquid Glass +, the bar and its menus keep the closed notch's ink whatever the theme (useBarSurface), and its zones keep their sides in any language. */}

@@ -2107,6 +2107,8 @@
  "{name}, {n} Fenster": "{name}, {n} windows",
  "Mausrad ändert die Lautstärke": "Mouse wheel changes the volume",
  "Über einer App ihre eigene, sonst die von Windows. Über Status immer": "Over an app its own, elsewhere Windows' volume. Over Status always",
+ "Maustasten steuern die Musik": "Mouse buttons control the music",
+ "Auf einer freien Stelle: Die mittlere Taste spielt ab oder pausiert, die Seitentasten gehen zum vorherigen und nächsten Titel": "On empty space: the middle button plays or pauses, the side buttons go to the previous and next track",
  "Akkustand in Prozent": "Battery percentage",
  "Neben dem Akku in Status und in der Version Klassisch des Akku-Widgets": "Beside the battery in Status and in the Battery widget's Classic version",
  "Lautstärke: {n} %": "Volume: {n} %",
