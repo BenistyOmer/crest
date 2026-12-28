@@ -2135,8 +2135,8 @@ export function mockPart(p: Partial<PartMessage> & { id: string }) {
 export interface StagedPlugin {
   token: string;
   manifest: PluginManifest;
-  /** The installed version this one replaces. */
-  replaces: string | null;
+  /** The installed plugin this one replaces. */
+  replaces: PluginManifest | null;
 }
 
 export type StorageOp = { op: "get" | "remove"; key: string } | { op: "set"; key: string; value: unknown } | { op: "keys" };

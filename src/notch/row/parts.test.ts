@@ -5,13 +5,13 @@ import { BAR_ONLY, CLOSED_DEFAULTS, HIDE_WHEN_PAUSED_DEFAULTS, PART_IDS, besideL
 test("defaults and upgrade", () => {
   assert.deepEqual(normalizeClosed(undefined), CLOSED_DEFAULTS);
   const n = normalizeClosed({ order: ["clock", "bogus", "rings"], parts: { clock: true }, readings: { gpu: false } });
-  assert.deepEqual(n.order, ["clock", "rings", "timer", "discord", "title", "readings", "equalizer", "github", "leetcode", "calendar", "script", "downloads", "weather", "disk", "processes", "battery", "mic", "stopwatch", "todo", "note", "progress", "date", "world", "currency", "crypto", "temps", "bluetooth", "keepawake", "unread", "screentime", "timeline", "wallpaper", "revenue", "cloudflare"]);
+  assert.deepEqual(n.order, ["clock", "rings", "timer", "discord", "title", "readings", "equalizer", "github", "leetcode", "calendar", "script", "downloads", "weather", "disk", "processes", "battery", "mic", "stopwatch", "todo", "note", "progress", "date", "world", "currency", "crypto", "temps", "bluetooth", "keepawake", "unread", "screentime", "timeline", "wallpaper", "revenue", "cloudflare", "plugin"]);
   assert.equal(n.parts.clock, true); assert.equal(n.parts.rings, true); assert.equal(n.readings.gpu, false); assert.equal(n.readings.cpu, true);
   assert.equal(normalizeClosed({ quotaAlerts: "yes" }).quotaAlerts, true);
 });
 test("default values", () => {
   assert.deepEqual(CLOSED_DEFAULTS.order, [...PART_IDS]);
-  assert.deepEqual(CLOSED_DEFAULTS.parts, { timer: true, discord: true, rings: true, title: false, readings: false, equalizer: true, clock: false, github: false, leetcode: false, calendar: false, script: false, downloads: true, weather: false, disk: false, processes: false, battery: false, mic: false, stopwatch: false, todo: false, note: false, progress: false, date: false, world: false, currency: false, crypto: false, temps: false, bluetooth: false, keepawake: false, unread: false, screentime: false, timeline: false, wallpaper: false, revenue: false, cloudflare: false });
+  assert.deepEqual(CLOSED_DEFAULTS.parts, { timer: true, discord: true, rings: true, title: false, readings: false, equalizer: true, clock: false, github: false, leetcode: false, calendar: false, script: false, downloads: true, weather: false, disk: false, processes: false, battery: false, mic: false, stopwatch: false, todo: false, note: false, progress: false, date: false, world: false, currency: false, crypto: false, temps: false, bluetooth: false, keepawake: false, unread: false, screentime: false, timeline: false, wallpaper: false, revenue: false, cloudflare: false, plugin: false });
   assert.deepEqual(CLOSED_DEFAULTS.readings, { cpu: true, ram: true, gpu: true, net: false, power: false, battery: false, temp: false });
   assert.equal(CLOSED_DEFAULTS.clockSeconds, false); assert.equal(CLOSED_DEFAULTS.lineProgress, true); assert.equal(CLOSED_DEFAULTS.quotaAlerts, true); assert.equal(CLOSED_DEFAULTS.downloadAlerts, true);
   assert.equal(CLOSED_DEFAULTS.clockDate, false);
@@ -30,12 +30,12 @@ test("the eyes keep a saved switch and are off otherwise", () => {
 });
 test("total on any shape", () => {
   for (const bad of [null, 0, "x", [], true, { order: "timer", parts: 3, readings: null }, { order: [1, null, {}] }]) assert.deepEqual(normalizeClosed(bad), CLOSED_DEFAULTS);
-  assert.deepEqual(normalizeClosed({ order: ["rings", "rings", "timer", "rings"] }).order, ["rings", "timer", "discord", "title", "readings", "equalizer", "clock", "github", "leetcode", "calendar", "script", "downloads", "weather", "disk", "processes", "battery", "mic", "stopwatch", "todo", "note", "progress", "date", "world", "currency", "crypto", "temps", "bluetooth", "keepawake", "unread", "screentime", "timeline", "wallpaper", "revenue", "cloudflare"]);
+  assert.deepEqual(normalizeClosed({ order: ["rings", "rings", "timer", "rings"] }).order, ["rings", "timer", "discord", "title", "readings", "equalizer", "clock", "github", "leetcode", "calendar", "script", "downloads", "weather", "disk", "processes", "battery", "mic", "stopwatch", "todo", "note", "progress", "date", "world", "currency", "crypto", "temps", "bluetooth", "keepawake", "unread", "screentime", "timeline", "wallpaper", "revenue", "cloudflare", "plugin"]);
 });
 test("keeps valid saved values", () => {
   const saved = { order: ["clock", "title", "readings", "equalizer", "rings", "discord", "timer"], parts: { timer: false, title: true, clock: true }, readings: { cpu: false, ram: false, gpu: true }, clockSeconds: true, lineProgress: false, quotaAlerts: false };
   const n = normalizeClosed(saved);
-  assert.deepEqual(n.order, [...saved.order, "github", "leetcode", "calendar", "script", "downloads", "weather", "disk", "processes", "battery", "mic", "stopwatch", "todo", "note", "progress", "date", "world", "currency", "crypto", "temps", "bluetooth", "keepawake", "unread", "screentime", "timeline", "wallpaper", "revenue", "cloudflare"]);
+  assert.deepEqual(n.order, [...saved.order, "github", "leetcode", "calendar", "script", "downloads", "weather", "disk", "processes", "battery", "mic", "stopwatch", "todo", "note", "progress", "date", "world", "currency", "crypto", "temps", "bluetooth", "keepawake", "unread", "screentime", "timeline", "wallpaper", "revenue", "cloudflare", "plugin"]);
   assert.equal(n.parts.timer, false); assert.equal(n.parts.title, true); assert.equal(n.parts.rings, true); assert.equal(n.parts.readings, false);
   assert.deepEqual(n.readings, { cpu: false, ram: false, gpu: true, net: false, power: false, battery: false, temp: false });
   assert.equal(normalizeClosed({ readings: { net: true, temp: "x" } }).readings.net, true);
@@ -72,9 +72,11 @@ test("caption", () => {
 test("each part of the closed row opens its tool", () => {
   for (const [part, tool] of [["cover", "media"], ["title", "media"], ["lyric", "media"], ["equalizer", "media"], ["timer", "timer"], ["clock", "timer"], ["rings", "usage"], ["readings", "system"], ["discord", "discord"], ["github", "github"], ["leetcode", "leetcode"], ["calendar", "calendar"], ["script", "notices"], ["awake", "overview"], ["downloads", "shelf"], ["weather", "weather"], ["bluetooth", "overview"], ["screentime", "screentime"], ["timeline", "screentime"]] as const)
     assert.equal(partTool(part), tool, part);
-  // The privacy dots have no tool of their own; every part id has an answer but the bar's own (BAR_ONLY), which the closed row never draws.
+  // The privacy dots have no tool of their own; every part id has an answer but the bar's own (BAR_ONLY), which the closed row never draws,
+  // and the plugins', where each one names its own tool (ScriptPart.tsx).
   assert.equal(partTool("privacy"), null);
-  for (const id of PART_IDS) assert.equal(partTool(id) === null, BAR_ONLY.includes(id), id);
+  for (const id of PART_IDS) assert.equal(partTool(id) === null, BAR_ONLY.includes(id) || id === "plugin", id);
+  assert.ok(!BAR_ONLY.includes("plugin"));
 });
 
 test("pet settings: unknown pets are none, the size stays in range, the side is left or right", () => {

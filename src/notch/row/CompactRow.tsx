@@ -30,6 +30,7 @@ import { WeatherPart, useWeatherNow, weatherWidth } from "./parts/WeatherPart";
 import { NextEventPart, nextEventWidth, useNextEvent } from "./parts/NextEventPart";
 import { ScriptParts, scriptPartsWidth } from "./parts/ScriptPart";
 import { scriptParts } from "../../features/notices/store";
+import { usePluginParts } from "../../features/plugins/store";
 import { Coffee } from "../../ui/iconset";
 import { t } from "../../i18n";
 import { awake, powerTimer } from "../../features/overview/store";
@@ -99,6 +100,7 @@ export function CompactRow({ room, scale, covered, onWidth }: { room: number; sc
   const weather = useWeatherNow(closed.parts.weather);
   const next = useNextEvent();
   const scripted = scriptParts.use();
+  const plugged = usePluginParts(closed.parts.plugin);
   const dl = downloads.use();
   const screen = useScreenTimePart(closed.parts.screentime);
   const day = useDayPart(closed.parts.timeline);
@@ -144,6 +146,7 @@ export function CompactRow({ room, scale, covered, onWidth }: { room: number; sc
     else if (id === "weather" && weather) fixed(id, weatherWidth(), () => <WeatherPart now={weather} />);
     else if (id === "calendar" && next) fixed(id, nextEventWidth(next.text), () => <NextEventPart text={next.text} color={next.color} />);
     else if (id === "script" && scripted.length) fixed(id, scriptPartsWidth(scripted), () => <ScriptParts parts={scripted} />);
+    else if (id === "plugin" && plugged.length) fixed(id, scriptPartsWidth(plugged), () => <ScriptParts parts={plugged} />);
     else if (id === "screentime" && screen) fixed(id, screen.width, screen.draw);
     else if (id === "timeline" && day) fixed(id, day.width, day.draw);
     else if (id === "bluetooth" && bt) fixed(id, bt.width, bt.draw);

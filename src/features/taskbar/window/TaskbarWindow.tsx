@@ -7,7 +7,7 @@ import { springs } from "../../../design/motion";
 import { t } from "../../../i18n";
 import { partInfo } from "../../../notch/row/partInfo";
 import type { PartId } from "../../../notch/row/parts";
-import { isNative } from "../../../platform/native";
+import { isNative, settingsWindow } from "../../../platform/native";
 import { BarRest } from "./BarRest";
 import { postFiles } from "../../../platform/drop";
 import { launcher, openCloudflareDashboard, openStripeDashboard, systemControls, taskbar } from "../../../platform/services";
@@ -18,11 +18,15 @@ import { AppIcon } from "../../launcher/AppIcon";
 import { useIcons } from "../../launcher/store";
 import { useThemedAccent } from "../../themes/store";
 import { convertMode } from "../../convert/mode";
+import { partPlugins } from "../../notices/pluginParts";
 import { awakeOn } from "../../overview/awake";
 import { awake, startAwake, stopAwake } from "../../overview/store";
+import { toolId } from "../../plugins/model";
+import { plugins } from "../../plugins/store";
 import { stepWallpaper } from "../../wallpapers/store";
 import { stopwatchActions, timerTab } from "../../timer/store";
 import { PREVIEW_CLOSE, PREVIEW_DELAY, bridge, zones as hitZones, type Rect } from "../autoHide";
+import { barFeed } from "../barStores";
 import { COMPACT_PAD, DRAG_REST, buttonBoxes, shiftMenu, WHEEL_STEP, appState, barArrow, barButtons, buttonAt, buttonIcon, clickAction, cycleKey, numberKey, compactIcon, fitIcon, indicator, insertPinned, labelSpan, launchId, trayIcon, wheelSteps, windowBadge, windowButtons, type BarButton, type BarEdge, type BarItem, type BarKey, type BarShape, type Click, type ClickMods, type Zone } from "../model";
 import { barGap, cornerButtons, groupBoxes, hitBoxes, itemGap, labelRise, tilePlaces, type Box } from "../look";
 import { barMargin, slideBy, toEdge } from "../position";
@@ -570,6 +574,12 @@ export function TaskbarWindow() {
     setError(null);
     setMenu(null);
     if (id === "unread") return openUnread(slot);
+    if (id === "plugin") {
+      // The plugin whose text is under the pointer, by keyboard the first. With no text the first that may show one, as opening it brings new ones.
+      const resting = partPlugins(plugins.get(), settings.get().tools)[0];
+      const tool = barFeed.get().plugin[slot ?? 0]?.open ?? (resting && toolId(resting.id));
+      return tool ? openTool(tool, button) : void settingsWindow.open("plugins").catch(() => {});
+    }
     if (key === "wallPrevious" || key === "wallNext") return void stepWallpaper(key === "wallNext" ? 1 : -1).catch(() => openTool("wallpapers", button));
     if (key === "weather") {
       if (primary) return openTool("weather", button);

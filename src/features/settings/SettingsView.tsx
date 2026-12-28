@@ -98,6 +98,7 @@ import { CloudflareSettings } from "../cloudflare/CloudflareSettings";
 import { LeetcodeSettings } from "../leetcode/LeetcodeSettings";
 import { CalendarSettings } from "../calendar/CalendarSettings";
 import { NoticesSettings } from "../notices/NoticesSettings";
+import { partNames } from "../notices/pluginParts";
 import { WindowSettings } from "../window/WindowSettings";
 import { keycaps } from "../window/hotkeys";
 import { keyText } from "../window/keyText";
@@ -1732,7 +1733,8 @@ function ClosedParts() {
   // Only these always show; battery, power and temperature can be missing, so they cannot keep the part alone. The network
   // counts too, so the part can show only the download and upload speed (issue #11).
   const mainReadings = ["cpu", "ram", "gpu", "net"] as const;
-  const shown = c.order.filter((id) => !BAR_ONLY.includes(id) && !(isMac && NO_MAC_PARTS.has(id)) && !(isLinux && NO_LINUX_PARTS.has(id)));
+  const pluginNames = plugins.use(partNames);
+  const shown = c.order.filter((id) => !BAR_ONLY.includes(id) && !(isMac && NO_MAC_PARTS.has(id)) && !(isLinux && NO_LINUX_PARTS.has(id)) && (id !== "plugin" || pluginNames));
   const readingsOn = mainReadings.filter((k) => c.readings[k]).length;
   const iconColors = useIconColors();
   // What a part shows nothing without; the part itself says so while it is on.
@@ -1758,6 +1760,8 @@ function ClosedParts() {
         {shown.map((id) => {
           const { label, icon: I, hue } = partInfo[id];
           const on = c.parts[id];
+          // The plugins that use the part, also while it is off: its name alone does not say them.
+          const note = id === "plugin" ? pluginNames : on && needs[id];
           return (
             <Reorder.Item
               key={id}
@@ -1773,9 +1777,9 @@ function ClosedParts() {
             >
               <DotsSixVertical size={13} weight="bold" className="-ms-1 text-label-4 transition-colors group-hover:text-label-3" />
               <I size={15} weight="bold" className={on && iconColors ? "" : on ? "text-label-2" : "text-label-4"} style={on && iconColors ? { color: hueVar(hue) } : undefined} />
-              <span className={`flex-1 text-body select-none ${on ? "text-label" : "text-label-3"}`}>
+              <span className={`flex-1 text-body select-none ${id === "plugin" ? "min-w-0 truncate" : ""} ${on ? "text-label" : "text-label-3"}`}>
                 {t(label)}
-                {on && needs[id] && <span className="ms-2 text-caption text-label-3">{needs[id]}</span>}
+                {note && <span className="ms-2 text-caption text-label-3">{note}</span>}
               </span>
               <div onPointerDown={(e) => e.stopPropagation()} className="flex items-center gap-3">
                 {on && id === "readings" &&
