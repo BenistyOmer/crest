@@ -57,7 +57,8 @@ export function startStatusWatch() {
     const everywhere = settings.get().closed.statusAlerts.everywhere;
     if (!alert || !on || focusMode.get() || heldBack(alert.kind, { fullscreen: fullscreen.get(), everywhere }) || ((alert.kind === "bt" || alert.kind === "output") && presentingNow())) return false;
     statusAlert.set(alert);
-    reveal(((everywhere || settings.get().behavior.behind) && INDICATORS.has(alert.kind)) || alertsRevealNow());
+    // Not with the panel open, as one kept open under the windows is: only the closed notch draws an indicator, so the panel alone would come out.
+    reveal((!notchOpen.get() && (everywhere || settings.get().behavior.behind) && INDICATORS.has(alert.kind)) || alertsRevealNow());
     clearTimeout(hide);
     hide = window.setTimeout(() => {
       statusAlert.set(null);

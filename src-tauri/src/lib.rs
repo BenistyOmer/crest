@@ -1240,7 +1240,10 @@ fn keyboard_focus(focus: bool, kept: bool, window: WebviewWindow, state: State<'
     }
     if foreground == own && *previous != 0 {
         let _ = unsafe { SetForegroundWindow(HWND(*previous as *mut _)) };
-        *previous = 0;
+        // Kept open, the notch is clicked again without the pointer coming onto it anew: the app stays noted for that paste or close.
+        if !kept {
+            *previous = 0;
+        }
     }
     // Sent when the notch closes: a "hide" rule takes over again.
     display::closed(window.app_handle(), kept);
@@ -1274,7 +1277,9 @@ fn keyboard_focus(focus: bool, kept: bool, window: WebviewWindow, state: State<'
         native::raise(&window);
     }
     if foreground == own {
-        match std::mem::take(&mut *previous) {
+        // Kept open, the app stays noted, as on Windows.
+        let back = if kept { *previous } else { std::mem::take(&mut *previous) };
+        match back {
             0 => {}
             SETTINGS_KEYBOARD => {
                 if let Some(settings) = window.get_webview_window("settings") {

@@ -29,8 +29,7 @@ export const windowKind = "notch", isNotchWindow = true, isNative = true;
 const told: unknown[] = [];
 export const settingsWindow = {}, setPinned = (on: boolean) => void told.push(["hold", on]);
 export const keyboardFocus = (...args: unknown[]) => void told.push(["keyboard", ...args]);
-const behavior = { closeDelay: "normal", behind: false };
-export const settings = { get: () => ({ behavior }) };
+export const settings = createStore({ behavior: { closeDelay: "normal", behind: false } });
 export const closeDelayMs = { normal: 250 }, hoverDelayMs = {}, fullscreen = createStore(false);
 
 const load = async () => {
@@ -118,15 +117,25 @@ test("with Behind on the pin puts the notch back under the windows and gives the
     act();
     return told.splice(0);
   };
+  const behind = (on: boolean) => settings.set({ behavior: { closeDelay: "normal", behind: on } });
+  t.after(() => behind(false));
   notch.open();
   assert.deepEqual(tells(togglePin), [], "with Behind off the pin moves nothing");
+  assert.deepEqual(tells(notch.dismiss), [], "nor does a click in another window");
+  // Turned on with a notch already kept open, that one goes under the windows too: at that change only, and not one closed or open without its pin.
+  assert.deepEqual(tells(() => behind(true)), [["keyboard", false, true]]);
+  assert.deepEqual(tells(() => behind(true)), []);
   togglePin();
-  behavior.behind = true;
-  t.after(() => (behavior.behind = false));
+  assert.deepEqual(tells(() => (behind(false), behind(true))), []);
   // A text field, a popover or a drag: a notch opened with the shortcut stays over the windows while it is in use.
   assert.deepEqual(tells(() => holdOpen(true)), [["hold", true]]);
   assert.deepEqual(tells(() => holdOpen(false)), [["hold", false]]);
   assert.deepEqual(tells(togglePin), [["keyboard", false, true]]);
+  // The tray or a tool's shortcut brought it in front: a click in another window sends it back, but not while it is in use.
+  assert.deepEqual(tells(notch.dismiss), [["keyboard", false, true]]);
+  holdOpen(true);
+  assert.deepEqual(tells(notch.dismiss), []);
+  holdOpen(false);
   // Unpinned or closed, Rust hears of it only from Notch.tsx, as the notch closes.
   assert.deepEqual(tells(togglePin), []);
   togglePin();

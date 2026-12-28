@@ -55,7 +55,17 @@ export function visited() {
 export const pinned = createStore(false);
 // With Behind on, a notch kept open goes back under the windows and the keyboard to the app in front, as when it closes. The end of the
 // pin is told only as the notch closes (Notch.tsx): told here, one closing under the windows would first come out over them.
-pinned.subscribe(() => pinned.get() && settings.get().behavior.behind && keyboardFocus(false, true));
+const backUnder = () => pinned.get() && settings.get().behavior.behind && keyboardFocus(false, true);
+pinned.subscribe(backUnder);
+// So does one kept open already as Behind is turned on.
+let wasBehind = settings.get().behavior.behind;
+settings.subscribe(() => {
+  const { behind } = settings.get().behavior;
+  if (behind !== wasBehind) {
+    wasBehind = behind;
+    backUnder();
+  }
+});
 
 export function togglePin() {
   pinned.set((p) => !p);
@@ -133,7 +143,9 @@ export function useNotchState(onOpening?: RefObject<(() => void) | null>) {
 
   const dismiss = useCallback(() => {
     // Held (dragging, Windows Hello dialog in front) counts like pinned.
-    if (pinned.get() || holds.get() > 0) return;
+    if (holds.get() > 0) return;
+    // Kept open, one the tray or a tool's shortcut brought in front goes back under the windows.
+    if (pinned.get()) return void backUnder();
     window.clearTimeout(timer.current);
     awaitVisit = false;
     setStatus("closed");
