@@ -12,7 +12,7 @@ const COMMANDS = {
     // FromBase64String: the address is in the encoded text.
     /\b(?:irm|iwr|curl|wget|Invoke-(?:RestMethod|WebRequest)|DownloadString|FromBase64String)\b/i,
     // iex at work, not in a sentence: "iex (Invoke-Expression)" explains the name, and IEX is a stock exchange too.
-    /\|\s*(?:&\s*)?(?:iex|Invoke-Expression)\b|\[scriptblock\]::Create\b|\b(?:iex|Invoke-Expression)(?:["')]*\s*[($&{](?!iex|Invoke-Exp)|\s+(?:["']|-\w))/i,
+    /\|\s*(?:[&.]\s*)?["'(]*(?:iex|Invoke-Expression)\b|\[scriptblock\]::Create\b|\b(?:iex|Invoke-Expression)(?:["')]*\s*[($&{](?!iex|Invoke-Exp)|\s+(?:["']|-\w))/i,
   ],
   "curl or wget into a shell": [
     new RegExp(
@@ -26,34 +26,37 @@ const COMMANDS = {
   ],
   "a decoded text into a shell": [
     new RegExp(
-      String.raw`\bbase64\s+--?d(?:ecode)?\b.{0,999}\|\s*(?:sudo\s+)?(?:/[\w/]*/)?${SHELL}\b|\b(?:${SHELL}|eval)\b.{0,999}\bbase64\s+--?d`,
+      String.raw`\bbase64\s+--?(?:i?di?|decode)\b.{0,999}\|\s*(?:sudo\s+)?(?:/[\w/]*/)?${SHELL}\b|\b(?:${SHELL}|eval|source)\b.{0,999}\bbase64\s+--?(?:i?di?|decode)\b`,
       "i",
     ),
   ],
-  "a download made executable": [/\b(?:curl|wget)\b.{0,999}(?:&&|;|\n)\s*chmod\s+(?:\+x|\d{3})/i],
-  // With something to run or fetch: people name the two when they ask what a process is.
-  "mshta": [/\bmshta(?:\.exe)?["']?\s+["']?[^\s"']*[:/\\$%]/i],
+  "a download made executable": [
+    /\b(?:curl|wget)\b.{0,999}(?:&&|;|\n)[\s$]*(?:sudo\s+)?chmod\s+(?:[ugoa]*[+=]\w*x|(?=[0-7]{0,3}[1357])[0-7]{3,4}\b)/i,
+  ],
+  // With an address or a script to run: people name it, and bitsadmin, when they ask what a process is.
+  "mshta": [/\bmshta(?:\.exe)?["')]*[ \t]+(?:-a\w*\s+)?["']?(?:(?:https?|javascript|vbscript|about):|\\|[$%]\w|[\w-]+(?:\.[\w-]+)+\/)/i],
   "certutil as a downloader": [/\bcertutil\b.{0,999}[-/]urlcache\b/i],
   "bitsadmin as a downloader": [/\bbitsadmin\b.{0,999}\/(?:transfer|addfile)\b/i],
 };
 
-// Each address on its own, also when it follows another without a space.
-const LINK = /(?:https?:\/\/|www\.)(?:(?!https?:\/\/|www\.)[^\s<>"])+/gi;
+// Each address on its own, also when it follows another without a space, and what is written as one: it can have Crest's in its path.
+const LINKS = [/(?:https?:\/\/|www\.)(?:(?!https?:\/\/|(?<![\w./-])www\.)[^\s<>"])+/gi, /(?:https?:\/\/|www\.)[^\s<>"]+/gi];
 // Without ps1 and sh: a link to one is usually to code to read.
-const PROGRAM = /\.(?:exe|msix?|msixbundle|appx|appxbundle|appinstaller|scr|bat|cmd|vbs|hta|jar|cab|lnk|dmg|pkg|iso|img|vhdx?|zip|rar|7z|t?gz|tar)(?![a-z\d-]|\.\w)/i;
-const RELEASES = "github.com/andrealo20/crest/releases/";
+const PROGRAM = /\.(?:exe|msix?|msixbundle|appx|appxbundle|appinstaller|scr|bat|cmd|vbs|hta|jar|cab|lnk|dmg|pkg|iso|img|vhdx?|zip|rar|7z|t?gz|t?xz|t?bz2|t?zst|tar)(?![a-z\d-]|\.\w)/i;
+const RELEASES = /^github\.com\/andrealo20\/crest\/releases(?![\w.-]|%[0-7])/i;
 
 // Parsed, because "releases/../../../" would walk out of Crest's releases.
 function isForeignProgram(link) {
   const url = URL.parse(/^www/i.test(link) ? `http://${link}` : link);
-  if (!url || (url.host + url.pathname).toLowerCase().startsWith(RELEASES)) return false;
+  if (!url || RELEASES.test(url.host + url.pathname)) return false;
   return PROGRAM.test(url.pathname.replace(/%([\da-f]{2})/gi, (_, code) => String.fromCharCode(`0x${code}`)));
 }
 
 // The comment as people copy it: a tag, an entity, an escape or a pair of quotes can split a command's letters, and a
-// command can go on in the next line. The text with its tags stays in front, because a link can sit in one.
+// command can go on in the next line. The text with its tags stays in front, because a link can sit in one, and no rule
+// reads on from its end across the \0.
 const asCopied = (comment) =>
-  `${comment}\n${comment.replace(/<[^<>]*>/g, "")}`
+  `${comment}\n\0\n${comment.replace(/<[^<>]*>/g, "")}`
     .replace(/&#(x[\da-f]+|\d+);/gi, (_, code) => String.fromCharCode(`0${code}`))
     .replace(/[`^\\]\r?\n/g, " ")
     // Markdown shows an escaped sign without its backslash.
@@ -63,7 +66,7 @@ const asCopied = (comment) =>
 /** Why a comment should be hidden, or undefined. */
 export function reasonToHide(comment) {
   const text = asCopied(comment);
-  if ((text.match(LINK) ?? []).some(isForeignProgram)) return "a link to a program or an archive";
+  if (LINKS.some((links) => (text.match(links) ?? []).some(isForeignProgram))) return "a link to a program or an archive";
   return Object.keys(COMMANDS).find((reason) => COMMANDS[reason].every((pattern) => pattern.test(text)));
 }
 
