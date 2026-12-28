@@ -103,13 +103,13 @@ await crest.resize(560, 300);               // returns the size it got
 | Key | Material style | Crest style |
 | --- | --- | --- |
 | `accent`, `link` | primary | the theme's accent, whatever song plays, and its link colour |
-| `notch`, `label`, `label-2` | surface (black with **Pure black** on), on-surface, on-surface-variant | the panel's background, its text and its quieter text |
+| `notch`, `label`, `label-2` | surface (black on a dark theme with **Pure black** on), on-surface, on-surface-variant | the panel's background, its text and its quieter text |
 | `label-3`, `separator` | outline, outline-variant | hints and inactive icons, lines |
 | `label-4` | on-surface at 38 % | the text colour at 18 % (30 % on a light theme) |
 | `fill-1`, `fill-2`, `fill-3` | on-surface at 6, 10 and 16 % (4, 7 and 12 % on a light theme) | the text colour at the same shares |
 | `elevated` | surface-container-high, or surface-container-lowest on a light theme | what stands above the panel, such as a menu |
 | `red` | error | errors |
-| `green`, `orange`, `yellow` | Crest's own hues at Material's tone, not from the accent's scheme | the theme's success and warning colours, Crest's yellow |
+| `green`, `orange`, `yellow` | Crest's own hues at Material's tone, the green drawn towards the accent | the theme's success and warning colours, Crest's yellow |
 | `primary`, `on-primary` | the roles of the same names | `label`, and the black or white that reads on it |
 | `secondary`, `tertiary` | the roles of the same names | `label-2`, `label` |
 | `primary-container`, `secondary-container`, `tertiary-container` | the roles of the same names | `fill-3` |
