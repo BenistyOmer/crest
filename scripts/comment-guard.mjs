@@ -9,9 +9,10 @@ const SHELL = "(?:(?:ba|da|z|k|fi|pw)?sh|powershell|cmd)";
 // A rule matches when all its patterns do. Distances have a limit, so the longest comment cannot keep a pattern busy.
 const COMMANDS = {
   "a download run on the spot": [
-    /\b(?:irm|iwr|curl|wget|Invoke-(?:RestMethod|WebRequest)|DownloadString)\b/i,
+    // FromBase64String: the address is in the encoded text.
+    /\b(?:irm|iwr|curl|wget|Invoke-(?:RestMethod|WebRequest)|DownloadString|FromBase64String)\b/i,
     // iex at work, not in a sentence: "iex (Invoke-Expression)" explains the name, and IEX is a stock exchange too.
-    /\|\s*(?:iex|Invoke-Expression)\b|\b(?:iex|Invoke-Expression)(?:["')]*\s*[($&{](?!iex|Invoke-Exp)|\s+(?:["']|-\w))/i,
+    /\|\s*(?:&\s*)?(?:iex|Invoke-Expression)\b|\[scriptblock\]::Create\b|\b(?:iex|Invoke-Expression)(?:["')]*\s*[($&{](?!iex|Invoke-Exp)|\s+(?:["']|-\w))/i,
   ],
   "curl or wget into a shell": [
     new RegExp(
@@ -23,20 +24,30 @@ const COMMANDS = {
   "PowerShell with an encoded command or a hidden window": [
     /^(?=.*\b(?:powershell|pwsh)\b).*\s[-/\u2013-\u2015](?:e(?:c|n|nc|nco|ncod|ncode\w*)?[\s:]+["']?[a-z\d+/=]{20}|w(?:i\w*)?[\s:]+["']?(?:h\w*|1)\b)/im,
   ],
-  "mshta": [/\bmshta\b/i],
+  "a decoded text into a shell": [
+    new RegExp(
+      String.raw`\bbase64\s+--?d(?:ecode)?\b.{0,999}\|\s*(?:sudo\s+)?(?:/[\w/]*/)?${SHELL}\b|\b(?:${SHELL}|eval)\b.{0,999}\bbase64\s+--?d`,
+      "i",
+    ),
+  ],
+  "a download made executable": [/\b(?:curl|wget)\b.{0,999}(?:&&|;|\n)\s*chmod\s+(?:\+x|\d{3})/i],
+  // With something to run or fetch: people name the two when they ask what a process is.
+  "mshta": [/\bmshta(?:\.exe)?["']?\s+["']?[^\s"']*[:/\\$%]/i],
   "certutil as a downloader": [/\bcertutil\b.{0,999}[-/]urlcache\b/i],
-  "bitsadmin": [/\bbitsadmin\b/i],
+  "bitsadmin as a downloader": [/\bbitsadmin\b.{0,999}\/(?:transfer|addfile)\b/i],
 };
 
-const LINK = /(?:https?:\/\/|www\.)[^\s<>"'\]]+/gi;
+// Each address on its own, also when it follows another without a space.
+const LINK = /(?:https?:\/\/|www\.)(?:(?!https?:\/\/|www\.)[^\s<>"])+/gi;
 // Without ps1 and sh: a link to one is usually to code to read.
-const PROGRAM = /\.(?:exe|msi|scr|bat|cmd|vbs|hta|dmg|pkg|iso|zip|rar|7z)(?![a-z\d-]|\.\w)/i;
+const PROGRAM = /\.(?:exe|msix?|msixbundle|appx|appxbundle|appinstaller|scr|bat|cmd|vbs|hta|jar|cab|lnk|dmg|pkg|iso|img|vhdx?|zip|rar|7z|t?gz|tar)(?![a-z\d-]|\.\w)/i;
 const RELEASES = "github.com/andrealo20/crest/releases/";
 
 // Parsed, because "releases/../../../" would walk out of Crest's releases.
 function isForeignProgram(link) {
   const url = URL.parse(/^www/i.test(link) ? `http://${link}` : link);
-  return !!url && PROGRAM.test(url.pathname) && !(url.host + url.pathname).toLowerCase().startsWith(RELEASES);
+  if (!url || (url.host + url.pathname).toLowerCase().startsWith(RELEASES)) return false;
+  return PROGRAM.test(url.pathname.replace(/%([\da-f]{2})/gi, (_, code) => String.fromCharCode(`0x${code}`)));
 }
 
 // The comment as people copy it: a tag, an entity, an escape or a pair of quotes can split a command's letters, and a
@@ -45,6 +56,8 @@ const asCopied = (comment) =>
   `${comment}\n${comment.replace(/<[^<>]*>/g, "")}`
     .replace(/&#(x[\da-f]+|\d+);/gi, (_, code) => String.fromCharCode(`0${code}`))
     .replace(/[`^\\]\r?\n/g, " ")
+    // Markdown shows an escaped sign without its backslash.
+    .replace(/\\([!-/:-@[-`{-~])/g, "$1")
     .replace(/[`^*]|["']\s*\+\s*["']|''|""/g, "");
 
 /** Why a comment should be hidden, or undefined. */

@@ -2,9 +2,12 @@ name: Comment guard
 
 # Strangers answer bug reports with a "fix" to paste into PowerShell or to download, and it is malware. This hides such a
 # comment as spam as soon as it is posted or edited; scripts/comment-guard.mjs has the rules. Nothing is deleted and nobody
-# is answered, blocked or labelled: a comment hidden by mistake comes back with Unhide in its menu.
+# is answered, blocked or labelled: a comment hidden by mistake comes back with Unhide in its menu (an edit after that hides
+# it again).
 on:
   issue_comment:
+    types: [created, edited]
+  discussion_comment:
     types: [created, edited]
 
 # Everything else is off, contents too: the repository is public, so the checkout needs no permission.
@@ -12,6 +15,7 @@ permissions:
   issues: write
   # For the comments on pull requests: with issues alone GitHub refuses to hide them (Resource not accessible by integration).
   pull-requests: write
+  discussions: write
 
 jobs:
   hide:
@@ -27,6 +31,7 @@ jobs:
           sparse-checkout: scripts/comment-guard.mjs
           sparse-checkout-cone-mode: false
       # The comment is untrusted: the script reads it from the event's file, so it never enters an expression or a shell.
-      - run: node scripts/comment-guard.mjs
+      # Again if GitHub does not answer: a failed run is told to the comment's author, not to the owner.
+      - run: for i in 1 2 3; do node scripts/comment-guard.mjs && exit 0; sleep 20; done; exit 1
         env:
           GH_TOKEN: ${{ github.token }}
