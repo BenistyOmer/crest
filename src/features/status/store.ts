@@ -3,7 +3,7 @@ import { status, windowShell, type StatusSeed } from "../../platform/services";
 import { alertsRevealNow, reveal as revealAlert } from "../../notch/revealer";
 import { clipboard } from "../../platform/clipboard";
 import { noticeWindowsShot } from "../capture/store";
-import { notchOpen } from "../../notch/useNotchState";
+import { notchOpen, pinned } from "../../notch/useNotchState";
 import { settings } from "../../settings/store";
 import { focusMode } from "../../notch/focus";
 import { fullscreen } from "../system/gaming";
@@ -57,8 +57,8 @@ export function startStatusWatch() {
     const everywhere = settings.get().closed.statusAlerts.everywhere;
     if (!alert || !on || focusMode.get() || heldBack(alert.kind, { fullscreen: fullscreen.get(), everywhere }) || ((alert.kind === "bt" || alert.kind === "output") && presentingNow())) return false;
     statusAlert.set(alert);
-    // Not with the panel open, as one kept open under the windows is: only the closed notch draws an indicator, so the panel alone would come out.
-    reveal((!notchOpen.get() && (everywhere || settings.get().behavior.behind) && INDICATORS.has(alert.kind)) || alertsRevealNow());
+    // Not with the panel open, as one kept open under the windows is: only the closed notch draws an alert, so the panel alone would come out.
+    reveal(!notchOpen.get() && (((everywhere || settings.get().behavior.behind) && INDICATORS.has(alert.kind)) || alertsRevealNow()));
     clearTimeout(hide);
     hide = window.setTimeout(() => {
       statusAlert.set(null);
@@ -157,7 +157,7 @@ export function startStatusWatch() {
     if (!alerts.bt) devices.clear();
     const keys = !inFocus && (!fullscreen.get() || alerts.everywhere);
     const all = settings.get().display.brightnessAll;
-    const c = { ddc: ddcRead(alerts, { focus: inFocus, fullscreen: fullscreen.get(), all }), locks: alerts.lock && keys, insert: alerts.insert && keys, bt: alerts.bt, volume: alerts.volume, mic: alerts.mic, focus: alerts.focus && !quiet, hideOsd: osdHidden(alerts, { focus: inFocus, fullscreen: fullscreen.get(), hidden: screen.get() === "hide" || windowHidden }), osdArmed: osdArmed(alerts), brightnessAll: all };
+    const c = { ddc: ddcRead(alerts, { focus: inFocus, fullscreen: fullscreen.get(), all }), locks: alerts.lock && keys, insert: alerts.insert && keys, bt: alerts.bt, volume: alerts.volume, mic: alerts.mic, focus: alerts.focus && !quiet, hideOsd: osdHidden(alerts, { focus: inFocus, fullscreen: fullscreen.get(), hidden: screen.get() === "hide" || windowHidden, kept: pinned.get() }), osdArmed: osdArmed(alerts), brightnessAll: all };
     if (JSON.stringify(c) === sent) return;
     sent = JSON.stringify(c);
     status.configure(c);
@@ -166,6 +166,7 @@ export function startStatusWatch() {
   focusMode.subscribe(configure);
   fullscreen.subscribe(configure);
   screen.subscribe(configure);
+  pinned.subscribe(configure);
   windowShell.onHidden((hidden) => {
     windowHidden = hidden;
     configure();
