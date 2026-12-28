@@ -444,6 +444,14 @@ fn geometry(window: &WebviewWindow) -> Option<(f64, f64, f64)> {
     Some((cursor.x - origin.x as f64, cursor.y - origin.y as f64, scale))
 }
 
+/// Tells the page, once, that the pointer is off the notch.
+fn pointer_off(window: &WebviewWindow, last_inside: &mut Option<bool>) {
+    if *last_inside != Some(false) {
+        let _ = window.emit("notch://hover", false);
+        *last_inside = Some(false);
+    }
+}
+
 pub fn spawn(app: AppHandle, window: WebviewWindow) {
     // Taken here on the main thread; the poll must not ask it again (see geometry).
     #[cfg(windows)]
@@ -479,8 +487,10 @@ pub fn spawn(app: AppHandle, window: WebviewWindow) {
             let zoned_near = poll_zoned(&app, &state, &mut zoned_inside);
             #[cfg(not(windows))]
             let zoned_near = f64::INFINITY;
-            // Hidden by a rule or the hotkey: no notch to hit; show() sets `refresh` again.
+            // Hidden by a rule or the hotkey: no notch to hit; show() sets `refresh` again. Told now that the pointer is off it: told
+            // as the notch comes back, the page would close the panel a shortcut has just opened.
             if crate::display::is_hidden(&app) {
+                pointer_off(&window, &mut last_inside);
                 far = zoned_near > FAR;
                 continue;
             }
@@ -520,10 +530,7 @@ pub fn spawn(app: AppHandle, window: WebviewWindow) {
                     let _ = window.set_ignore_cursor_events(true);
                     last_ignore = Some(true);
                 }
-                if last_inside != Some(false) {
-                    let _ = window.emit("notch://hover", false);
-                    last_inside = Some(false);
-                }
+                pointer_off(&window, &mut last_inside);
                 continue;
             }
             // Grow the zone only for a real drag that started away from the notch (a file
@@ -584,6 +591,15 @@ mod tests {
     use super::*;
 
     const R: HitRect = HitRect { x: 10.0, y: 0.0, w: 100.0, h: 30.0 };
+
+    #[test]
+    fn a_hidden_notch_has_no_pointer_on_it() {
+        // Told only as the notch came back, the page closed the panel a shortcut had just opened there.
+        let code = include_str!("hit_test.rs");
+        let hidden = &code[code.find("if crate::display::is_hidden(&app)").unwrap()..];
+        let hidden = &hidden[..hidden.find("continue;").unwrap()];
+        assert!(hidden.contains("pointer_off(&window, &mut last_inside)"), "{hidden}");
+    }
 
     #[test]
     fn the_leaving_clicks_take_the_double_click_time() {

@@ -244,6 +244,12 @@ pub fn on_shortcut(app: &AppHandle, shortcut: &Shortcut, event: ShortcutEvent) {
     if event.state() != ShortcutState::Pressed {
         return;
     }
+    // Shown, the window takes the keyboard before the page asks for it: the app in front is noted now, for the close and for a paste.
+    if display::is_hidden(app) {
+        if let Some(notch) = app.get_webview_window("notch") {
+            crate::remember_foreground(&notch);
+        }
+    }
     let id = shortcut.id();
     let (open, hide, resize, find, mic, search, todo_done, tool, launch, bar_key) = {
         let b = app.state::<Hotkeys>();

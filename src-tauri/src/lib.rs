@@ -1276,7 +1276,8 @@ fn keyboard_focus(focus: bool, kept: bool, window: WebviewWindow, state: State<'
         let _ = window.set_visible_on_all_workspaces(true);
         native::raise(&window);
     }
-    if foreground == own {
+    // By process Crest's own settings window counts as the notch, but the keyboard it has stays there.
+    if foreground == own && !settings_window::focused() {
         // Kept open, the app stays noted, as on Windows.
         let back = if kept { *previous } else { std::mem::take(&mut *previous) };
         match back {
@@ -1335,10 +1336,10 @@ pub(crate) fn forget_window(window: &WebviewWindow) {
     }
 }
 
-/// The pointer came onto the notch or the pet: a click there activates the window, so note the app it takes the keyboard
-/// from; closing the notch gives it back (keyboard_focus) and a paste goes there. By process: `hwnd()` waits for the main
-/// thread, which the poll in hit_test.rs must not do. Crest's own settings window counts as an app here; the notch itself
-/// keeps the app noted before it.
+/// The pointer came onto the notch or the pet, where a click activates the window, or a shortcut is about to show a hidden one:
+/// notes the app it takes the keyboard from; closing the notch gives it back (keyboard_focus) and a paste goes there. By process:
+/// `hwnd()` waits for the main thread, which the poll in hit_test.rs must not do. Crest's own settings window counts as an app
+/// here; the notch itself keeps the app noted before it.
 #[cfg(windows)]
 fn remember_foreground(window: &WebviewWindow) {
     use windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
@@ -1350,7 +1351,6 @@ fn remember_foreground(window: &WebviewWindow) {
     }
 }
 
-#[cfg_attr(target_os = "linux", allow(dead_code))]
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 fn remember_foreground(window: &WebviewWindow) {
     let foreground = native::frontmost_pid() as isize;
@@ -1611,6 +1611,17 @@ mod tests {
         if cfg!(target_arch = "aarch64") {
             assert_eq!(native, Some("aarch64"));
         }
+    }
+
+    #[test]
+    fn a_shortcut_notes_the_app_in_front_before_a_hidden_notch_shows() {
+        // The window takes the keyboard as it shows, before the page asks for it: noted after, a paste and the close went to the app
+        // from before.
+        let code = include_str!("shell.rs");
+        let keys = &code[code.find("pub fn on_shortcut(").unwrap()..];
+        let keys = &keys[..keys.find("\n}").unwrap()];
+        let at = |text: &str| keys.find(text).unwrap_or_else(|| panic!("{text}: {keys}"));
+        assert!(at("remember_foreground(") < at("self::open(app") && at("remember_foreground(") < at("display::unhide(app)"), "{keys}");
     }
 
     #[test]
