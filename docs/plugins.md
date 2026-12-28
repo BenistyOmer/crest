@@ -103,10 +103,13 @@ await crest.resize(560, 300);               // returns the size it got
 | Key | Material style | Crest style |
 | --- | --- | --- |
 | `accent`, `link` | primary | the theme's accent, whatever song plays, and its link colour |
-| `notch`, `label`, `label-2` | surface, on-surface, on-surface-variant | the panel's background, its text and its quieter text |
+| `notch`, `label`, `label-2` | surface (black with **Pure black** on), on-surface, on-surface-variant | the panel's background, its text and its quieter text |
 | `label-3`, `separator` | outline, outline-variant | hints and inactive icons, lines |
+| `label-4` | on-surface at 38 % | the text colour at 18 % (30 % on a light theme) |
+| `fill-1`, `fill-2`, `fill-3` | on-surface at 6, 10 and 16 % (4, 7 and 12 % on a light theme) | the text colour at the same shares |
 | `elevated` | surface-container-high, or surface-container-lowest on a light theme | what stands above the panel, such as a menu |
 | `red` | error | errors |
+| `green`, `orange`, `yellow` | Crest's own hues at Material's tone, not from the accent's scheme | the theme's success and warning colours, Crest's yellow |
 | `primary`, `on-primary` | the roles of the same names | `label`, and the black or white that reads on it |
 | `secondary`, `tertiary` | the roles of the same names | `label-2`, `label` |
 | `primary-container`, `secondary-container`, `tertiary-container` | the roles of the same names | `fill-3` |
@@ -115,7 +118,9 @@ await crest.resize(560, 300);               // returns the size it got
 
 The fills are translucent, and so are the containers under the Crest style: they are made to lie on the panel.
 
-Crest up to 1.5.0 sends neither `design` nor the keys from `primary` on, and its `accent` is `#0a84ff` under every theme.
+Read the style from `design`: `accent` and `link` can be the same colour in both. Most dark themes have a pale accent (white on it is 1.7:1 under Material), so don't write on `accent` in a fixed white: fill with `primary` and write in `on-primary`, or take black or white, whichever reads better. A page that copies every key to a CSS variable, as the sample does, should not use these names for colours of its own.
+
+Crest up to 1.5.0 sends neither `design` nor the keys from `primary` on, and its `accent` is `#0a84ff` under every theme. Its `theme` event still carries the colours of the theme being left: ask `theme()` again a second later.
 
 `font` is the stack Crest draws with, so it names Crest's own faces (Inter, and Google Sans Flex under Material). A page cannot load them from Crest: it ships the face in its own folder or lets the stack fall back to the next one.
 
@@ -155,4 +160,4 @@ Scripts can also add parts to the closed row without a plugin: `crest-notify par
 
 `puzzle`, `star`, `heart`, `bell`, `clock`, `timer`, `calendar`, `cloud`, `sun`, `moon`, `chart`, `code`, `terminal`, `music`, `book`, `quote`, `globe`, `rocket`, `lightning`, `check`, `warning`, `flag`, `fire`, `coffee`, `game`, `build`, `bug`, `branch`, `download`, `upload`, `cpu`, `battery`, `wifi`, `money`, `cart`, `mail`, `chat`, `user`, `home`, `leaf`, `waves`.
 
-`waves` is newer than Crest 1.5.0, which refuses a plugin that names it.
+`waves` is newer than Crest 1.5.0, which refuses a plugin or a `crest-notify` part that names it.
