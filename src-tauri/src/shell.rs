@@ -247,7 +247,7 @@ pub fn on_shortcut(app: &AppHandle, shortcut: &Shortcut, event: ShortcutEvent) {
     // Shown, the window takes the keyboard before the page asks for it: the app in front is noted now, for the close and for a paste.
     if display::is_hidden(app) {
         if let Some(notch) = app.get_webview_window("notch") {
-            crate::remember_foreground(&notch);
+            crate::remember_foreground(&notch, None);
         }
     }
     let id = shortcut.id();

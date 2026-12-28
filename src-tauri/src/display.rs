@@ -1213,6 +1213,13 @@ pub(crate) fn switcher(hwnd: HWND) -> bool {
 }
 
 #[cfg(windows)]
+/// Whether `hwnd` is one of Windows' own that is in front only in passing: the window switcher, Start, the search, the notification
+/// centre. Esc there brings back the window from before.
+pub(crate) fn passing(hwnd: HWND) -> bool {
+    class_name(hwnd) == "Windows.UI.Core.CoreWindow" || switcher(hwnd)
+}
+
+#[cfg(windows)]
 /// Whether a window fills `monitor` as a full-screen app, for Crest's bars (taskbar/front.rs): `read_foreground`'s reading
 /// without the rules' names. False for an invalid window, one of Crest's, one that is not a `candidate`, one on another
 /// monitor, or Windows' window switcher (`switcher`: a bar hidden and shown again around Alt+Tab could take the front from it,

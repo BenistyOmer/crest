@@ -1300,10 +1300,11 @@ fn keyboard_focus(focus: bool, kept: bool, window: WebviewWindow, state: State<'
 const SETTINGS_KEYBOARD: isize = -1;
 
 /// A paste from the clipboard history (clipboard.rs): gives the keyboard back to the app that had it before the notch
-/// opened, as closing the notch does. Returns that app's window, or None when there is none (0, or closed since).
+/// opened, as closing the notch does. Returns that app's window, or None when there is none (0, or closed since). The app stays noted:
+/// a notch kept open with its pin pastes the next entry there too.
 #[cfg(windows)]
 pub(crate) fn return_keyboard(app: &AppHandle) -> Option<isize> {
-    let previous = std::mem::take(&mut *app.state::<FocusState>().0.lock().unwrap());
+    let previous = noted_app(app);
     let window = HWND(previous as *mut _);
     (previous != 0 && unsafe { IsWindow(Some(window)) }.as_bool() && unsafe { SetForegroundWindow(window) }.as_bool()).then_some(previous)
 }
@@ -1311,7 +1312,7 @@ pub(crate) fn return_keyboard(app: &AppHandle) -> Option<isize> {
 /// The same on a Mac, with the app's process id.
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 pub(crate) fn return_keyboard(app: &AppHandle) -> Option<isize> {
-    let previous = std::mem::take(&mut *app.state::<FocusState>().0.lock().unwrap());
+    let previous = noted_app(app);
     (previous > 0 && native::activate_pid(previous as i32)).then_some(previous)
 }
 
@@ -1339,20 +1340,30 @@ pub(crate) fn forget_window(window: &WebviewWindow) {
 /// The pointer came onto the notch or the pet, where a click activates the window, or a shortcut is about to show a hidden one:
 /// notes the app it takes the keyboard from; closing the notch gives it back (keyboard_focus) and a paste goes there. By process:
 /// `hwnd()` waits for the main thread, which the poll in hit_test.rs must not do. Crest's own settings window counts as an app
-/// here; the notch itself keeps the app noted before it.
+/// here. `resting`: the pointer was on the notch already, whose handle this is (`noted`).
 #[cfg(windows)]
-fn remember_foreground(window: &WebviewWindow) {
+fn remember_foreground(window: &WebviewWindow, resting: Option<isize>) {
     use windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
     let foreground = unsafe { GetForegroundWindow() };
     let mut pid = 0;
     unsafe { GetWindowThreadProcessId(foreground, Some(&mut pid)) };
-    if pid != 0 && (pid != std::process::id() || settings_window::focused()) {
-        *window.state::<FocusState>().0.lock().unwrap() = foreground.0 as isize;
-    }
+    let app = pid != std::process::id() || settings_window::focused();
+    let state = window.state::<FocusState>();
+    let mut previous = state.0.lock().unwrap();
+    *previous = noted(*previous, foreground.0 as isize, app, resting, || display::passing(foreground));
+}
+
+/// The app noted after a look at the window in front, `app` when that is one. While the pointer rests on the notch the note follows it,
+/// so after Alt + Tab a paste goes to the app in front by then. But never to the notch itself, whose click is seen before
+/// `settings_window::focused()` changes, nor to a window in front only in `passing`, where Esc goes back to the one before. Pure.
+#[cfg(windows)]
+fn noted(note: isize, front: isize, app: bool, resting: Option<isize>, passing: impl FnOnce() -> bool) -> isize {
+    let stays = front == 0 || front == note || !app || resting.is_some_and(|own| front == own || passing());
+    if stays { note } else { front }
 }
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]
-fn remember_foreground(window: &WebviewWindow) {
+fn remember_foreground(window: &WebviewWindow, _resting: Option<isize>) {
     let foreground = native::frontmost_pid() as isize;
     let state = window.state::<FocusState>();
     let mut previous = state.0.lock().unwrap();
@@ -1622,6 +1633,28 @@ mod tests {
         let keys = &keys[..keys.find("\n}").unwrap()];
         let at = |text: &str| keys.find(text).unwrap_or_else(|| panic!("{text}: {keys}"));
         assert!(at("remember_foreground(") < at("self::open(app") && at("remember_foreground(") < at("display::unhide(app)"), "{keys}");
+    }
+
+    #[test]
+    fn the_app_noted_is_the_one_in_front_before_the_notch() {
+        use super::noted;
+        const OWN: isize = 1;
+        const WORD: isize = 2;
+        const EXCEL: isize = 3;
+        const SETTINGS: isize = 4;
+        const ALT_TAB: isize = 5;
+        let comes_on = |note, front, app| noted(note, front, app, None, || front == ALT_TAB);
+        let rests = |note, front, app| noted(note, front, app, Some(OWN), || front == ALT_TAB);
+        assert_eq!(comes_on(0, WORD, true), WORD);
+        // A click on the pin gives the notch the keyboard, then Alt+Tab goes to another app with the pointer still there.
+        assert_eq!(rests(WORD, OWN, false), WORD);
+        assert_eq!(rests(WORD, ALT_TAB, true), WORD, "Esc in the switcher goes back to where it was");
+        assert_eq!(rests(WORD, EXCEL, true), EXCEL);
+        // A click on the notch while the settings window has the keyboard, which it is said to have a moment longer.
+        assert_eq!(rests(EXCEL, SETTINGS, true), SETTINGS);
+        assert_eq!(rests(SETTINGS, OWN, true), SETTINGS);
+        // Between two windows none is in front.
+        assert_eq!(rests(WORD, 0, true), WORD);
     }
 
     #[test]
