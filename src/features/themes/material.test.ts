@@ -97,6 +97,7 @@ test("Material gives plugin pages the scheme's other roles, each ink readable on
     ["--color-tertiary-container", "#563e5c", "#fad8fd"],
     ["--color-on-tertiary-container", "#f9d8fd", "#573e5c"],
     ["--color-surface-container", "#1d2024", "#ededf4"],
+    ["--color-outline", "#8e9099", "#74777f"],
   ];
   for (const [i, t] of [dark, light].entries()) {
     assert.deepEqual(resolveMaterial(t).roles, Object.fromEntries(table.map(([name, ...seeds]) => [name, seeds[i]])), t.id);

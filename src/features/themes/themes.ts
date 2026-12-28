@@ -405,6 +405,7 @@ export function resolveTheme(file: ThemeFile, override: { yellow?: string } = {}
     "--color-tertiary-container": formatColor(fill[2]),
     "--color-on-tertiary-container": formatColor(colors.foreground),
     "--color-surface-container": formatColor(fill[0]),
+    "--color-outline": formatColor(colors.tertiary),
   };
   return { id: file.id, dark, vars, roles, colors, adjustments, closedNotch };
 }

@@ -83,7 +83,7 @@ const hello = await crest.hello();
 const theme = await crest.theme();
 // { design, accent, label, "label-2", "label-3", "label-4", "fill-1", "fill-2", "fill-3", separator, elevated, notch, link, green, orange, red, yellow,
 //   primary, "on-primary", "primary-container", "on-primary-container", secondary, "secondary-container", "on-secondary-container",
-//   tertiary, "tertiary-container", "on-tertiary-container", "surface-container", font }
+//   tertiary, "tertiary-container", "on-tertiary-container", "surface-container", outline, font }
 const stop = crest.on("theme", (theme) => { /* Crest's theme changed */ });
 
 await crest.storage.set("count", 3);        // any JSON value
@@ -111,7 +111,7 @@ await crest.resize(560, 300);               // returns the size it got
 | `secondary`, `tertiary` | the roles of the same names | `label-2`, `label` |
 | `primary-container`, `secondary-container`, `tertiary-container` | the roles of the same names | `fill-3` |
 | `on-primary-container`, `on-secondary-container`, `on-tertiary-container` | the roles of the same names | `label` |
-| `surface-container` | the role of the same name | `fill-1` |
+| `surface-container`, `outline` | the roles of the same names | `fill-1`, `label-3` |
 
 The fills are translucent, and so are the containers under the Crest style: they are made to lie on the panel.
 

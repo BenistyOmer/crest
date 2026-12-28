@@ -86,6 +86,7 @@ test("a page gets the theme's own accent, and no colour is left to <html>, which
       const vars = pageVars(theme);
       assert.equal(vars["--accent"], theme.vars["--theme-accent"], t.id);
       for (const k of THEME_TOKENS) assert.ok(vars[`--color-${k}`], `${t.id}: ${k}`);
+      for (const k of Object.keys(theme.roles)) assert.ok(THEME_TOKENS.includes(k.slice("--color-".length)), `${t.id}: ${k} reaches no page`);
     }
   }
 });

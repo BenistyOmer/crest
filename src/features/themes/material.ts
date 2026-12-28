@@ -71,6 +71,7 @@ export function resolveMaterial(file: ThemeFile, { contrast = 0, black = false }
       "--color-tertiary-container": role(M.tertiaryContainer),
       "--color-on-tertiary-container": role(M.onTertiaryContainer),
       "--color-surface-container": role(M.surfaceContainer),
+      "--color-outline": role(M.outline),
     },
   };
 }

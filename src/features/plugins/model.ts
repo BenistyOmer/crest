@@ -37,7 +37,7 @@ export type IconName = (typeof ICON_NAMES)[number];
 export const THEME_TOKENS = [
   "accent", "label", "label-2", "label-3", "label-4", "fill-1", "fill-2", "fill-3", "separator", "elevated", "notch", "link", "green", "orange", "red", "yellow",
   "primary", "on-primary", "primary-container", "on-primary-container", "secondary", "secondary-container", "on-secondary-container",
-  "tertiary", "tertiary-container", "on-tertiary-container", "surface-container",
+  "tertiary", "tertiary-container", "on-tertiary-container", "surface-container", "outline",
 ];
 
 /**

@@ -111,7 +111,7 @@ test("Crest style: the five role tokens repeat label, black, fill-3, label and l
   }
 });
 
-test("Crest style: the roles only plugin pages read repeat fill-3, label, label-2, fill-3, label and fill-1", () => {
+test("Crest style: the roles only plugin pages read repeat fill-3, label, label-2, fill-3, label, fill-1 and label-3", () => {
   for (const t of BUILT_IN_THEMES) {
     const { vars: v, roles } = resolveTheme(t);
     assert.deepEqual(
@@ -123,6 +123,7 @@ test("Crest style: the roles only plugin pages read repeat fill-3, label, label-
         "--color-tertiary-container": v["--color-fill-3"],
         "--color-on-tertiary-container": v["--color-label"],
         "--color-surface-container": v["--color-fill-1"],
+        "--color-outline": v["--color-label-3"],
       },
       t.id,
     );
