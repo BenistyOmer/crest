@@ -42,8 +42,9 @@ function Item({ part: p }: { part: ScriptPart }) {
   const toolOn = settings.use((s) => s.tools.some((x) => x.id === p.open && x.enabled));
   const target = p.open && toolOn ? p.open : null;
   if (!target) return <span className="flex items-center" style={{ gap: GAP, width: itemWidth(p) }} title={p.source}>{body}</span>;
+  // data-open: its own tool for the notch too (Notch.tsx partTarget), over the Slot's Notices.
   return (
-    <button className="pointer-events-auto flex items-center" style={{ gap: GAP, width: itemWidth(p) }} title={p.source} onClick={() => openOn(target)}>
+    <button data-open={target} className="pointer-events-auto flex items-center" style={{ gap: GAP, width: itemWidth(p) }} title={p.source} onClick={() => openOn(target)}>
       {body}
     </button>
   );
