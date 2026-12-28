@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BAR_ONLY, CLOSED_DEFAULTS, HIDE_WHEN_PAUSED_DEFAULTS, PART_IDS, besideLyric, closedLyrics, closedLyricsActive, closedLyricsPatch, lyricsButtonAllows, normalizeClosed, normalizeHideWhenPaused, normalizePet, partTool, pausedMusicVisibility, shownLoads, shownWhileMusicOnly, trackCaption } from "./parts.ts";
+import { BAR_ONLY, CLOSED_DEFAULTS, HIDE_WHEN_PAUSED_DEFAULTS, PART_IDS, besideLyric, closedLyrics, closedLyricsActive, closedLyricsPatch, eyesWhite, lyricsButtonAllows, normalizeClosed, normalizeHideWhenPaused, normalizePet, partTool, pausedMusicVisibility, shownLoads, shownWhileMusicOnly, trackCaption } from "./parts.ts";
 
 test("defaults and upgrade", () => {
   assert.deepEqual(normalizeClosed(undefined), CLOSED_DEFAULTS);
@@ -16,7 +16,7 @@ test("default values", () => {
   assert.equal(CLOSED_DEFAULTS.clockSeconds, false); assert.equal(CLOSED_DEFAULTS.lineProgress, true); assert.equal(CLOSED_DEFAULTS.quotaAlerts, true); assert.equal(CLOSED_DEFAULTS.downloadAlerts, true);
   assert.equal(CLOSED_DEFAULTS.clockDate, false);
   assert.equal(CLOSED_DEFAULTS.batteryTime, false);
-  assert.equal(CLOSED_DEFAULTS.eyes, false);
+  assert.equal(CLOSED_DEFAULTS.eyes, false); assert.equal(CLOSED_DEFAULTS.eyesColor, "accent");
 });
 test("battery time setting defaults off and keeps a saved boolean (#199)", () => {
   assert.equal(normalizeClosed(undefined).batteryTime, false);
@@ -27,6 +27,18 @@ test("the eyes keep a saved switch and are off otherwise", () => {
   assert.equal(normalizeClosed({ eyes: true }).eyes, true);
   assert.equal(normalizeClosed({ eyes: false }).eyes, false);
   for (const bad of ["yes", 1, null, {}]) assert.equal(normalizeClosed({ eyes: bad }).eyes, false);
+});
+test("the eyes' colour keeps a saved choice and is the accent otherwise, as it was before the choice (#150)", () => {
+  assert.equal(normalizeClosed({ eyes: true }).eyesColor, "accent");
+  for (const color of ["accent", "cover", "white"]) assert.equal(normalizeClosed({ eyesColor: color }).eyesColor, color);
+  for (const bad of ["red", 1, null, {}]) assert.equal(normalizeClosed({ eyesColor: bad }).eyesColor, "accent");
+});
+test("the eyes are always white with White, only without music with Cover, and never with the accent (#150)", () => {
+  for (const playing of [true, false]) {
+    assert.equal(eyesWhite("accent", playing), false);
+    assert.equal(eyesWhite("cover", playing), !playing);
+    assert.equal(eyesWhite("white", playing), true);
+  }
 });
 test("total on any shape", () => {
   for (const bad of [null, 0, "x", [], true, { order: "timer", parts: 3, readings: null }, { order: [1, null, {}] }]) assert.deepEqual(normalizeClosed(bad), CLOSED_DEFAULTS);

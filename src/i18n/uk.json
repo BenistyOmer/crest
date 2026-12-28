@@ -2474,6 +2474,7 @@
  "Eingabesprache: {lang}, {method}": "Мова введення: {lang}, {method}",
  "Augen in der Notch": "Очі у вирізі",
  "Braucht Notch oder Kapsel oben oder unten: auf der Linie und an der Seite ist kein Platz für die Augen": "Потрібен виріз або капсула зверху чи знизу: на лінії та з боків немає місця для очей",
+ "Mit Cover nehmen die Augen die Farbe des Covers an, solange Musik läuft, sonst sind sie weiß": "З варіантом «Обкладинка» очі набувають кольору обкладинки під час відтворення музики, а в інший час білі",
  "Leuchten in der geschlossenen Notch und blinzeln ab und zu": "Світяться в закритому вирізі та час від часу кліпають",
  "Leuchten in der geschlossenen Notch, blinzeln ab und zu und schauen zum Mauszeiger": "Світяться в закритому вирізі, час від часу кліпають і стежать за курсором",
  "Platz für die Notch freihalten": "Залишати місце для вирізу",

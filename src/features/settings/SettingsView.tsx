@@ -71,7 +71,7 @@ import { leetcode } from "../leetcode/store";
 import { settings, updateAsk, updateSettings, type AskProvider } from "../../settings/store";
 import { Button, Group, RoomyContext, Row, Segmented, Select, Slider, StyleCards, SubSwitch, Switch, TextField } from "../../ui/controls";
 import type { RowSymbol } from "../../ui/materialNames";
-import { BAR_ONLY, PET_IDS, PET_SIZE, closedLyrics, closedLyricsPatch, type ClosedSettings, type PartId, type PetId } from "../../notch/row/parts";
+import { BAR_ONLY, PET_IDS, PET_SIZE, closedLyrics, closedLyricsPatch, type ClosedSettings, type EyesColor, type PartId, type PetId } from "../../notch/row/parts";
 import { partInfo } from "../../notch/row/partInfo";
 import { PetArt } from "../../notch/pet/Nest";
 import { PET_NAMES } from "../../notch/pet/art";
@@ -1475,6 +1475,22 @@ function Display() {
       >
         <Switch label={t("Augen in der Notch")} checked={s.closed.eyes} onChange={(eyes) => updateSettings((cur) => ({ closed: { ...cur.closed, eyes } }))} />
       </Row>
+      {s.closed.eyes && (
+        <Row icon="palette" label={t("Farbe")} hint={t("Mit Cover nehmen die Augen die Farbe des Covers an, solange Musik läuft, sonst sind sie weiß")}>
+          <Segmented<EyesColor>
+            id="eyes-color"
+            label={t("Farbe")}
+            size="sm"
+            value={s.closed.eyesColor}
+            onChange={(eyesColor) => updateSettings((cur) => ({ closed: { ...cur.closed, eyesColor } }))}
+            options={[
+              { value: "accent", label: t("Akzent") },
+              { value: "cover", label: t("Cover") },
+              { value: "white", label: t("Weiß") },
+            ]}
+          />
+        </Row>
+      )}
       <Row icon="linear_scale" label={t("Fortschritt auf der Linie")} hint={t("Zeigt, wie weit das Lied ist, solange Musik läuft")}>
         <Switch label={t("Fortschritt auf der Linie")} checked={s.closed.lineProgress} onChange={(lineProgress) => updateSettings((cur) => ({ closed: { ...cur.closed, lineProgress } }))} />
       </Row>

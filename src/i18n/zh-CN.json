@@ -2475,6 +2475,7 @@
   "Eingabesprache: {lang}, {method}": "输入语言：{lang}，{method}",
   "Augen in der Notch": "刘海里的眼睛",
   "Braucht Notch oder Kapsel oben oder unten: auf der Linie und an der Seite ist kein Platz für die Augen": "需要位于顶部或底部的刘海或胶囊：细线上和侧边没有放眼睛的地方",
+  "Mit Cover nehmen die Augen die Farbe des Covers an, solange Musik läuft, sonst sind sie weiß": "选择“封面”时，眼睛在播放音乐时取封面的颜色，其余时间为白色",
   "Leuchten in der geschlossenen Notch und blinzeln ab und zu": "在收起的刘海里发光，时不时眨眨眼",
   "Leuchten in der geschlossenen Notch, blinzeln ab und zu und schauen zum Mauszeiger": "在收起的刘海里发光，时不时眨眨眼，并望向鼠标指针",
   "Platz für die Notch freihalten": "为刘海留出空间",

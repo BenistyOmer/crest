@@ -14,7 +14,7 @@ import { useGamingLive } from "../../features/system/gaming";
 import { usage } from "../../features/usage/store";
 import { Dots, dotsWidth, usePrivacyDots } from "../../features/privacy/PrivacyDots";
 import { naturalWidth, planVisible, type PlacedPart, type RowItem } from "./layout";
-import { besideLyric, closedLyricsActive, lyricsButtonAllows, partTool, pausedMusicVisibility, shownWhileMusicOnly, trackCaption } from "./parts";
+import { besideLyric, closedLyricsActive, eyesWhite, lyricsButtonAllows, partTool, pausedMusicVisibility, shownWhileMusicOnly, trackCaption } from "./parts";
 import { useRowVisible } from "./visibility";
 import { CAPTION_FONT, fontEpoch, measureText } from "./measure";
 import { Carousel } from "./Carousel";
@@ -126,7 +126,7 @@ export function CompactRow({ room, scale, covered, onWidth }: { room: number; sc
   const fixed = (id: string, width: number, draw: () => ReactNode) => parts.push({ item: { id, kind: "fixed", width }, draw });
   if (np && shown.cover) fixed("cover", 20, () => <LiveArtwork artwork={np.artwork} />);
   // The eyes stand beside the cover, and are the first to make room (layout.ts DROP_ORDER); a sung line or music-only mode takes the row alone.
-  if (closed.eyes && !lyricOnly && !musicOnly) fixed("eyes", EYES_WIDTH, () => <Eyes paused={covered} />);
+  if (closed.eyes && !lyricOnly && !musicOnly) fixed("eyes", EYES_WIDTH, () => <Eyes paused={covered} white={eyesWhite(closed.eyesColor, !!np && playing)} />);
   if (lyricOnly) {
     const text = measureText(lyricOnly.main);
     const subText = lyricOnly.sub ? measureText(lyricOnly.sub, CAPTION_FONT) : 0;

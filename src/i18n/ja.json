@@ -2475,6 +2475,7 @@
   "Eingabesprache: {lang}, {method}": "入力言語: {lang}、{method}",
   "Augen in der Notch": "ノッチの中の目",
   "Braucht Notch oder Kapsel oben oder unten: auf der Linie und an der Seite ist kein Platz für die Augen": "上端か下端のノッチかカプセルが必要です。ラインと左右の端には目を置く場所がありません",
+  "Mit Cover nehmen die Augen die Farbe des Covers an, solange Musik läuft, sonst sind sie weiß": "「カバー」では、音楽の再生中は目がカバーの色になり、それ以外のときは白になります",
   "Leuchten in der geschlossenen Notch und blinzeln ab und zu": "閉じたノッチの中で光り、ときどきまばたきします",
   "Leuchten in der geschlossenen Notch, blinzeln ab und zu und schauen zum Mauszeiger": "閉じたノッチの中で光り、ときどきまばたきして、ポインターのほうを見ます",
   "Platz für die Notch freihalten": "ノッチの場所を空ける",
