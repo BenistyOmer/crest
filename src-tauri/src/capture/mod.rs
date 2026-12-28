@@ -208,6 +208,13 @@ pub(crate) fn exclude_if_capturing(app: &AppHandle) {
     }
 }
 
+/// A window shown again after being hidden (the settings): the capture pass skipped it while hidden, so its flag can be
+/// stale either way. One pass now puts it where the current state wants it.
+pub(crate) fn refresh_exclusion(app: &AppHandle) {
+    let state = app.state::<CaptureState>();
+    exclude(app, state.excluded() || state.holds.load(Ordering::SeqCst) > 0);
+}
+
 /// What `exclude_if_capturing` passes to `exclude`, None when nothing keeps a window out. The bars' glass alone passes false:
 /// the bar goes out on its own flag (`window_affinity`), the other windows stay in.
 fn on_open(held: bool, hidden: bool, bar_live: bool) -> Option<bool> {
@@ -225,6 +232,12 @@ fn exclude(app: &AppHandle, on: bool) {
     let (live, bar_live) = (state.live.load(Ordering::SeqCst), state.bar_live.load(Ordering::SeqCst));
     for (label, w) in app.webview_windows() {
         if let Ok(hwnd) = w.hwnd() {
+            // The settings kept after a close stays untouched: switching its display affinity brings it back on
+            // screen blank, its page already unmounted. It takes the flag when it opens again (refresh_exclusion).
+            // After hwnd(), which waits for the main thread, and so for a close that is under way.
+            if label == "settings" && crate::settings_window::kept() {
+                continue;
+            }
             let _ = unsafe { SetWindowDisplayAffinity(hwnd, window_affinity(on, hidden, live, bar_live, &label)) };
         }
     }
