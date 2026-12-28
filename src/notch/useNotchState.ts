@@ -1,7 +1,7 @@
 import { isNotchWindow } from "../lib/windowKind";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { createStore } from "../lib/store";
-import { setPinned } from "../platform/native";
+import { keyboardFocus, setPinned } from "../platform/native";
 import { hoverDelayMs, settings } from "../settings/store";
 import { closeDelayMs } from "../features/window/model";
 import { fullscreen } from "../features/system/gaming";
@@ -53,6 +53,9 @@ export function visited() {
  * Esc / the shortcut close and unpin it.
  */
 export const pinned = createStore(false);
+// With Behind on, a notch kept open goes back under the windows and the keyboard to the app in front, as when it closes. The end of the
+// pin is told only as the notch closes (Notch.tsx): told here, one closing under the windows would first come out over them.
+pinned.subscribe(() => pinned.get() && settings.get().behavior.behind && keyboardFocus(false, true));
 
 export function togglePin() {
   pinned.set((p) => !p);

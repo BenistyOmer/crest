@@ -1221,10 +1221,11 @@ fn on_exit(app: &AppHandle) {
 struct FocusState(Mutex<isize>);
 
 /// Opened via shortcut → take focus (for Esc/typing).
-/// Closed → give focus back to the previous app, otherwise typing goes nowhere.
+/// Closed → give focus back to the previous app, otherwise typing goes nowhere. The same when `kept` open with Behind on, which puts it
+/// under the windows (`display::closed`).
 #[cfg(windows)]
 #[tauri::command]
-fn keyboard_focus(focus: bool, window: WebviewWindow, state: State<'_, FocusState>) {
+fn keyboard_focus(focus: bool, kept: bool, window: WebviewWindow, state: State<'_, FocusState>) {
     let Ok(own) = window.hwnd() else { return };
     let own = own.0 as isize;
     let foreground = unsafe { GetForegroundWindow() }.0 as isize;
@@ -1242,13 +1243,13 @@ fn keyboard_focus(focus: bool, window: WebviewWindow, state: State<'_, FocusStat
         *previous = 0;
     }
     // Sent when the notch closes: a "hide" rule takes over again.
-    display::closed(window.app_handle());
+    display::closed(window.app_handle(), kept);
 }
 
 /// The same on a Mac, with the frontmost app's process id in place of the foreground window.
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 #[tauri::command]
-fn keyboard_focus(focus: bool, window: WebviewWindow, state: State<'_, FocusState>) {
+fn keyboard_focus(focus: bool, kept: bool, window: WebviewWindow, state: State<'_, FocusState>) {
     let own = std::process::id() as isize;
     let foreground = native::frontmost_pid() as isize;
     let mut previous = state.0.lock().unwrap();
@@ -1264,8 +1265,9 @@ fn keyboard_focus(focus: bool, window: WebviewWindow, state: State<'_, FocusStat
         let _ = window.set_focus();
         return;
     }
+    // Behind does nothing on Linux: kept open, the notch stays where it is, the keyboard with it.
     #[cfg(target_os = "linux")]
-    if linux::give_keyboard_back(&window) {
+    if !kept && linux::give_keyboard_back(&window) {
         // Mapped again, the window is where the compositor chose: back to its place, on every workspace, on top.
         let _ = display::place(&window, &window.app_handle().state::<display::DisplayState>());
         let _ = window.set_visible_on_all_workspaces(true);
@@ -1284,7 +1286,7 @@ fn keyboard_focus(focus: bool, window: WebviewWindow, state: State<'_, FocusStat
             }
         }
     }
-    display::closed(window.app_handle());
+    display::closed(window.app_handle(), kept);
 }
 
 /// On a Mac, FocusState's value when Crest's own settings window had the keyboard (a process id cannot name a window).

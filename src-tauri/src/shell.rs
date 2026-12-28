@@ -273,7 +273,9 @@ pub fn on_shortcut(app: &AppHandle, shortcut: &Shortcut, event: ShortcutEvent) {
         #[cfg(not(windows))]
         let _ = app_id;
     } else if open {
-        display::unhide(app);
+        if !app.state::<display::DisplayState>().kept_under() {
+            display::unhide(app);
+        }
         let _ = app.emit("notch://shortcut", ());
     } else if hide {
         display::toggle_user_hidden(app);

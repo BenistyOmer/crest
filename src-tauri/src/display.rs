@@ -83,6 +83,9 @@ pub struct DisplayState {
     rule_hide: AtomicBool,
     /// Opened on purpose (shortcut, tray, launcher): shown over `rule_hide` until the notch closes.
     opened: AtomicBool,
+    /// Kept open with its pin since it was last opened on purpose (`rests_below`). What only holds it open while it is in use, a text
+    /// field, a popover or a drag, is hit_test.rs `set_pinned`.
+    kept: AtomicBool,
     /// The notch turned off in the settings while the bar is on (#137): hidden as a "hide" rule hides it (`hidden_now`).
     island_off: AtomicBool,
     /// The window is hidden right now.
@@ -122,6 +125,31 @@ impl DisplayState {
     /// Out for an alert, whatever keeps it hidden.
     fn out(&self) -> bool {
         self.revealed.load(Ordering::Relaxed) || self.lifted.load(Ordering::Relaxed)
+    }
+
+    /// Opened on purpose: out of hiding and over the windows, also one kept open under them.
+    fn open(&self) {
+        self.user_hidden.store(false, Ordering::Relaxed);
+        self.opened.store(true, Ordering::Relaxed);
+        self.kept.store(false, Ordering::Relaxed);
+    }
+
+    /// Closed, or `kept` open with the pin. True when the window has to follow.
+    fn rest(&self, kept: bool) -> bool {
+        self.kept.store(kept, Ordering::Relaxed);
+        if kept { self.below() } else { self.opened.swap(false, Ordering::Relaxed) }
+    }
+
+    /// Whether it rests under every window right now (`rests_below`).
+    fn below(&self) -> bool {
+        let read = |a: &AtomicBool| a.load(Ordering::Relaxed);
+        let over = over_windows(read(&self.hidden), read(&self.revealed), read(&self.lifted));
+        rests_below(self.config.lock().unwrap().behind, read(&self.opened), read(&self.kept), over)
+    }
+
+    /// Kept open under the windows: the open shortcut only closes it, so brought out first it would flash over them.
+    pub(crate) fn kept_under(&self) -> bool {
+        self.kept.load(Ordering::Relaxed) && !self.hidden.load(Ordering::Relaxed) && self.below()
     }
 }
 
@@ -525,10 +553,8 @@ fn over_windows(hidden: bool, revealed: bool, lifted: bool) -> bool {
 /// copies with it. A hidden window is left alone: `sync` stacks it as it shows it.
 pub(crate) fn restack(app: &AppHandle) {
     let state = app.state::<DisplayState>();
-    let behind = state.config.lock().unwrap().behind;
-    let over = over_windows(state.hidden.load(Ordering::Relaxed), state.revealed.load(Ordering::Relaxed), state.lifted.load(Ordering::Relaxed));
-    let below = rests_below(behind, state.opened.load(Ordering::Relaxed), app.state::<HitState>().kept_open(), over);
-    BEHIND.store(behind, Ordering::Relaxed);
+    let below = state.below();
+    BEHIND.store(state.config.lock().unwrap().behind, Ordering::Relaxed);
     BOTTOM.store(below, Ordering::Relaxed);
     if let Some(window) = app.get_webview_window("notch") {
         if on_screen(app) {
@@ -731,16 +757,15 @@ pub fn bring_back(app: &AppHandle) {
 /// Opening from the tray, the open hotkey or the launcher brings back a Crest hidden with the hotkey, and shows it
 /// over a "hide" rule until the notch closes again.
 pub fn unhide(app: &AppHandle) {
-    let state = app.state::<DisplayState>();
-    state.user_hidden.store(false, Ordering::Relaxed);
-    state.opened.store(true, Ordering::Relaxed);
+    app.state::<DisplayState>().open();
     sync(app);
     restack(app);
 }
 
-/// The notch closed (keyboard_focus(false) in lib.rs): the rules hide it again.
-pub fn closed(app: &AppHandle) {
-    if app.state::<DisplayState>().opened.swap(false, Ordering::Relaxed) {
+/// The notch closed (keyboard_focus(false) in lib.rs): the rules hide it again. `kept`: it stays open with the pin and only goes back
+/// under the windows, with Behind on.
+pub fn closed(app: &AppHandle, kept: bool) {
+    if app.state::<DisplayState>().rest(kept) {
         sync(app);
         restack(app);
     }
@@ -1360,6 +1385,42 @@ mod tests {
         assert!(!rests_below(true, true, true, true));
         // Off, nothing rests below.
         assert!(!rests_below(false, true, true, true));
+    }
+
+    #[test]
+    fn with_behind_on_the_pin_sends_a_notch_opened_on_purpose_back_under_the_windows_until_it_is_opened_again() {
+        let state = DisplayState::default();
+        state.config.lock().unwrap().behind = true;
+        state.open();
+        assert!(!state.below());
+        assert!(state.rest(true) && state.below());
+        // The tray or a tool's shortcut on a notch kept open under a window: it comes out.
+        state.open();
+        assert!(!state.below());
+        assert!(state.rest(false) && state.below());
+    }
+
+    #[test]
+    fn the_open_shortcut_leaves_a_notch_kept_open_under_the_windows_there_as_the_page_only_closes_it() {
+        let state = DisplayState::default();
+        state.config.lock().unwrap().behind = true;
+        assert!(!state.kept_under(), "closed, it opens over the windows");
+        state.rest(true);
+        assert!(state.kept_under());
+        state.hidden.store(true, Ordering::Relaxed);
+        assert!(!state.kept_under(), "hidden, it comes back first");
+        state.hidden.store(false, Ordering::Relaxed);
+        // The pin goes as the notch closes, also one the pointer had opened.
+        assert!(!state.rest(false) && !state.kept_under());
+    }
+
+    #[test]
+    fn what_holds_the_notch_open_is_not_its_pin() {
+        // A text field, a popover or a drag sent a notch opened with the shortcut under the window in front, while it was in use.
+        let code = include_str!("hit_test.rs");
+        let hold = &code[code.find("pub fn set_pinned(").unwrap()..];
+        let hold = &hold[..hold.find("\n}").unwrap()];
+        assert!(!hold.contains("display::"), "{hold}");
     }
 
     #[test]

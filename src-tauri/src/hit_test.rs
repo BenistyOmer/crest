@@ -117,11 +117,6 @@ impl HitState {
         self.refresh.store(true, Ordering::Relaxed);
     }
 
-    /// The notch is kept open (its pin).
-    pub(crate) fn kept_open(&self) -> bool {
-        *self.pinned.lock().unwrap()
-    }
-
     pub fn set_edge(&self, edge: &str) {
         self.edge.store(match edge { "bottom" => 1, "left" => 2, "right" => 3, _ => 0 }, Ordering::Relaxed);
     }
@@ -193,12 +188,11 @@ pub fn notch_pointer(window: WebviewWindow, app: AppHandle) -> Option<(f64, f64)
     Some(to_page(dx, dy, scale, app.state::<HitState>().zoom(), crate::text_scale::get()))
 }
 
-/// Kept open (the pin in the notch's header); with Behind on, kept open it rests under the windows again (display.rs `restack`).
+/// Held open while in use (a text field, a popover, a drag). Not the pin in the notch's header (display.rs `closed`).
 #[tauri::command]
-pub fn set_pinned(pinned: bool, window: WebviewWindow, state: State<'_, HitState>, app: AppHandle) {
+pub fn set_pinned(pinned: bool, window: WebviewWindow, state: State<'_, HitState>) {
     *state.pinned.lock().unwrap() = pinned;
     apply_zones(&window, &state);
-    crate::display::restack(&app);
 }
 
 /// Lets the pointer through `label`'s window except over the zones its page reports, none until it reports. The caller
