@@ -803,7 +803,40 @@ fn sync_timer(app: &AppHandle) {
         // Queued ahead of this show from any thread, in case it comes before the one timer_window_open queued after build().
         #[cfg(windows)]
         keep_out_of_alt_tab(&timer);
-        let _ = timer.show();
+        show_unfocused(&timer);
+    }
+}
+
+/// Shows one of Crest's windows and leaves the keyboard with the app in use: a notch opened on purpose asks for it itself
+/// (keyboard_focus in lib.rs). Through tao, which keeps its own visible flag: a raw ShowWindow left it false, and tao's next flag change
+/// hid the notch for good (#130).
+#[cfg(windows)]
+pub(crate) fn show_unfocused(window: &WebviewWindow) {
+    let shown = window.clone();
+    let _ = window.run_on_main_thread(move || without_activation(|| _ = shown.show()));
+}
+
+#[cfg(not(windows))]
+fn show_unfocused(window: &WebviewWindow) {
+    let _ = window.show();
+}
+
+/// Runs `show` with no window of this thread activated by it: tao shows with SW_SHOW, which activates, and neither SWP_NOACTIVATE nor
+/// WS_EX_NOACTIVATE holds that back.
+#[cfg(windows)]
+fn without_activation(show: impl FnOnce()) {
+    use windows::Win32::System::Threading::GetCurrentThreadId;
+    use windows::Win32::UI::WindowsAndMessaging::{CallNextHookEx, SetWindowsHookExW, UnhookWindowsHookEx, HCBT_ACTIVATE, WH_CBT};
+    unsafe extern "system" fn refuse(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+        if code == HCBT_ACTIVATE as i32 {
+            return LRESULT(1);
+        }
+        unsafe { CallNextHookEx(None, code, wparam, lparam) }
+    }
+    let hook = unsafe { SetWindowsHookExW(WH_CBT, Some(refuse), None, GetCurrentThreadId()) };
+    show();
+    if let Ok(hook) = hook {
+        let _ = unsafe { UnhookWindowsHookEx(hook) };
     }
 }
 
@@ -857,9 +890,7 @@ fn sync(app: &AppHandle) {
             }
         });
     } else {
-        // Through tao, which keeps its own visible flag: a raw ShowWindow left it false, and tao's next flag change hid the notch
-        // for good (#130). Its activation no longer moves the rules, which never read the notch's own window (`ruled_front`, #111).
-        let _ = window.show();
+        show_unfocused(&window);
         restack(app);
         // Let the click-through state be set again after show() (the poll caches the old one).
         app.state::<HitState>().refresh();
@@ -1623,7 +1654,33 @@ mod tests {
         let code = include_str!("display.rs");
         let sync = &code[code.find("fn sync(app: &AppHandle)").unwrap()..];
         let sync = &sync[..sync.find("\n}").unwrap()];
-        assert!(sync.contains("let _ = window.show();") && !sync.contains("SW_SHOWNOACTIVATE"), "{sync}");
+        let shows = &code[code.find("fn show_unfocused(window: &WebviewWindow)").unwrap()..];
+        let shows = &shows[..shows.find("\n}").unwrap()];
+        assert!(sync.contains("show_unfocused(&window);") && !sync.contains("SW_SHOWNOACTIVATE"), "{sync}");
+        assert!(shows.contains("shown.show()") && !shows.contains("ShowWindow("), "{shows}");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_window_shown_beside_the_app_in_use_leaves_it_the_keyboard() {
+        // The key that shows Crest again took the keyboard from the app being typed in: tao shows with SW_SHOW, which activates.
+        use windows::Win32::UI::Input::KeyboardAndMouse::GetActiveWindow;
+        use windows::Win32::UI::WindowsAndMessaging::{CreateWindowExW, DestroyWindow, ShowWindow, SW_HIDE, SW_SHOW, WS_POPUP};
+        let window =
+            || unsafe { CreateWindowExW(WS_EX_TOOLWINDOW, w!("STATIC"), w!("Crest show test"), WS_POPUP, -32000, -32000, 1, 1, None, None, None, None) }.unwrap();
+        let (app, notch) = (window(), window());
+        let show = |hwnd| _ = unsafe { ShowWindow(hwnd, SW_SHOW) };
+        show(app);
+        without_activation(|| show(notch));
+        assert!(unsafe { IsWindowVisible(notch) }.as_bool());
+        assert_eq!(unsafe { GetActiveWindow() }, app);
+        // For that show only: opened on purpose, the notch still takes the keyboard.
+        let _ = unsafe { ShowWindow(notch, SW_HIDE) };
+        show(notch);
+        assert_eq!(unsafe { GetActiveWindow() }, notch);
+        for hwnd in [notch, app] {
+            unsafe { DestroyWindow(hwnd) }.unwrap();
+        }
     }
 
     #[cfg(windows)]
