@@ -179,7 +179,7 @@ Every tool below lives in the same notch, and on Windows the taskbar can carry t
 - **Calc**: a notebook calculator that reads units, dates, percentages, currencies and variables.
 - **Converter** for units, and about 160 currencies at central bank reference rates.
 - **Colour**: pick a colour anywhere on the screen, copy it as HEX, RGB, HSL or OKLCH, check its contrast and see its harmonies.
-- **Weather** now, hour by hour and for the week, from Open-Meteo.
+- **Weather** now, hour by hour and for the week, from Open-Meteo, for your place and the cities you add.
 - **Portfolio**: your brokers in one currency, read only.
 
 ### For developers

@@ -92,7 +92,7 @@ export const CATALOG: Group[] = [
     hue: "#3d7bff",
     entries: [
       { name: "Overview", text: "Time, weather, the song, focus, keep awake, volume, brightness and quick switches, in one panel.", img: "/img/cat/overview.webp", w: 767, h: 365, alt: "Overview with the time, the weather and quick controls", demo: "overview" },
-      { name: "Weather", text: "Now, hour by hour and for the week, from Open-Meteo, with no key and no account.", img: "/img/cat/weather.webp", w: 767, h: 338, alt: "Weather now, hour by hour and for the week", demo: "overview" },
+      { name: "Weather", text: "Now, hour by hour and for the week, for your place and the cities you add, from Open-Meteo, with no key and no account.", img: "/img/cat/weather.webp", w: 767, h: 338, alt: "Weather now, hour by hour and for the week", demo: "overview" },
       { name: "Calc and Converter", text: "A notebook calculator that reads units, dates and percentages, and about 160 currencies at central bank rates.", img: "/img/cat/convert.webp", w: 767, h: 219, alt: "The Converter turning centimetres into inches", demo: "clipboard" },
       { name: "Portfolio", text: "Trading 212, Kraken, Coinbase and more, added up in one currency with keys that can only read.", img: "/img/cat/trading.webp", w: 767, h: 388, alt: "The Portfolio adding up two brokers in euros", demo: "life" },
       { name: "Colour", text: "Pick a colour anywhere on the screen, copy it as HEX, RGB, HSL or OKLCH, and check its contrast.", img: "/img/cat/colour.webp", w: 767, h: 428, alt: "Colour with a purple picked, in HEX, RGB, HSL and OKLCH" },
