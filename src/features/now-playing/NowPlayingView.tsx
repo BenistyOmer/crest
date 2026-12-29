@@ -12,7 +12,9 @@ import { isMac, noWinApis } from "../../platform/native";
 import { MAX_SIZE, requestExtra, requestSize } from "../../notch/size";
 import { HeaderActions, HeaderButton } from "../../notch/header";
 import { findTab } from "../../notch/tabs";
-import { MIXER_ROW, MixerList, MixerToggle, dropMixerRequest, mixerPanelHeight, mixerRequest, useMixer } from "./Mixer";
+import { MIXER_ROW, MixerList, MixerToggle, mixerPanelHeight, useMixer } from "./Mixer";
+import { mixerAfter } from "./mixerLayout";
+import { dropMixerRequest, mixerRequest } from "./mixerRequest";
 import { Equalizer } from "./Equalizer";
 import { LyricsPanel, lyricsPanel } from "./LyricsPanel";
 import { SourcePanel, SourceToggle, sourcePanelRows } from "./SourcePanel";
@@ -63,7 +65,7 @@ export function NowPlayingView() {
     if (!asked) return;
     dropMixerRequest();
     if (isMac) return;
-    setPanelState((p) => (p === "mixer" ? null : "mixer"));
+    setPanelState((p) => (mixerAfter(asked, p === "mixer") ? "mixer" : null));
   }, [asked]);
 
   // The cover grows with the height the user gave the tool; a lyrics or mixer panel below doesn't count.

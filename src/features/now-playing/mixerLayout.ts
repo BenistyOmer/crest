@@ -1,6 +1,12 @@
 // How tall the notch has to be for Volume per app, which covers the player instead of hanging under it (#4).
 // Pure (no DOM, no JSX) so it can be tested; Mixer.tsx re-exports it and NowPlayingView.tsx asks the notch for the size.
 
+/** What the shortcut asks for: "toggle" while the Music tool is in sight, "show" when it only now comes out. */
+export type MixerAsk = "toggle" | "show";
+
+/** Whether the mixer is open after `ask`: coming into sight it always is, also where it was left open while hidden. */
+export const mixerAfter = (ask: MixerAsk, open: boolean): boolean => ask === "show" || !open;
+
 /** Row height + gap of a volume row; the list grows by this per app. */
 export const MIXER_ROW = 34;
 /** How many rows a panel that only hangs under something shows before it scrolls (the player list, the output list). */

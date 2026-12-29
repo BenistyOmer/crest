@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { MIXER_CHROME, MIXER_ROW, mixerPanelHeight, mixerRowsFit } from "./mixerLayout.ts";
+import { MIXER_CHROME, MIXER_ROW, mixerAfter, mixerPanelHeight, mixerRowsFit } from "./mixerLayout.ts";
 
 test("Volume per app asks for one row's height per app, and never more than the window allows", () => {
   // One app: the chrome plus its row. Nothing to show still keeps one row, so the panel never collapses.
@@ -27,11 +27,23 @@ test("the wheel over a volume row scrolls the list and does not move that app's 
   assert.ok(!bar.slice(0, bar.indexOf("\n}")).includes("onWheel"), "LevelBar must not handle the wheel");
 });
 
+test("the shortcut toggles a mixer in sight, and always shows one that comes out of hiding", () => {
+  assert.equal(mixerAfter("toggle", false), true);
+  assert.equal(mixerAfter("toggle", true), false);
+  assert.equal(mixerAfter("show", false), true);
+  assert.equal(mixerAfter("show", true), true);
+});
+
+test("the notch asks for the mixer without loading it at its start", () => {
+  const notch = readFileSync(new URL("../../notch/Notch.tsx", import.meta.url), "utf8");
+  assert.ok(!notch.includes('now-playing/Mixer"'), "Notch.tsx must import mixerRequest.ts, not Mixer.tsx");
+});
+
 test("the shortcut's request survives the open it triggers, so one press is enough", () => {
   // The shortcut opens the notch AND asks for the mixer, so the request is made before the Music view exists. Read as a counter
   // diffed against a value captured at mount, that first request looked unchanged and the mixer needed a second press.
-  const mixer = readFileSync(new URL("./Mixer.tsx", import.meta.url), "utf8");
-  assert.ok(mixer.includes("createStore(false)"), "the request must be a flag, not a count");
+  const mixer = readFileSync(new URL("./mixerRequest.ts", import.meta.url), "utf8");
+  assert.ok(mixer.includes("createStore<MixerAsk | null>(null)"), "the request must be a request, not a count");
   assert.ok(mixer.includes("export const dropMixerRequest"), "the view must be able to put the request back");
 
   const view = readFileSync(new URL("./NowPlayingView.tsx", import.meta.url), "utf8");

@@ -323,8 +323,10 @@ pub fn on_shortcut(app: &AppHandle, shortcut: &Shortcut, event: ShortcutEvent) {
         let _ = app.emit_to("notch", "notch://todo-done", ());
     } else if mixer {
         // Opens the notch on the Music tool with Volume per app already open (NowPlayingView.tsx).
+        // Out of sight, it is asked to show the mixer, not to close one left open.
+        let away = display::is_hidden(app) || app.state::<display::DisplayState>().kept_under();
         display::unhide(app);
-        let _ = app.emit("notch://mixer", ());
+        let _ = app.emit("notch://mixer", away);
     } else if let Some(tool) = tool {
         // Out of sight, it is asked to show the tool, not to close because it is on it already.
         let away = display::is_hidden(app) || app.state::<display::DisplayState>().kept_under();

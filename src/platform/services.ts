@@ -2272,10 +2272,10 @@ export const windowShell = {
     const off = listen<string>("notch://tool", (e) => handler(e.payload));
     return () => void off.then((f) => f());
   },
-  /** The Volume per app shortcut: opens the Music tool with the mixer already open. */
-  onMixerKey: (handler: () => void): (() => void) => {
+  /** The Volume per app shortcut: opens the Music tool with the mixer already open. `away`: the notch was out of sight. */
+  onMixerKey: (handler: (away: boolean) => void): (() => void) => {
     if (!isNative) return () => {};
-    const off = listen("notch://mixer", handler);
+    const off = listen<boolean>("notch://mixer", (e) => handler(e.payload));
     return () => void off.then((f) => f());
   },
   /** The resize shortcut: one arrow press. */

@@ -77,7 +77,7 @@ import { recording } from "../features/capture/store";
 import { plugins } from "../features/plugins/store";
 import { viewMetrics, viewZoom } from "./viewZoom";
 import { CoverBackdrop, coverBackdrop } from "../features/now-playing/CoverBackdrop";
-import { requestMixer } from "../features/now-playing/Mixer";
+import { requestMixer } from "../features/now-playing/mixerRequest";
 import { darkInk } from "../features/themes/store";
 
 /** If the notch was closed at most this long, it reopens on the last used tool. */
@@ -567,15 +567,18 @@ export function Notch() {
       }),
     [close],
   );
-  // Volume per app shortcut (#4): opens the Music tool with the mixer already open, and toggles it when it is the open tool.
+  // Volume per app shortcut (#4): opens the Music tool with the mixer already open, and toggles it when it is the open tool. Out of
+  // sight (`away`) a panel left open there comes back on the mixer instead of closing it.
   useEffect(
     () =>
-      windowShell.onMixerKey(() => {
-        if (!(status === "open" && tab.id === "media")) openOn("media");
-        requestMixer();
+      windowShell.onMixerKey((away) => {
+        const { status, tab, openOn } = latest.current;
+        const shows = !away && status === "open" && tab.id === "media";
+        if (!shows) openOn("media");
+        requestMixer(shows ? "toggle" : "show");
         keyboardFocus(true);
       }),
-    [open, status, tab],
+    [],
   );
   // Resize shortcut: each arrow press resizes the open tool; while closed the first press opens it.
   useEffect(
