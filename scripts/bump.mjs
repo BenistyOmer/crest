@@ -1,10 +1,11 @@
-// Sets the app version everywhere it lives: `npm run bump 1.2.0`.
+// Sets the app version everywhere it lives: `npm run bump 1.5.2-fork.1`, the upstream version it is built on and the fork's own number.
 // Commit and push afterwards; the release workflow builds and publishes it.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const version = process.argv[2];
-if (!/^\d+\.\d+\.\d+$/.test(version ?? "")) {
-  console.error("Usage: npm run bump <major.minor.patch>");
+// Never without the suffix: a plain 1.5.2 comes after every 1.5.2-fork.n for the updater, so none of those would be offered any more.
+if (!/^\d+\.\d+\.\d+-fork\.[1-9]\d*$/.test(version ?? "")) {
+  console.error("Usage: npm run bump <upstream major.minor.patch>-fork.<n>");
   process.exit(1);
 }
 
