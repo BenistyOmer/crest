@@ -7,7 +7,7 @@ import { openSponsors, openStoreReview } from "../../platform/services";
 import { t } from "../../i18n";
 import { Button } from "../../ui/controls";
 import { ChangelogList } from "./ChangelogList";
-import { UpstreamButton, upstreamText } from "./Upstream";
+import { UpstreamButton, upstreamShort, upstreamText } from "./Upstream";
 import type { WhatsNew } from "./model";
 import { dismissWhatsNew, opened } from "./store";
 
@@ -45,8 +45,8 @@ export function WhatsNewView() {
       </h2>
       {upstream && (
         <div className="flex items-center gap-3 px-3 pt-1 pb-2">
-          <p className="min-w-0 flex-1 text-footnote text-label-2">{upstreamText(upstream)}</p>
-          <UpstreamButton version={upstream.version} />
+          <p className="min-w-0 flex-1 text-footnote text-label-2">{available ? upstreamText(upstream) : upstreamShort(upstream.kind === "unsure")}</p>
+          <UpstreamButton version={upstream.version} primary={!available} />
         </div>
       )}
       <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 [scrollbar-width:none]" style={{ maskImage: "linear-gradient(180deg, #000 calc(100% - 20px), transparent)" }}>
@@ -59,7 +59,7 @@ export function WhatsNewView() {
             {t("Crest bewerten")}
           </Button>
         )}
-        <Button icon={Heart} primary={!available} onClick={openSponsors}>
+        <Button icon={Heart} primary={news?.kind !== "available" && news?.kind !== "upstream"} onClick={openSponsors}>
           {t("Auf GitHub unterstützen")}
         </Button>
         {available &&

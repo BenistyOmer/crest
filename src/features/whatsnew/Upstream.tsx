@@ -11,10 +11,13 @@ export function upstreamText(news: NonNullable<UpstreamNews>): string {
   return t("Crest {v} ist erschienen, aber dein Fork hat es noch nicht veröffentlicht", { v: news.version });
 }
 
+/** The same under a title that already says which version is out. */
+export const upstreamShort = (unsure: boolean) => (unsure ? t("Dein Fork ließ sich nicht prüfen") : t("Dein Fork hat es noch nicht veröffentlicht"));
+
 /** Upstream's release page: all there is to do about it here, since only the fork's releases install. */
-export function UpstreamButton({ version }: { version: string }) {
+export function UpstreamButton({ version, primary }: { version: string; primary?: boolean }) {
   return (
-    <Button icon={ArrowSquareOut} onClick={() => openUpstreamRelease(version)}>
+    <Button icon={ArrowSquareOut} primary={primary} onClick={() => openUpstreamRelease(version)}>
       {t("Release ansehen")}
     </Button>
   );

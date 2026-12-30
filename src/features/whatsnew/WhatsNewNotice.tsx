@@ -5,10 +5,11 @@ import { noticeCard } from "../../notch/row/NoticeCard";
 import { t } from "../../i18n";
 import type { WhatsNew } from "./model";
 import { dismissWhatsNew, opened } from "./store";
+import { upstreamShort } from "./Upstream";
 
 const textOf = (news: NonNullable<WhatsNew>): string => {
   if (news.kind === "updated") return t("Neuerungen");
-  if (news.kind === "upstream") return news.unsure ? t("Dein Fork ließ sich nicht prüfen") : t("Dein Fork hat es noch nicht veröffentlicht");
+  if (news.kind === "upstream") return upstreamShort(!!news.unsure);
   return news.upstream ? t("Update verfügbar, {v} fehlt deinem Fork noch", { v: news.upstream }) : t("Update verfügbar");
 };
 
