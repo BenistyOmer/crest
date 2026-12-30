@@ -6,10 +6,15 @@ import { t } from "../../i18n";
 import type { WhatsNew } from "./model";
 import { dismissWhatsNew, opened } from "./store";
 
-/** "Crest 0.3.2" with "What's new" or "Update available" as a card, and dismiss. A click on the text opens the page. */
+const textOf = (news: NonNullable<WhatsNew>): string => {
+  if (news.kind === "updated") return t("Neuerungen");
+  if (news.kind === "upstream") return news.unsure ? t("Dein Fork ließ sich nicht prüfen") : t("Dein Fork hat es noch nicht veröffentlicht");
+  return news.upstream ? t("Update verfügbar, {v} fehlt deinem Fork noch", { v: news.upstream }) : t("Update verfügbar");
+};
+
+/** "Crest 0.3.2" with "What's new" or "Update available" as a card, and dismiss; or "Crest 0.3.3 is out", which the fork lacks. A click on the text opens the page. */
 export function whatsNewNotice(news: NonNullable<WhatsNew>, max: number) {
-  const available = news.kind === "available";
-  const Icon = available ? ArrowCircleUp : Gift;
+  const Icon = news.kind === "updated" ? Gift : ArrowCircleUp;
   const open = () => {
     opened.set(news);
     openOn("whatsnew");
@@ -19,8 +24,8 @@ export function whatsNewNotice(news: NonNullable<WhatsNew>, max: number) {
       key: `whatsnew:${news.kind}:${news.version}`,
       icon: <Icon size={16} weight="fill" />,
       hue: "violet",
-      title: `Crest ${news.version}`,
-      text: available ? t("Update verfügbar") : t("Neuerungen"),
+      title: news.kind === "upstream" ? t("Crest {v} ist erschienen", { v: news.version }) : `Crest ${news.version}`,
+      text: textOf(news),
       onOpen: open,
       hoverOpen: open,
       actionsWidth: BUTTON,

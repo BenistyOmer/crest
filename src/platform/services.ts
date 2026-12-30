@@ -30,6 +30,8 @@ import type { WallFit, WallSource } from "../features/wallpapers/model";
 import type { License, Op, RunLine } from "../features/files/model";
 import { COLLECTION } from "../features/wallpapers/collection";
 import bundledChangelog from "../changelog.json";
+import { FORK_REPO, UPSTREAM_REPO } from "../lib/fork";
+import { baseVersion } from "../lib/versions";
 import { demo, photo, sample, sampleAvatar, screenshot, showcaseCall, showcaseFileSizes } from "../dev/showcase-data";
 import { demoFiles, demoPaste } from "./drop";
 
@@ -337,6 +339,12 @@ export function openFile(path: string): Promise<void> {
   return Promise.resolve();
 }
 
+/** Upstream's release page of `version` in the default browser (src-tauri fork.rs). */
+export function openUpstreamRelease(version: string) {
+  if (isNative) void invoke("open_upstream_release", { version });
+  else window.open(`https://github.com/${UPSTREAM_REPO}/releases/tag/v${version}`, "_blank", "noopener");
+}
+
 /** GitHub Sponsors in the default browser. */
 export function openSponsors() {
   if (isNative) void invoke("open_sponsors");
@@ -433,7 +441,16 @@ export interface ChangelogEntry {
   items: { en: string; highlight?: boolean; section?: string }[];
 }
 
-/** In the browser, `?update` in the URL fakes an update for testing. */
+/**
+ * In the browser, `?update` in the URL fakes an update for testing, `?update=1.5.1-fork.2` one of that version and `?upstream=1.5.2` an
+ * upstream version; `fail` in place of either version fails that check.
+ */
+const mockCheck = (name: "update" | "upstream"): string | null => {
+  const value = new URLSearchParams(location.search).get(name);
+  if (value === "fail") throw new Error(`${name} check failed`);
+  return value;
+};
+
 const mockUpdate: UpdateHandle = {
   version: demo ? "1.0.0" : "1.3.0",
   install: async (onProgress) => {
@@ -456,9 +473,14 @@ export const updater = {
     const { getVersion } = await import("@tauri-apps/api/app");
     return getVersion();
   },
-  /** Fetches the signed latest.json from the newest GitHub release. null = up to date. */
+  /** Upstream's newest version (src-tauri fork.rs); rejects when it could not be read. */
+  upstream: async (): Promise<string> => (isNative ? invoke<string>("upstream_check") : (mockCheck("upstream") ?? baseVersion(await updater.current()))),
+  /** Fetches the signed latest.json from the fork's newest GitHub release. null = up to date. */
   check: async (): Promise<UpdateHandle | null> => {
-    if (!isNative) return demoOffer.on || new URLSearchParams(location.search).has("update") ? mockUpdate : null;
+    if (!isNative) {
+      const version = mockCheck("update");
+      return demoOffer.on || version !== null ? { ...mockUpdate, version: version || mockUpdate.version } : null;
+    }
     if ((await portable.info()).portable) return portableUpdate();
     const { check } = await import("@tauri-apps/plugin-updater");
     const found = await check();
@@ -485,7 +507,7 @@ export const updater = {
 
 /**
  * Changelog of a newer version, before installing it: the same `src/changelog.json`
- * from that release's tag (anonymous, like the update check). null = not reachable.
+ * from that release's tag in the fork (anonymous, like the update check). null = not reachable.
  */
 export async function fetchChangelog(version: string): Promise<ChangelogEntry[] | null> {
   if (!isNative) {
@@ -495,7 +517,7 @@ export async function fetchChangelog(version: string): Promise<ChangelogEntry[] 
     return [{ version, date: new Date().toISOString().slice(0, 10), items }, ...bundledChangelog];
   }
   try {
-    const r = await fetch(`https://raw.githubusercontent.com/andrealo20/crest/v${version}/src/changelog.json`, {
+    const r = await fetch(`https://raw.githubusercontent.com/${FORK_REPO}/v${version}/src/changelog.json`, {
       signal: AbortSignal.timeout(8000),
     });
     return r.ok ? ((await r.json()) as ChangelogEntry[]) : null;

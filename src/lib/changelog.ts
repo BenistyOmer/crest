@@ -3,6 +3,9 @@ import { firstRun } from "../settings/store";
 import type { ChangelogEntry } from "../platform/services";
 import { createStore } from "./store";
 import { update } from "./update";
+import { between, compareVersions } from "./versions";
+
+export { between } from "./versions";
 
 /*
  * "What's new": the changelog ships with the app (src/changelog.json). After an update,
@@ -13,22 +16,6 @@ export const changelog: ChangelogEntry[] = bundled;
 
 /** Last version whose changes were seen. */
 const seen = createStore<string | null>(null, { persist: "changelog-seen" });
-
-/** -1 / 0 / 1, numeric per part ("1.10.0" > "1.9.0"). */
-export function compareVersions(a: string, b: string): number {
-  const pa = a.split(".").map(Number);
-  const pb = b.split(".").map(Number);
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
-    if (d) return Math.sign(d);
-  }
-  return 0;
-}
-
-/** Entries after `from` up to and including `to`. */
-export function between(entries: ChangelogEntry[], from: string | null, to: string): ChangelogEntry[] {
-  return entries.filter((e) => compareVersions(e.version, to) <= 0 && (!from || compareVersions(e.version, from) > 0));
-}
 
 /**
  * First start of a version with changelog support: a fresh install has nothing new;

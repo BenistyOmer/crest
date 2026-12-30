@@ -29,7 +29,6 @@ pub const DATA: &str = "data";
 /// The latest.json platform key of the portable zip for this build's architecture (release.yml). An x64 copy running
 /// emulated on an ARM PC stays on the x64 zip.
 const TARGET: &str = if cfg!(target_arch = "aarch64") { "windows-aarch64-portable" } else { "windows-x86_64-portable" };
-const DOWNLOAD_PAGE: &str = "https://github.com/andrealo20/crest/releases/latest";
 const AFTER_UPDATE: &str = "--after-update";
 /// The command-line tool shipped next to Crest.exe (src/bin/crest-notify.rs), updated with it.
 pub const NOTIFY_EXE: &str = "crest-notify.exe";
@@ -233,7 +232,7 @@ pub async fn portable_install(app: AppHandle) -> Result<bool, String> {
     }
     let exe = exe().ok_or("no executable path")?;
     if !copy().is_some_and(|c| c.writable) {
-        return crate::open_url(DOWNLOAD_PAGE).map(|_| true);
+        return crate::open_url(crate::fork::DOWNLOAD_PAGE).map(|_| true);
     }
     let update = app.updater_builder().target(TARGET).build().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
     let Some(update) = update else { return Err("no update".into()) };

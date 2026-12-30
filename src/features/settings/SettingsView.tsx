@@ -107,6 +107,7 @@ import { hotkeyStatus } from "../window/store";
 import { TradingSettings } from "../trading/TradingSettings";
 import { detectPlace } from "../weather/store";
 import { checkForUpdate, installUpdate, update } from "../../lib/update";
+import { updateStatus, upstreamNews } from "../../lib/updateCheck";
 import { across } from "../../notch/edge";
 import { EdgeSettings } from "../../notch/EdgeSettings";
 import { EDGE_PADDING_MAX } from "../window/model";
@@ -117,6 +118,7 @@ import { between, changelog, markSeen, useUnseen } from "../../lib/changelog";
 import { privacy, togglePresentation, usePresenting } from "../privacy/store";
 import { english, language, LANGUAGE_NAMES, LANGUAGES, locale, t, tBackend, type LanguageSetting } from "../../i18n";
 import { ChangelogList } from "../whatsnew/ChangelogList";
+import { UpstreamButton, upstreamText } from "../whatsnew/Upstream";
 import { isMac, noWinApis, isLinux } from "../../platform/native";
 import { BRIGHTNESS_STEPS, normalizeBrightnessStep } from "../overview/brightness";
 import { ThemeSettings } from "../themes/ThemeSettings";
@@ -963,15 +965,17 @@ function Updates() {
   // Remember what was new when the section opened, so the labels stay while reading.
   const [fresh] = useState(() => new Set(unseen.map((e) => e.version)));
   const [showLog, setShowLog] = useState(false);
-  const busy = u.phase === "checking" || u.phase === "downloading";
+  const upstream = upstreamNews(u);
+  const busy = u.phase === "checking" || u.phase === "downloading" || u.upstream.checking;
   const status = {
     idle: undefined,
     checking: t("Suche …"),
     current: t("Du hast die neueste Version"),
+    forkCurrent: t("Dein Fork hat keine neuere Version"),
     available: u.installFailed ? t("Download fehlgeschlagen, später noch einmal versuchen") : t("Neue Version gefunden"),
     downloading: t("Wird geladen … {n} %", { n: Math.round(u.progress * 100) }),
     error: t("Prüfung fehlgeschlagen, später erneut versuchen"),
-  }[u.phase];
+  }[updateStatus(u)];
   const upcoming = u.notes && u.version && u.current ? between(u.notes, u.current, u.version) : [];
 
   return (
@@ -1004,6 +1008,11 @@ function Updates() {
           </motion.div>
         )}
       </AnimatePresence>
+      {upstream && (
+        <Row icon="public" label={<span className="whitespace-normal">{upstreamText(upstream)}</span>}>
+          {upstream.kind !== "failed" && <UpstreamButton version={upstream.version} />}
+        </Row>
+      )}
       <Row icon="campaign"
         label={
           <span className="flex items-center gap-1.5">

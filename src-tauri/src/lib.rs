@@ -35,6 +35,7 @@ mod drop;
 mod file_search;
 #[cfg(windows)]
 mod fps;
+mod fork;
 mod github;
 mod http;
 mod map_tiles;
@@ -1002,6 +1003,8 @@ pub fn run() {
             plugins::plugins_remove,
             plugins::plugins_storage,
             plugins::plugins_fetch,
+            fork::upstream_check,
+            fork::open_upstream_release,
             portable::portable_info,
             portable::portable_check,
             portable::portable_install,
@@ -1910,6 +1913,7 @@ mod tests {
             include_str!("taskbar/widgets.rs"),
             include_str!("browser_search.rs"),
             include_str!("calendar.rs"),
+            include_str!("fork.rs"),
             include_str!("github.rs"),
             include_str!("leetcode.rs"),
             include_str!("cloudflare.rs"),

@@ -5,20 +5,16 @@ import { settings } from "../settings/store";
 import { build, dailyCount, fetchChangelog, updater, type ChangelogEntry, type UpdateHandle } from "../platform/services";
 import { isLinux, isNative } from "../platform/native";
 import { countCheck } from "./dailyCount";
+import { checkBoth, upstreamAfter, type Checks } from "./updateCheck";
 
 /*
- * Updates: check (anonymously, only the latest.json of the newest GitHub release), show the
+ * Updates: check (anonymously, only the latest.json of the fork's newest GitHub release), show the
  * version, download + install only on click. Signed: the app only installs updates with a
- * valid signature (key in tauri.conf.json → plugins.updater.pubkey).
+ * valid signature (key in tauri.conf.json → plugins.updater.pubkey). Upstream's newest version is
+ * read beside it and only announced (updateCheck.ts).
  */
 
-type Phase = "idle" | "checking" | "current" | "available" | "downloading" | "error";
-
-export const update = createStore<{
-  current: string | null;
-  phase: Phase;
-  /** New version, if available. */
-  version: string | null;
+export const update = createStore<Checks & {
   progress: number;
   checkedAt: number | null;
   /** Changelog of the new version (all versions, filtered in the UI); null = not loaded. */
@@ -29,7 +25,7 @@ export const update = createStore<{
   external: boolean;
   /** The last download or install failed; the update stays on offer. */
   installFailed: boolean;
-}>({ current: null, phase: "idle", version: null, progress: 0, checkedAt: null, notes: null, store: false, external: isLinux, installFailed: false });
+}>({ current: null, phase: "idle", version: null, forkFailed: false, upstream: { version: null, checking: false, failed: false }, progress: 0, checkedAt: null, notes: null, store: false, external: isLinux, installFailed: false });
 
 let found: UpdateHandle | null = null;
 
@@ -39,20 +35,24 @@ export async function checkForUpdate() {
   // Store policy: the Store build never looks for updates anywhere else, not even on the automatic check.
   if (isLinux || (await build.info()).store) return;
   const phase = update.get().phase;
-  if (phase === "checking" || phase === "downloading") return;
-  update.set((s) => ({ ...s, phase: "checking" }));
-  try {
-    found = await updater.check();
-    const version = found?.version ?? null;
-    const known = update.get();
-    update.set((s) => ({ ...s, phase: found ? "available" : "current", installFailed: false, version, checkedAt: Date.now(), notes: version === known.version ? s.notes : null }));
-    if (version && (version !== known.version || !known.notes)) {
-      void fetchChangelog(version).then((notes) => update.get().version === version && update.set((s) => ({ ...s, notes })));
-    }
-  } catch {
-    found = null;
-    update.set((s) => ({ ...s, phase: "error", checkedAt: Date.now() }));
-  }
+  if (phase === "checking" || phase === "downloading" || update.get().upstream.checking) return;
+  update.set((s) => ({ ...s, phase: "checking", upstream: { ...s.upstream, checking: true } }));
+  await checkBoth(
+    { fork: updater.check, upstream: updater.upstream },
+    {
+      fork: (result) => {
+        found = result.ok ? result.value : null;
+        if (!result.ok) return update.set((s) => ({ ...s, phase: "error", forkFailed: true, checkedAt: Date.now() }));
+        const version = found?.version ?? null;
+        const known = update.get();
+        update.set((s) => ({ ...s, phase: found ? "available" : "current", forkFailed: false, installFailed: false, version, checkedAt: Date.now(), notes: version === known.version ? s.notes : null }));
+        if (version && (version !== known.version || !known.notes)) {
+          void fetchChangelog(version).then((notes) => update.get().version === version && update.set((s) => ({ ...s, notes })));
+        }
+      },
+      upstream: (result) => update.set((s) => ({ ...s, upstream: upstreamAfter(s.upstream, result) })),
+    },
+  );
 }
 
 export async function installUpdate() {
@@ -67,7 +67,7 @@ export async function installUpdate() {
   }
 }
 
-/** A new version shows within hours; each check is one latest.json of a few KB, so this costs next to nothing. */
+/** A new version shows within hours; each check is two files of a few KB (latest.json, the fork's and upstream's), so this costs next to nothing. */
 const EVERY = 4 * 60 * 60 * 1000;
 
 /** On start (slightly delayed to keep startup fast) and every 4 hours after that, if allowed. */
