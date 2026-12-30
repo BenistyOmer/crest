@@ -18,6 +18,8 @@ concurrency:
 
 jobs:
   deploy:
+    # Upstream only: the site is not this fork's.
+    if: github.repository == 'andrealo20/crest'
     runs-on: ubuntu-latest
     env:
       CAN_PUBLISH: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}

@@ -1,8 +1,7 @@
 name: Release
 
-# Pushing a new version (src-tauri/tauri.conf.json) to main publishes a release: signed installers and portable zips for
-# Windows x64 and arm64, disk images for Macs with Apple silicon and Intel, their .sig files, latest.json for the in-app
-# updater and, uploaded last, SHA256SUMS over all of them.
+# Pushing a new version (src-tauri/tauri.conf.json) to main publishes a release of this fork: a signed installer and portable zip
+# for Windows x64, their .sig files, latest.json for the in-app updater and, uploaded last, SHA256SUMS over all of them.
 # The release stays a prerelease, which the updater's releases/latest skips, until SHA256SUMS is up; a run that fails
 # before that leaves the previous version as the latest, and the next push builds this one again.
 # Pushes without a version bump only run the check and stop.
@@ -27,7 +26,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       release: ${{ steps.version.outputs.release }}
-      previous: ${{ steps.version.outputs.previous }}
+      changes: ${{ steps.version.outputs.changes }}
       highlights: ${{ steps.version.outputs.highlights }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -40,6 +39,13 @@ jobs:
         run: |
           version=$(jq -r .version src-tauri/tauri.conf.json)
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          # A plain version is upstream's, just merged and not bumped yet. Released, it would come after all of its -fork.n for the
+          # updater, and none of those would be offered any more.
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-fork\.[1-9][0-9]*$ ]]; then
+            echo "::notice::$version is not a fork version (<upstream version>-fork.<n>), nothing to release."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if gh release view "v$version" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             # Still a prerelease: an earlier run stopped before the checksums job. Start it again from scratch.
             if [ "$(gh release view "v$version" -R "$GITHUB_REPOSITORY" --json isPrerelease -q .isPrerelease)" = "true" ]; then
@@ -60,30 +66,33 @@ jobs:
             cat "docs/releases/v$version.md" 2>/dev/null && echo || true
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
-          # The previous release tag, for the body's link to every change since.
-          echo "previous=$(git tag --list 'v*' --sort=-v:refname | head -n 1)" >> "$GITHUB_OUTPUT"
+          # For the body's link to every change: since the fork's previous release, or for the first one since the upstream version it is
+          # built on, whose tag the fork may not have.
+          previous=$(git tag --list 'v*-fork.*' --sort=-v:refname | head -n 1)
+          if [ -n "$previous" ]; then
+            echo "changes=[$previous...v$version](https://github.com/$GITHUB_REPOSITORY/compare/$previous...v$version)" >> "$GITHUB_OUTPUT"
+          else
+            base="v${version%%-*}"
+            echo "changes=[upstream $base...v$version](https://github.com/andrealo20/crest/compare/$base...${GITHUB_REPOSITORY_OWNER}:v$version)" >> "$GITHUB_OUTPUT"
+          fi
 
-  # Both architectures in one job, one after the other: the second tauri-action run finds the release by its tag and
-  # merges its entries into the latest.json the first one wrote, and nothing else writes latest.json at the same time.
-  # arm64 is cross-compiled on the x64 runner (MSVC ARM64 build tools and clang, which ring needs, are in the image).
   build:
     needs: check
     if: needs.check.outputs.release == 'true'
     runs-on: windows-latest
     env:
-      # Every tauri-action run (these two and the Mac job's) passes the same body: the release keeps the one it was created
-      # with, and latest.json takes its notes from the run that writes it last.
-      # Short, so the downloads are close: the hand-written notes, how to install, and a link to every change instead of the list.
-      RELEASE_BODY: &release_body |
+      # Short, so the downloads are close: what this is, the hand-written notes, how to install, and a link to every change instead of the list.
+      RELEASE_BODY: |
+        > Unofficial fork of [Crest](https://github.com/andrealo20/crest), not made or supported by its author. The original app and its releases are [there](https://github.com/andrealo20/crest/releases).
+
         ${{ needs.check.outputs.highlights }}
 
         **Install**
-        - Windows: `Crest_${{ needs.check.outputs.version }}_x64-setup.exe`, or `_arm64-setup.exe` on ARM. Already installed? **Settings → General → Updates**. If SmartScreen warns: **More info → Run anyway**.
-        - Portable: `Crest-${{ needs.check.outputs.version }}-Portable-x64.zip` (or `-arm64.zip`), unzip and run Crest.exe; its data stays in the `data` folder beside it.
-        - Mac: `Crest_${{ needs.check.outputs.version }}_aarch64.dmg` (Apple silicon) or `_x64.dmg` (Intel). Not notarized yet: **System Settings → Privacy & Security → Open Anyway**.
+        - Windows: `Crest_${{ needs.check.outputs.version }}_x64-setup.exe`. Already installed? **Settings → General → Updates**. If SmartScreen warns: **More info → Run anyway**.
+        - Portable: `Crest-${{ needs.check.outputs.version }}-Portable-x64.zip`, unzip and run Crest.exe; its data stays in the `data` folder beside it.
         - `SHA256SUMS` has the checksum of every file.
 
-        All changes: [${{ needs.check.outputs.previous }}...v${{ needs.check.outputs.version }}](https://github.com/${{ github.repository }}/compare/${{ needs.check.outputs.previous }}...v${{ needs.check.outputs.version }})
+        All changes: ${{ needs.check.outputs.changes }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -95,7 +104,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: stable
-          targets: x86_64-pc-windows-msvc,aarch64-pc-windows-msvc
+          targets: x86_64-pc-windows-msvc
       - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: src-tauri
@@ -108,18 +117,16 @@ jobs:
           cd src-tauri
           cargo test --lib
           if ($LASTEXITCODE) { exit 1 }
-      # crest-notify ships in the portable zips (scripts/portable-package.ps1): a missing exe must stop the run before
-      # tauri-action publishes anything. Building it for arm64 here also compiles the app's library and every dependency
-      # for arm64, so a cross-compile problem stops the run before the x64 release is out.
+      # crest-notify ships in the portable zip (scripts/portable-package.ps1): a missing exe must stop the run before
+      # tauri-action publishes anything.
       - name: Build crest-notify
         shell: pwsh
         working-directory: src-tauri
         run: |
-          foreach ($target in 'x86_64-pc-windows-msvc', 'aarch64-pc-windows-msvc') {
-            cargo build --release --bin crest-notify --target $target
-            if ($LASTEXITCODE) { exit 1 }
-            if (-not (Test-Path "target/$target/release/crest-notify.exe")) { Write-Error "target/$target/release/crest-notify.exe is missing"; exit 1 }
-          }
+          $target = 'x86_64-pc-windows-msvc'
+          cargo build --release --bin crest-notify --target $target
+          if ($LASTEXITCODE) { exit 1 }
+          if (-not (Test-Path "target/$target/release/crest-notify.exe")) { Write-Error "target/$target/release/crest-notify.exe is missing"; exit 1 }
       - name: Installer x64
         uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
         env:
@@ -133,24 +140,9 @@ jobs:
           releaseDraft: false
           prerelease: true
           releaseBody: ${{ env.RELEASE_BODY }}
-      # latest.json gains windows-aarch64 and windows-aarch64-nsis next to the x64 entries.
-      - name: Installer arm64
-        uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
-        with:
-          args: --target aarch64-pc-windows-msvc
-          tagName: v__VERSION__
-          releaseName: Crest v__VERSION__
-          releaseDraft: false
-          prerelease: true
-          releaseBody: ${{ env.RELEASE_BODY }}
-
-      # Portable zips next to the installers: signed like them, and listed in latest.json as windows-x86_64-portable and
-      # windows-aarch64-portable, the entries a portable copy updates from (src-tauri/src/portable.rs).
-      - name: Portable packages
+      # The portable zip next to the installer: signed like it, and listed in latest.json as windows-x86_64-portable, the entry a
+      # portable copy updates from (src-tauri/src/portable.rs).
+      - name: Portable package
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -161,81 +153,30 @@ jobs:
           $tag = "v$env:VERSION"
           gh release download $tag --pattern latest.json --clobber
           if ($LASTEXITCODE) { exit 1 }
-          foreach ($build in @(@{ Target = 'x86_64-pc-windows-msvc'; Arch = 'x86_64'; Name = 'x64' }, @{ Target = 'aarch64-pc-windows-msvc'; Arch = 'aarch64'; Name = 'arm64' })) {
-            $zip = "Crest-$env:VERSION-Portable-$($build.Name).zip"
-            ./scripts/portable-package.ps1 -Exe "src-tauri/target/$($build.Target)/release/crest.exe" -Destination $zip
-            npx tauri signer sign $zip
-            if ($LASTEXITCODE) { exit 1 }
-            gh release upload $tag $zip "$zip.sig" --clobber
-            if ($LASTEXITCODE) { exit 1 }
-            # Node, not ConvertFrom-Json: that turns pub_date into a DateTime and writes it back in another format.
-            # The script checks that pub_date and every other entry are unchanged before it writes.
-            node scripts/portable-latest.mjs latest.json $build.Arch "$zip.sig" "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag/$zip"
-            if ($LASTEXITCODE) { exit 1 }
-          }
+          $zip = "Crest-$env:VERSION-Portable-x64.zip"
+          ./scripts/portable-package.ps1 -Exe "src-tauri/target/x86_64-pc-windows-msvc/release/crest.exe" -Destination $zip
+          npx tauri signer sign $zip
+          if ($LASTEXITCODE) { exit 1 }
+          gh release upload $tag $zip "$zip.sig" --clobber
+          if ($LASTEXITCODE) { exit 1 }
+          # Node, not ConvertFrom-Json: that turns pub_date into a DateTime and writes it back in another format.
+          # The script checks that pub_date and every other entry are unchanged before it writes.
+          node scripts/portable-latest.mjs latest.json x86_64 "$zip.sig" "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag/$zip"
+          if ($LASTEXITCODE) { exit 1 }
           gh release upload $tag latest.json --clobber
           if ($LASTEXITCODE) { exit 1 }
 
-  # The Mac version, after the Windows one so the two never write latest.json at the same time: a .dmg and the updater's
-  # .app.tar.gz for Apple silicon, then for Intel (cross-compiled on the arm64 runner). Not signed or notarized yet.
-  macos:
+  # Last, once every other asset is in place: SHA256SUMS over all of them, in the format `sha256sum -c` reads.
+  checksums:
     needs: [check, build]
-    if: needs.check.outputs.release == 'true'
-    runs-on: macos-latest
-    env:
-      RELEASE_BODY: *release_body
+    runs-on: ubuntu-latest
     steps:
+      # For the updater's public key alone.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: 22
-          cache: npm
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
-        with:
-          toolchain: stable
-          targets: aarch64-apple-darwin,x86_64-apple-darwin
-      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-        with:
-          workspaces: src-tauri
-      - run: npm ci
-      # The Mac code (src-tauri/src/macos/) only compiles here; its tests run before anything is published.
-      - name: Test
-        working-directory: src-tauri
-        run: cargo test --lib
-      - name: Disk image Apple silicon
-        uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
-        with:
-          args: --target aarch64-apple-darwin
-          tagName: v__VERSION__
-          releaseName: Crest v__VERSION__
-          releaseDraft: false
-          prerelease: true
-          releaseBody: ${{ env.RELEASE_BODY }}
-      - name: Disk image Intel
-        uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
-        with:
-          args: --target x86_64-apple-darwin
-          tagName: v__VERSION__
-          releaseName: Crest v__VERSION__
-          releaseDraft: false
-          prerelease: true
-          releaseBody: ${{ env.RELEASE_BODY }}
-
-  # Last, once every other asset is in place: SHA256SUMS over all of them, in the format `sha256sum -c` reads.
-  checksums:
-    needs: [check, build, macos]
-    runs-on: ubuntu-latest
-    steps:
+          sparse-checkout: src-tauri/tauri.conf.json
+          sparse-checkout-cone-mode: false
       - env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.check.outputs.version }}
@@ -246,15 +187,19 @@ jobs:
           cd assets
           gh release download "$tag" -R "$GITHUB_REPOSITORY" --pattern '*'
           rm -f SHA256SUMS
-          # The release is complete: both installers and zips with their signatures, and all six updater entries.
-          for f in "Crest_${VERSION}_x64-setup.exe" "Crest_${VERSION}_arm64-setup.exe" "Crest-${VERSION}-Portable-x64.zip" "Crest-${VERSION}-Portable-arm64.zip"; do
+          # The release is complete: the installer and the zip with their signatures, and all three updater entries.
+          for f in "Crest_${VERSION}_x64-setup.exe" "Crest-${VERSION}-Portable-x64.zip"; do
             if [ ! -s "$f" ] || [ ! -s "$f.sig" ]; then echo "::error::$f or $f.sig is missing from the release"; exit 1; fi
           done
-          for f in "Crest_${VERSION}_aarch64.dmg" "Crest_${VERSION}_x64.dmg"; do
-            if [ ! -s "$f" ]; then echo "::error::$f is missing from the release"; exit 1; fi
-          done
-          for k in windows-x86_64 windows-x86_64-nsis windows-x86_64-portable windows-aarch64 windows-aarch64-nsis windows-aarch64-portable darwin-aarch64 darwin-x86_64; do
-            jq -e --arg k "$k" '.platforms[$k].url and .platforms[$k].signature' latest.json >/dev/null || { echo "::error::latest.json has no $k entry"; exit 1; }
+          [ "$(jq -r .version latest.json)" = "$VERSION" ] || { echo "::error::latest.json is not for $VERSION"; exit 1; }
+          # A minisign key and signature both name the key pair, in bytes 3 to 10 of their second line: signed with another key than the
+          # one in tauri.conf.json, the release could never be installed.
+          key_id() { base64 -d | sed -n 2p | base64 -d | od -An -tx1 -j2 -N8; }
+          key=$(jq -r .plugins.updater.pubkey ../src-tauri/tauri.conf.json | key_id)
+          for k in windows-x86_64 windows-x86_64-nsis windows-x86_64-portable; do
+            # Only this release's own files: an update never comes from anywhere else.
+            jq -e --arg k "$k" --arg from "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/" '.platforms[$k] | .signature and (.url | startswith($from))' latest.json >/dev/null || { echo "::error::latest.json has no $k entry of this release"; exit 1; }
+            [ "$(jq -r --arg k "$k" '.platforms[$k].signature' latest.json | key_id)" = "$key" ] || { echo "::error::$k is not signed with the key in tauri.conf.json"; exit 1; }
           done
           sha256sum -- * > ../SHA256SUMS
           sha256sum -c ../SHA256SUMS

@@ -12,6 +12,8 @@ permissions:
 
 jobs:
   smoke:
+    # Upstream only: this fork has no Mac version.
+    if: github.repository == 'andrealo20/crest'
     runs-on: macos-latest
     timeout-minutes: 45
     steps:

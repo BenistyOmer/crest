@@ -20,7 +20,8 @@ permissions:
 jobs:
   hide:
     # Never the owner, nor anyone with a commit in the repository.
-    if: contains(fromJSON('["NONE", "FIRST_TIMER", "FIRST_TIME_CONTRIBUTOR"]'), github.event.comment.author_association)
+    # Upstream only, not in a fork.
+    if: github.repository == 'andrealo20/crest' && contains(fromJSON('["NONE", "FIRST_TIMER", "FIRST_TIME_CONTRIBUTOR"]'), github.event.comment.author_association)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

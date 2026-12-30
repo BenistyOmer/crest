@@ -19,9 +19,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # windows-11-arm runs the ARM64 build and macos-latest the Apple silicon one, which the release only compiles.
-        # ubuntu-latest is the Linux port (experimental, community-maintained, see CONTRIBUTING.md); it is not released from here.
-        os: [windows-latest, windows-11-arm, macos-latest, ubuntu-latest]
+        # The fork releases for Windows x64 alone; upstream also runs windows-11-arm, macos-latest and ubuntu-latest.
+        os: [windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

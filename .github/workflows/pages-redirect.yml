@@ -13,6 +13,8 @@ permissions:
 
 jobs:
   build:
+    # Upstream only: the old address is not this fork's. The deploy job needs this one and is skipped with it.
+    if: github.repository == 'andrealo20/crest'
     runs-on: ubuntu-latest
     steps:
       - name: Write the redirect page
