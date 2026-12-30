@@ -77,14 +77,16 @@ The Store build never updates itself: the updater plugin is not loaded, and Sett
 Releases are built by GitHub Actions (`.github/workflows/release.yml`). First write the notes: an entry for the version at the top of `src/changelog.json` (the app's What's new screen), `docs/releases/v0.2.0.md` (shown on the release page) and, for a feature release, the README's "New in" section. List its new settings in `src/features/settings/news.ts` in place of the last ones: they get a red dot. Then bump the version, commit and push; the bump refuses to run while the changelog entry or the release notes file is missing:
 
 ```bash
-npm run bump 0.2.0
-git commit -am "Release 0.2.0"
+npm run bump 1.5.2-fork.1
+git commit -am "Release 1.5.2-fork.1"
 git push
 ```
 
+This repository is a fork, and its versions are `<upstream version>-fork.<n>`: the upstream version it is built on, and the fork's own number, from 1 again for each. A plain version, as an upstream merge brings, is never released from here. Installed copies update from this fork's releases only, signed with its own key; upstream's newest version is only announced. The fork's addresses are in `src/lib/fork.ts`, `src-tauri/src/fork.rs` and `src-tauri/tauri.conf.json` (`plugins.updater`).
+
 In the release that ships what the project page marks "Coming in", remove those `next` notes from `site/src/data.ts` and rewrite the FAQ answer about the demo, which names the download version.
 
-The workflow builds the signed installers and portable zips for x64 and arm64 (arm64 cross-compiled on the x64 runner) and publishes release `v0.2.0` with them, their signatures and `latest.json`, which installed apps and portable copies use to offer the update. A last job adds `SHA256SUMS` with the SHA-256 of every file of the release. Pushes without a version bump don't create a release. The signing key lives in the repository secret `TAURI_SIGNING_PRIVATE_KEY`.
+The workflow builds the signed installer and portable zip for Windows x64 and publishes release `v1.5.2-fork.1` with them, their signatures and `latest.json`, which installed apps and portable copies use to offer the update. A last job adds `SHA256SUMS` with the SHA-256 of every file of the release. Pushes without a version bump don't create a release. The signing key lives in the repository secret `TAURI_SIGNING_PRIVATE_KEY`.
 
 ### Project layout
 
